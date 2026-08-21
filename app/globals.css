@@ -3,6 +3,8 @@
 :root {
   --background: #f7f8fc;
   --foreground: #0b1020;
+  --paynova-primary: #635bff;
+  --paynova-primary-dark: #5147e8;
 }
 
 * {
@@ -31,6 +33,10 @@ button {
   cursor: pointer;
 }
 
+button:disabled {
+  cursor: not-allowed;
+}
+
 a {
   text-decoration: none;
 }
@@ -38,6 +44,196 @@ a {
 ::selection {
   background: rgba(99, 91, 255, 0.18);
 }
+
+/* ============================================================
+   PAYNOVA AUTH
+============================================================ */
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.auth-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: -2px;
+  font-size: 12px;
+}
+
+.auth-options a {
+  color: var(--paynova-primary);
+  font-weight: 700;
+  transition:
+    color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.auth-options a:hover {
+  color: var(--paynova-primary-dark);
+}
+
+.auth-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #6b7280;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  user-select: none;
+}
+
+.auth-checkbox input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: var(--paynova-primary);
+  cursor: pointer;
+}
+
+.auth-checkbox input:disabled {
+  cursor: not-allowed;
+}
+
+.auth-submit {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  margin-top: 4px;
+  padding: 0 20px;
+
+  border: 0;
+  border-radius: 16px;
+
+  background: linear-gradient(
+    135deg,
+    #756eff 0%,
+    #635bff 55%,
+    #574ee8 100%
+  );
+
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+
+  box-shadow:
+    0 12px 28px rgba(99, 91, 255, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    filter 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 16px 34px rgba(99, 91, 255, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
+.auth-submit:active:not(:disabled) {
+  transform: translateY(0);
+  box-shadow:
+    0 8px 20px rgba(99, 91, 255, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.auth-submit:disabled {
+  opacity: 0.65;
+}
+
+.auth-submit:focus-visible {
+  outline: 3px solid rgba(99, 91, 255, 0.22);
+  outline-offset: 3px;
+}
+
+.auth-submit > span:last-child {
+  font-size: 18px;
+  line-height: 1;
+  transition: transform 0.2s ease;
+}
+
+.auth-submit:hover:not(:disabled) > span:last-child {
+  transform: translateX(3px);
+}
+
+.auth-spinner {
+  width: 17px;
+  height: 17px;
+
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+
+  border-radius: 999px;
+
+  animation: authSpinner 0.7s linear infinite;
+}
+
+.auth-security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+
+  margin-top: 22px;
+  padding: 14px 15px;
+
+  border: 1px solid #e8e9f0;
+  border-radius: 16px;
+
+  background: #fafaff;
+}
+
+.auth-security-icon {
+  display: flex;
+  width: 25px;
+  height: 25px;
+  flex-shrink: 0;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 8px;
+
+  background: rgba(99, 91, 255, 0.1);
+  color: var(--paynova-primary);
+
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.auth-security-note strong {
+  display: block;
+
+  color: #1a1d2d;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.auth-security-note p {
+  margin: 3px 0 0;
+
+  color: #9ca3af;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+/* ============================================================
+   AUTH ANIMATIONS
+============================================================ */
 
 @keyframes authEnter {
   from {
@@ -51,9 +247,43 @@ a {
   }
 }
 
+@keyframes authSpinner {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .auth-enter {
   animation: authEnter 0.45s ease-out;
 }
+
+/* ============================================================
+   MOBILE AUTH
+============================================================ */
+
+@media (max-width: 640px) {
+  .auth-form {
+    gap: 16px;
+  }
+
+  .auth-options {
+    font-size: 11px;
+  }
+
+  .auth-submit {
+    min-height: 50px;
+    border-radius: 15px;
+  }
+
+  .auth-security-note {
+    margin-top: 18px;
+    padding: 13px;
+  }
+}
+
+/* ============================================================
+   REDUCED MOTION
+============================================================ */
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -62,5 +292,6 @@ a {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
