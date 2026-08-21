@@ -1,29 +1,40 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  useState,
-  type FormEvent,
-} from "react";
 
-const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL || "";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "";
 
-export default function ResetPasswordPage() {
+function Brand() {
+  return (
+    <div className="mb-8 flex items-center justify-center">
+      <Link
+        href="/"
+        className="flex items-center gap-3"
+        aria-label="PayNova home"
+      >
+        <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#080b16] text-lg font-black text-white shadow-lg shadow-gray-950/10">
+          P
+        </div>
+
+        <span className="text-2xl font-black tracking-[-0.05em] text-[#080b16]">
+          Pay<span className="text-[#635bff]">Nova</span>
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+function ResetPasswordContent() {
   const searchParams = useSearchParams();
-
   const token = searchParams.get("token");
 
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
 
-  const [showPassword, setShowPassword] =
-    useState(false);
-
-  const [showConfirm, setShowConfirm] =
-    useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [completed, setCompleted] = useState(false);
@@ -52,19 +63,16 @@ export default function ResetPasswordPage() {
     },
   ];
 
-  const passwordIsStrong =
-    requirements.every(
-      (requirement) => requirement.valid,
-    );
+  const passwordIsStrong = requirements.every(
+    (requirement) => requirement.valid,
+  );
 
   const passwordsMatch =
     password.length > 0 &&
     confirmPassword.length > 0 &&
     password === confirmPassword;
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
 
@@ -76,9 +84,7 @@ export default function ResetPasswordPage() {
     }
 
     if (!passwordIsStrong) {
-      setError(
-        "Please meet all password requirements.",
-      );
+      setError("Please meet all password requirements.");
       return;
     }
 
@@ -104,9 +110,7 @@ export default function ResetPasswordPage() {
         },
       );
 
-      const data = await response
-        .json()
-        .catch(() => null);
+      const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         const detail =
@@ -155,9 +159,9 @@ export default function ResetPasswordPage() {
               </h1>
 
               <p className="mx-auto mt-4 max-w-sm text-sm leading-6 text-gray-500">
-                Your PayNova password has been
-                updated successfully. You can now
-                sign in using your new password.
+                Your PayNova password has been updated
+                successfully. You can now sign in using your
+                new password.
               </p>
 
               <Link
@@ -165,16 +169,13 @@ export default function ResetPasswordPage() {
                 className="mt-8 flex h-14 w-full items-center justify-center rounded-2xl bg-[#080b16] text-sm font-black text-white transition hover:-translate-y-0.5 hover:bg-[#171b2b]"
               >
                 Continue to sign in
-                <span className="ml-3 text-lg">
-                  →
-                </span>
+                <span className="ml-3 text-lg">→</span>
               </Link>
             </div>
 
             <p className="mt-5 text-center text-[10px] leading-5 text-gray-400">
-              Your password has been securely
-              updated. Never share your new password
-              with anyone.
+              Your password has been securely updated.
+              Never share your new password with anyone.
             </p>
           </div>
         </div>
@@ -203,8 +204,8 @@ export default function ResetPasswordPage() {
               </h1>
 
               <p className="mt-3 text-sm leading-6 text-gray-500">
-                Choose a strong password that you
-                haven&apos;t used for another account.
+                Choose a strong password that you haven&apos;t
+                used for another account.
               </p>
             </div>
 
@@ -221,9 +222,9 @@ export default function ResetPasswordPage() {
                     </p>
 
                     <p className="mt-1 text-[11px] font-medium leading-5 text-red-600">
-                      This password reset link is
-                      missing or invalid. Request a
-                      new reset link to continue.
+                      This password reset link is missing or
+                      invalid. Request a new reset link to
+                      continue.
                     </p>
                   </div>
                 </div>
@@ -277,11 +278,7 @@ export default function ResetPasswordPage() {
                     <input
                       id="password"
                       name="password"
-                      type={
-                        showPassword
-                          ? "text"
-                          : "password"
-                      }
+                      type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
                       placeholder="Create a strong password"
                       value={password}
@@ -299,16 +296,12 @@ export default function ResetPasswordPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setShowPassword(
-                          (value) => !value,
-                        )
+                        setShowPassword((value) => !value)
                       }
                       disabled={loading}
                       className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-wide text-[#635bff] disabled:opacity-50"
                     >
-                      {showPassword
-                        ? "Hide"
-                        : "Show"}
+                      {showPassword ? "Hide" : "Show"}
                     </button>
                   </div>
                 </div>
@@ -319,36 +312,32 @@ export default function ResetPasswordPage() {
                   </p>
 
                   <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    {requirements.map(
-                      (requirement) => (
-                        <div
-                          key={requirement.label}
-                          className="flex items-center gap-2"
+                    {requirements.map((requirement) => (
+                      <div
+                        key={requirement.label}
+                        className="flex items-center gap-2"
+                      >
+                        <span
+                          className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-black ${
+                            requirement.valid
+                              ? "bg-emerald-100 text-emerald-600"
+                              : "bg-gray-200 text-gray-400"
+                          }`}
                         >
-                          <span
-                            className={`flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[8px] font-black ${
-                              requirement.valid
-                                ? "bg-emerald-100 text-emerald-600"
-                                : "bg-gray-200 text-gray-400"
-                            }`}
-                          >
-                            {requirement.valid
-                              ? "✓"
-                              : "•"}
-                          </span>
+                          {requirement.valid ? "✓" : "•"}
+                        </span>
 
-                          <span
-                            className={`text-[10px] ${
-                              requirement.valid
-                                ? "font-semibold text-emerald-600"
-                                : "text-gray-400"
-                            }`}
-                          >
-                            {requirement.label}
-                          </span>
-                        </div>
-                      ),
-                    )}
+                        <span
+                          className={`text-[10px] ${
+                            requirement.valid
+                              ? "font-semibold text-emerald-600"
+                              : "text-gray-400"
+                          }`}
+                        >
+                          {requirement.label}
+                        </span>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -364,18 +353,12 @@ export default function ResetPasswordPage() {
                     <input
                       id="confirmPassword"
                       name="confirmPassword"
-                      type={
-                        showConfirm
-                          ? "text"
-                          : "password"
-                      }
+                      type={showConfirm ? "text" : "password"}
                       autoComplete="new-password"
                       placeholder="Enter your password again"
                       value={confirmPassword}
                       onChange={(event) =>
-                        setConfirmPassword(
-                          event.target.value,
-                        )
+                        setConfirmPassword(event.target.value)
                       }
                       disabled={loading}
                       className={`h-14 w-full rounded-2xl border bg-gray-50/70 px-4 pr-20 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-400 focus:bg-white focus:ring-4 disabled:cursor-not-allowed disabled:opacity-60 ${
@@ -391,16 +374,12 @@ export default function ResetPasswordPage() {
                     <button
                       type="button"
                       onClick={() =>
-                        setShowConfirm(
-                          (value) => !value,
-                        )
+                        setShowConfirm((value) => !value)
                       }
                       disabled={loading}
                       className="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-black uppercase tracking-wide text-[#635bff] disabled:opacity-50"
                     >
-                      {showConfirm
-                        ? "Hide"
-                        : "Show"}
+                      {showConfirm ? "Hide" : "Show"}
                     </button>
                   </div>
 
@@ -436,9 +415,7 @@ export default function ResetPasswordPage() {
                   ) : (
                     <>
                       Update password
-                      <span className="text-lg">
-                        →
-                      </span>
+                      <span className="text-lg">→</span>
                     </>
                   )}
                 </button>
@@ -447,7 +424,7 @@ export default function ResetPasswordPage() {
 
             <div className="mt-6 flex items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-xs shadow-sm">
-                🛡
+                🛡️
               </div>
 
               <div>
@@ -456,8 +433,8 @@ export default function ResetPasswordPage() {
                 </p>
 
                 <p className="mt-1 text-[10px] leading-5 text-gray-400">
-                  Never reuse your PayNova password
-                  on another website.
+                  Never reuse your PayNova password on another
+                  website.
                 </p>
               </div>
             </div>
@@ -470,31 +447,36 @@ export default function ResetPasswordPage() {
               Back to sign in
             </Link>
           </div>
-
-          <p className="mt-5 text-center text-[10px] leading-5 text-gray-400">
-            Your security is important to us. Never
-            share your password or recovery code with
-            anyone.
-          </p>
         </div>
       </div>
     </main>
   );
 }
 
-function Brand() {
+function ResetPasswordFallback() {
   return (
-    <Link
-      href="/"
-      className="mx-auto mb-8 flex w-fit items-center gap-3"
-    >
-      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#817aff] to-[#635bff] text-sm font-black text-white shadow-lg shadow-[#635bff]/20">
-        P
-      </div>
+    <main className="min-h-screen bg-[#f6f7fb]">
+      <div className="flex min-h-screen items-center justify-center px-5 py-8">
+        <div className="w-full max-w-[460px]">
+          <Brand />
 
-      <span className="text-xl font-black tracking-[-0.04em] text-[#080b16]">
-        PayNova
-      </span>
-    </Link>
+          <div className="rounded-[30px] border border-gray-200/80 bg-white p-10 text-center shadow-[0_25px_80px_rgba(16,24,40,0.08)]">
+            <div className="mx-auto h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#635bff]" />
+
+            <p className="mt-5 text-sm font-bold text-gray-600">
+              Loading secure reset link...
+            </p>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <Suspense fallback={<ResetPasswordFallback />}>
+      <ResetPasswordContent />
+    </Suspense>
   );
 }

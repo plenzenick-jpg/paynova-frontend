@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import AuthShell from "@/components/auth/AuthShell";
@@ -9,7 +9,46 @@ import AuthShell from "@/components/auth/AuthShell";
 const CODE_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
 
-export default function VerifyEmailPage() {
+/*
+ * ============================================================
+ * LOADING FALLBACK
+ * ============================================================
+ */
+
+function VerifyEmailLoading() {
+  return (
+    <AuthShell
+      title="Verify your email."
+      description="We're preparing your secure verification page."
+      footerText="Need help?"
+      footerLinkText="Return to registration"
+      footerLinkHref="/register"
+    >
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#635bff]/10">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#635bff]/20 border-t-[#635bff]" />
+        </div>
+
+        <p className="mt-6 text-sm font-black text-gray-700">
+          Loading verification...
+        </p>
+
+        <p className="mt-2 max-w-xs text-xs leading-5 text-gray-400">
+          Please wait while we securely prepare your
+          verification page.
+        </p>
+      </div>
+    </AuthShell>
+  );
+}
+
+/*
+ * ============================================================
+ * VERIFY EMAIL CONTENT
+ * ============================================================
+ */
+
+function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -32,6 +71,7 @@ export default function VerifyEmailPage() {
   >([]);
 
   const verificationCode = code.join("");
+
   const isComplete =
     verificationCode.length === CODE_LENGTH;
 
@@ -683,6 +723,23 @@ export default function VerifyEmailPage() {
 
 /*
  * ============================================================
+ * PAGE
+ *
+ * useSearchParams() lives inside VerifyEmailContent,
+ * which is rendered inside Suspense.
+ * ============================================================
+ */
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={<VerifyEmailLoading />}>
+      <VerifyEmailContent />
+    </Suspense>
+  );
+}
+
+/*
+ * ============================================================
  * FRIENDLY VERIFICATION ERRORS
  * ============================================================
  */
@@ -709,7 +766,6 @@ function getFriendlyVerificationError(
   }
 
   if (
-    normalized.includes("already verified") ||
     normalized.includes("already verified")
   ) {
     return "Your email address has already been verified. You can sign in to PayNova.";
