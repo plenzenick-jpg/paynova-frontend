@@ -3,10 +3,15 @@
 import Link from "next/link";
 import {
   FormEvent,
+  Suspense,
   useEffect,
   useState,
 } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+
+import {
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 
 import AuthShell from "@/components/auth/AuthShell";
 import AuthInput from "@/components/auth/AuthInput";
@@ -15,7 +20,30 @@ import PasswordInput from "@/components/auth/PasswordInput";
 import { login } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth";
 
+/*
+ * ============================================================
+ * LOGIN PAGE
+ * ============================================================
+ *
+ * The page itself does NOT call useSearchParams().
+ *
+ * This allows Next.js to prerender the route safely.
+ */
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginLoading />}>
+      <LoginContent />
+    </Suspense>
+  );
+}
+
+/*
+ * ============================================================
+ * LOGIN CONTENT
+ * ============================================================
+ */
+
+function LoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -30,12 +58,11 @@ export default function LoginPage() {
 
   /*
    * ==========================================================
-   * READ REDIRECT / REGISTRATION STATE
+   * READ URL STATE
    * ==========================================================
    */
 
-  const redirectParam =
-    searchParams.get("redirect");
+  const redirectParam = searchParams.get("redirect");
 
   const registered =
     searchParams.get("registered") === "true";
@@ -50,14 +77,16 @@ export default function LoginPage() {
    */
 
   useEffect(() => {
-    if (registered) {
-      setSuccess(
-        "Your PayNova account was created successfully. You can now sign in.",
-      );
+    if (!registered) {
+      return;
+    }
 
-      if (registeredEmail) {
-        setEmail(registeredEmail);
-      }
+    setSuccess(
+      "Your PayNova account was created successfully. You can now sign in.",
+    );
+
+    if (registeredEmail) {
+      setEmail(registeredEmail);
     }
   }, [registered, registeredEmail]);
 
@@ -110,44 +139,29 @@ export default function LoginPage() {
       );
 
       /*
-       * Store the authenticated session.
+       * Store authenticated session.
        */
       saveAuthSession(response);
 
       /*
-       * ========================================================
-       * SAFE REDIRECT
-       * ========================================================
-       *
-       * Only allow internal PayNova routes.
-       *
-       * This prevents something like:
-       *
-       * /login?redirect=https://malicious-site.com
-       *
-       * from redirecting the user outside PayNova.
+       * Only allow safe internal redirects.
        */
-
       const destination =
         getSafeRedirect(redirectParam);
 
       /*
-       * replace() prevents the login page from being
-       * unnecessarily kept in the navigation history.
+       * Replace login page in browser history.
        */
       router.replace(destination);
 
       /*
-       * Refresh the router so authenticated components
-       * immediately see the new session.
+       * Refresh authenticated server components.
        */
       router.refresh();
     } catch (error) {
       setError(
         error instanceof Error
-          ? getFriendlyLoginError(
-              error.message,
-            )
+          ? getFriendlyLoginError(error.message)
           : "Unable to sign in. Please try again.",
       );
     } finally {
@@ -242,9 +256,7 @@ export default function LoginPage() {
               checked={remember}
               disabled={loading}
               onChange={(event) =>
-                setRemember(
-                  event.target.checked,
-                )
+                setRemember(event.target.checked)
               }
             />
 
@@ -298,6 +310,34 @@ export default function LoginPage() {
             Never share your password or
             verification codes with anyone.
           </p>
+        </div>
+      </div>
+    </AuthShell>
+  );
+}
+
+/*
+ * ============================================================
+ * LOADING FALLBACK
+ * ============================================================
+ */
+
+function LoginLoading() {
+  return (
+    <AuthShell
+      title="Welcome back."
+      description="Sign in to continue to your PayNova account."
+      footerText="Don't have an account?"
+      footerLinkText="Create one"
+      footerLinkHref="/register"
+    >
+      <div
+        className="flex min-h-[260px] items-center justify-center"
+        aria-label="Loading login"
+      >
+        <div className="flex items-center gap-3 text-sm text-gray-400">
+          <span className="auth-spinner" />
+          Loading...
         </div>
       </div>
     </AuthShell>
@@ -394,5 +434,8 @@ function getFriendlyLoginError(
     return "Unable to connect to PayNova. Please check your internet connection and try again.";
   }
 
-  return message || "Unable to sign in. Please try again.";
+  return (
+    message ||
+    "Unable to sign in. Please try again."
+  );
 }

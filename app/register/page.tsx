@@ -3,55 +3,59 @@
 import Link from "next/link";
 import {
   FormEvent,
+  Suspense,
   useEffect,
   useMemo,
   useState,
 } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+
+import {
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 
 import AuthShell from "@/components/auth/AuthShell";
 import AuthInput from "@/components/auth/AuthInput";
 import PasswordInput from "@/components/auth/PasswordInput";
-
 import { register } from "@/lib/api";
 
 export default function RegisterPage() {
+  return (
+    <Suspense fallback={<RegisterLoading />}>
+      <RegisterContent />
+    </Suspense>
+  );
+}
+
+function RegisterLoading() {
+  return (
+    <main className="min-h-screen bg-[#f6f7fb]">
+      <div className="flex min-h-screen items-center justify-center px-5">
+        <div className="flex flex-col items-center gap-4">
+          <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#635BFF]" />
+          <p className="text-sm font-medium text-gray-400">
+            Loading PayNova...
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function RegisterContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-  const [referralCode, setReferralCode] =
-    useState("");
-
-  const [acceptedTerms, setAcceptedTerms] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
-
-  /*
-   * ============================================================
-   * REFERRAL CODE
-   * ============================================================
-   *
-   * Supports:
-   *
-   * /register?ref=ABC123
-   *
-   * and:
-   *
-   * /register?referral_code=ABC123
-   */
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const urlReferral =
@@ -65,75 +69,48 @@ export default function RegisterPage() {
     }
   }, [searchParams]);
 
-  /*
-   * ============================================================
-   * PASSWORD STRENGTH
-   * ============================================================
-   */
+  const passwordStrength = useMemo(() => {
+    let score = 0;
 
-  const passwordStrength =
-    useMemo(() => {
-      let score = 0;
+    if (password.length >= 8) score++;
+    if (/[A-Z]/.test(password)) score++;
+    if (/[a-z]/.test(password)) score++;
+    if (/[0-9]/.test(password)) score++;
+    if (/[^A-Za-z0-9]/.test(password)) score++;
 
-      if (password.length >= 8) {
-        score++;
-      }
+    if (!password) {
+      return {
+        score: 0,
+        label: "",
+      };
+    }
 
-      if (/[A-Z]/.test(password)) {
-        score++;
-      }
-
-      if (/[a-z]/.test(password)) {
-        score++;
-      }
-
-      if (/[0-9]/.test(password)) {
-        score++;
-      }
-
-      if (/[^A-Za-z0-9]/.test(password)) {
-        score++;
-      }
-
-      if (!password) {
-        return {
-          score: 0,
-          label: "",
-        };
-      }
-
-      if (score <= 2) {
-        return {
-          score,
-          label: "Weak password",
-        };
-      }
-
-      if (score === 3) {
-        return {
-          score,
-          label: "Fair password",
-        };
-      }
-
-      if (score === 4) {
-        return {
-          score,
-          label: "Good password",
-        };
-      }
-
+    if (score <= 2) {
       return {
         score,
-        label: "Strong password",
+        label: "Weak password",
       };
-    }, [password]);
+    }
 
-  /*
-   * ============================================================
-   * SUBMIT
-   * ============================================================
-   */
+    if (score === 3) {
+      return {
+        score,
+        label: "Fair password",
+      };
+    }
+
+    if (score === 4) {
+      return {
+        score,
+        label: "Good password",
+      };
+    }
+
+    return {
+      score,
+      label: "Strong password",
+    };
+  }, [password]);
 
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
@@ -142,21 +119,12 @@ export default function RegisterPage() {
 
     setError("");
 
-    const cleanFirstName =
-      firstName.trim();
-
-    const cleanLastName =
-      lastName.trim();
-
-    const cleanEmail =
-      email.trim().toLowerCase();
-
-    const cleanReferral =
-      referralCode.trim().toUpperCase();
-
-    /*
-     * Required fields
-     */
+    const cleanFirstName = firstName.trim();
+    const cleanLastName = lastName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanReferral = referralCode
+      .trim()
+      .toUpperCase();
 
     if (
       !cleanFirstName ||
@@ -168,19 +136,13 @@ export default function RegisterPage() {
       setError(
         "Please complete all required fields.",
       );
-
       return;
     }
-
-    /*
-     * Name validation
-     */
 
     if (cleanFirstName.length < 2) {
       setError(
         "Please enter a valid first name.",
       );
-
       return;
     }
 
@@ -188,13 +150,8 @@ export default function RegisterPage() {
       setError(
         "Please enter a valid last name.",
       );
-
       return;
     }
-
-    /*
-     * Email validation
-     */
 
     if (
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
@@ -204,39 +161,25 @@ export default function RegisterPage() {
       setError(
         "Please enter a valid email address.",
       );
-
       return;
     }
-
-    /*
-     * Password validation
-     */
 
     if (password.length < 8) {
       setError(
         "Your password must be at least 8 characters long.",
       );
-
       return;
     }
 
     if (password !== confirmPassword) {
-      setError(
-        "Passwords do not match.",
-      );
-
+      setError("Passwords do not match.");
       return;
     }
-
-    /*
-     * Terms
-     */
 
     if (!acceptedTerms) {
       setError(
         "Please accept the Terms of Service and Privacy Policy.",
       );
-
       return;
     }
 
@@ -252,25 +195,10 @@ export default function RegisterPage() {
           cleanReferral || undefined,
       });
 
-      /*
-       * Send the user to login after registration.
-       *
-       * The email is passed so the login page can
-       * automatically populate it.
-       */
+      const params = new URLSearchParams();
 
-      const params =
-        new URLSearchParams();
-
-      params.set(
-        "registered",
-        "true",
-      );
-
-      params.set(
-        "email",
-        cleanEmail,
-      );
+      params.set("registered", "true");
+      params.set("email", cleanEmail);
 
       router.replace(
         `/login?${params.toString()}`,
@@ -301,8 +229,6 @@ export default function RegisterPage() {
         className="auth-form"
         noValidate
       >
-        {/* ERROR */}
-
         {error && (
           <div
             role="alert"
@@ -318,8 +244,6 @@ export default function RegisterPage() {
           </div>
         )}
 
-        {/* NAME */}
-
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <AuthInput
             label="First name"
@@ -328,9 +252,7 @@ export default function RegisterPage() {
             autoComplete="given-name"
             value={firstName}
             onChange={(event) =>
-              setFirstName(
-                event.target.value,
-              )
+              setFirstName(event.target.value)
             }
             disabled={loading}
           />
@@ -342,15 +264,11 @@ export default function RegisterPage() {
             autoComplete="family-name"
             value={lastName}
             onChange={(event) =>
-              setLastName(
-                event.target.value,
-              )
+              setLastName(event.target.value)
             }
             disabled={loading}
           />
         </div>
-
-        {/* EMAIL */}
 
         <AuthInput
           label="Email address"
@@ -360,14 +278,10 @@ export default function RegisterPage() {
           autoComplete="email"
           value={email}
           onChange={(event) =>
-            setEmail(
-              event.target.value,
-            )
+            setEmail(event.target.value)
           }
           disabled={loading}
         />
-
-        {/* PASSWORD */}
 
         <div>
           <PasswordInput
@@ -375,9 +289,7 @@ export default function RegisterPage() {
             name="password"
             value={password}
             onChange={(event) =>
-              setPassword(
-                event.target.value,
-              )
+              setPassword(event.target.value)
             }
             disabled={loading}
           />
@@ -407,8 +319,6 @@ export default function RegisterPage() {
           )}
         </div>
 
-        {/* CONFIRM PASSWORD */}
-
         <PasswordInput
           label="Confirm password"
           name="confirm_password"
@@ -435,8 +345,6 @@ export default function RegisterPage() {
           </p>
         )}
 
-        {/* REFERRAL */}
-
         <div>
           <AuthInput
             label="Referral code"
@@ -461,8 +369,6 @@ export default function RegisterPage() {
           )}
         </div>
 
-        {/* TERMS */}
-
         <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-gray-500">
           <input
             type="checkbox"
@@ -477,7 +383,7 @@ export default function RegisterPage() {
           />
 
           <span>
-            I agree to the{" "}
+            I agree to{" "}
             <Link
               href="/terms"
               className="font-bold text-[#635BFF]"
@@ -494,8 +400,6 @@ export default function RegisterPage() {
             .
           </span>
         </label>
-
-        {/* SUBMIT */}
 
         <button
           type="submit"
@@ -515,8 +419,6 @@ export default function RegisterPage() {
           )}
         </button>
       </form>
-
-      {/* SECURITY */}
 
       <div className="auth-security-note">
         <div className="auth-security-icon">
@@ -538,17 +440,10 @@ export default function RegisterPage() {
   );
 }
 
-/*
- * ============================================================
- * FRIENDLY REGISTER ERRORS
- * ============================================================
- */
-
 function getFriendlyRegisterError(
   message: string,
 ): string {
-  const normalized =
-    message.toLowerCase();
+  const normalized = message.toLowerCase();
 
   if (
     normalized.includes("already exists") ||
@@ -565,9 +460,7 @@ function getFriendlyRegisterError(
     return "The referral code you entered is invalid. Please check it and try again.";
   }
 
-  if (
-    normalized.includes("password")
-  ) {
+  if (normalized.includes("password")) {
     return message;
   }
 
