@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { PWAInstallProvider } from "@/components/pwa/PWAInstallProvider";
-import PWARegistration from "@/components/PWARegistration";
+
 export const metadata: Metadata = {
   title: {
     default: "PayNova",
@@ -10,11 +9,6 @@ export const metadata: Metadata = {
   description:
     "PayNova — your modern digital finance platform.",
   applicationName: "PayNova",
-  appleWebApp: {
-    capable: true,
-    title: "PayNova",
-    statusBarStyle: "default",
-  },
   icons: {
     icon: "/icon.png",
     apple: "/apple-icon.png",
@@ -28,12 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>
-        <PWAInstallProvider>
-        <PWARegistration />
-        {children}
-        </PWAInstallProvider>
-        </body>
+      <body>{children}</body>
     </html>
   );
 }

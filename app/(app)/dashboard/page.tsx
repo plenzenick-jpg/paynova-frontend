@@ -16,8 +16,6 @@ import {
 } from "@/lib/auth";
 
 import PayNovaLogo from "@/components/brand/PayNovaLogo";
-import InstallAppCard from "@/components/pwa/InstallAppCard";
-import InstallAppButton from "@/components/pwa/InstallAppButton";
 import CommunityPrompt from "@/components/community/CommunityPrompt";
 
 import {
@@ -52,8 +50,7 @@ function DashboardContent() {
    * ==========================================================
    */
 
-  const [authChecking, setAuthChecking] =
-    useState(true);
+  const [authChecking, setAuthChecking] = useState(true);
 
   const [user, setUser] =
     useState<ReturnType<typeof getStoredUser>>(null);
@@ -64,17 +61,14 @@ function DashboardContent() {
    * ==========================================================
    */
 
-  const [wallet, setWallet] =
-    useState<Wallet | null>(null);
+  const [wallet, setWallet] = useState<Wallet | null>(null);
 
   const [transactions, setTransactions] =
     useState<Transaction[]>([]);
 
-  const [loading, setLoading] =
-    useState(false);
+  const [loading, setLoading] = useState(false);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
   /*
    * ==========================================================
@@ -82,8 +76,7 @@ function DashboardContent() {
    * ==========================================================
    */
 
-  const [accountMenuOpen, setAccountMenuOpen] =
-    useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
 
   const accountMenuRef =
     useRef<HTMLDivElement | null>(null);
@@ -198,12 +191,10 @@ function DashboardContent() {
           normalizedMessage.includes(
             "authentication",
           ) ||
-          normalizedMessage.includes(
-            "token",
-          ) &&
+          (normalizedMessage.includes("token") &&
             normalizedMessage.includes(
               "expired",
-            );
+            ));
 
         if (authenticationError) {
           clearAuthSession();
@@ -343,9 +334,6 @@ function DashboardContent() {
    * ==========================================================
    * AUTHENTICATION LOADING SCREEN
    * ==========================================================
-   *
-   * Prevents the dashboard from briefly appearing before
-   * the authentication check completes.
    */
 
   if (authChecking) {
@@ -610,8 +598,6 @@ function DashboardContent() {
 
             <div className="flex flex-wrap items-center gap-3">
 
-              <InstallAppButton />
-
               <Link
                 href="/transactions"
                 className="inline-flex w-fit items-center rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-black text-gray-700 shadow-sm transition hover:-translate-y-0.5 hover:border-[#635BFF]/30 hover:text-[#635BFF]"
@@ -628,14 +614,6 @@ function DashboardContent() {
           </div>
 
         </section>
-
-        {/* ==================================================
-            INSTALL APP CARD
-        ================================================== */}
-
-        <div className="mt-6">
-          <InstallAppCard />
-        </div>
 
         {/* ==================================================
             ERROR
