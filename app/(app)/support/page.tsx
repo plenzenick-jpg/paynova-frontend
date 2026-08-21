@@ -1,6 +1,12 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import {
+  FormEvent,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+
 import { getToken } from "@/lib/auth";
 
 type SupportTicket = {
@@ -42,61 +48,79 @@ const CATEGORIES = [
 ];
 
 function formatDate(date: string) {
-  try {
-    return new Intl.DateTimeFormat("en-NG", {
-      dateStyle: "medium",
-      timeStyle: "short",
-    }).format(new Date(date));
-  } catch {
-    return date;
+  const parsed = new Date(date);
+
+  if (Number.isNaN(parsed.getTime())) {
+    return "—";
   }
+
+  return new Intl.DateTimeFormat("en-NG", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(parsed);
+}
+
+function formatStatus(status: string) {
+  return status.replaceAll("_", " ");
 }
 
 function statusStyles(status: string) {
   switch (status) {
     case "OPEN":
-      return "bg-blue-50 text-blue-700 border-blue-100";
-
+      return "border-blue-200 bg-blue-50 text-blue-700";
     case "IN_PROGRESS":
-      return "bg-purple-50 text-purple-700 border-purple-100";
-
+      return "border-violet-200 bg-violet-50 text-violet-700";
     case "RESOLVED":
-      return "bg-emerald-50 text-emerald-700 border-emerald-100";
-
+      return "border-emerald-200 bg-emerald-50 text-emerald-700";
     case "CLOSED":
-      return "bg-gray-100 text-gray-600 border-gray-200";
-
+      return "border-gray-200 bg-gray-100 text-gray-600";
     default:
-      return "bg-gray-100 text-gray-600 border-gray-200";
+      return "border-gray-200 bg-gray-100 text-gray-600";
   }
 }
 
 function priorityStyles(priority: string) {
   switch (priority) {
     case "URGENT":
-      return "bg-red-50 text-red-700 border-red-100";
-
+      return "border-red-200 bg-red-50 text-red-700";
     case "HIGH":
-      return "bg-orange-50 text-orange-700 border-orange-100";
-
+      return "border-orange-200 bg-orange-50 text-orange-700";
     case "NORMAL":
-      return "bg-blue-50 text-blue-700 border-blue-100";
-
+      return "border-blue-200 bg-blue-50 text-blue-700";
     case "LOW":
-      return "bg-gray-100 text-gray-600 border-gray-200";
-
+      return "border-gray-200 bg-gray-100 text-gray-600";
     default:
-      return "bg-gray-100 text-gray-600 border-gray-200";
+      return "border-gray-200 bg-gray-100 text-gray-600";
   }
+}
+
+function StatusDot({ status }: { status: string }) {
+  const active =
+    status === "OPEN" || status === "IN_PROGRESS";
+
+  return (
+    <span
+      className={[
+        "h-2 w-2 shrink-0 rounded-full",
+        active ? "bg-emerald-500" : "bg-gray-300",
+      ].join(" ")}
+    />
+  );
 }
 
 function LoadingCard() {
   return (
-    <div className="animate-pulse rounded-2xl border border-gray-200 bg-white p-5">
-      <div className="h-4 w-32 rounded bg-gray-200" />
-      <div className="mt-4 h-3 w-full rounded bg-gray-100" />
-      <div className="mt-2 h-3 w-2/3 rounded bg-gray-100" />
-      <div className="mt-5 h-8 w-24 rounded-lg bg-gray-100" />
+    <div className="overflow-hidden rounded-[24px] border border-gray-200 bg-white p-5 shadow-sm sm:p-6">
+      <div className="animate-pulse">
+        <div className="flex gap-2">
+          <div className="h-6 w-16 rounded-lg bg-gray-200" />
+          <div className="h-6 w-24 rounded-lg bg-gray-100" />
+          <div className="h-6 w-20 rounded-lg bg-gray-100" />
+        </div>
+
+        <div className="mt-5 h-5 w-2/3 rounded-lg bg-gray-200" />
+        <div className="mt-3 h-3 w-1/3 rounded bg-gray-100" />
+      </div>
     </div>
   );
 }
@@ -107,25 +131,29 @@ function EmptyState({
   onCreate: () => void;
 }) {
   return (
-    <div className="rounded-3xl border border-dashed border-gray-300 bg-white px-6 py-14 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#635BFF]/10 text-2xl text-[#635BFF]">
+    <div className="rounded-[30px] border border-dashed border-gray-300 bg-white px-6 py-16 text-center shadow-sm sm:px-10">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#635bff]/10 text-2xl font-black text-[#635bff]">
         ?
       </div>
 
-      <h3 className="mt-5 text-lg font-black text-gray-950">
-        No support tickets yet
+      <p className="mt-6 text-[10px] font-black uppercase tracking-[0.2em] text-[#635bff]">
+        PayNova support
+      </p>
+
+      <h3 className="mt-2 text-2xl font-black tracking-[-0.04em] text-gray-950">
+        Nothing here yet
       </h3>
 
-      <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-6 text-gray-400">
-        Need help with a deposit, withdrawal, task, investment, or
-        anything else? Create a support ticket and our team will assist
-        you.
+      <p className="mx-auto mt-3 max-w-md text-sm font-medium leading-6 text-gray-400">
+        Need help with a deposit, withdrawal, investment,
+        task, account, or technical issue? Open a support
+        conversation and our team will take a look.
       </p>
 
       <button
         type="button"
         onClick={onCreate}
-        className="mt-6 rounded-xl bg-[#635BFF] px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#5148e8]"
+        className="mt-7 inline-flex h-12 items-center justify-center rounded-xl bg-[#635bff] px-6 text-sm font-black text-white shadow-[0_10px_30px_rgba(99,91,255,0.2)] transition duration-200 hover:-translate-y-0.5 hover:bg-[#5148e8] hover:shadow-[0_14px_35px_rgba(99,91,255,0.25)] focus:outline-none focus:ring-4 focus:ring-[#635bff]/15"
       >
         Create support ticket
       </button>
@@ -144,9 +172,9 @@ function TicketCard({
     <button
       type="button"
       onClick={onOpen}
-      className="group w-full rounded-2xl border border-gray-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#635BFF]/30 hover:shadow-md"
+      className="group w-full rounded-[24px] border border-gray-200 bg-white p-5 text-left shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-[#635bff]/30 hover:shadow-[0_16px_40px_rgba(16,24,40,0.08)] focus:outline-none focus:ring-4 focus:ring-[#635bff]/10 sm:p-6"
     >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-gray-500">
@@ -155,33 +183,38 @@ function TicketCard({
 
             <span
               className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${statusStyles(
-                ticket.status
+                ticket.status,
               )}`}
             >
-              {ticket.status.replace("_", " ")}
+              {formatStatus(ticket.status)}
             </span>
 
             <span
               className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${priorityStyles(
-                ticket.priority
+                ticket.priority,
               )}`}
             >
               {ticket.priority}
             </span>
           </div>
 
-          <h3 className="mt-4 truncate text-base font-black text-gray-950 group-hover:text-[#635BFF]">
+          <h3 className="mt-4 truncate text-base font-black text-gray-950 transition group-hover:text-[#635bff] sm:text-lg">
             {ticket.subject}
           </h3>
 
-          <p className="mt-1 text-xs font-medium text-gray-400">
-            {ticket.category} · Updated {formatDate(ticket.updated_at)}
-          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-gray-400">
+            <span>{ticket.category}</span>
+            <span className="text-gray-300">•</span>
+            <span>Updated {formatDate(ticket.updated_at)}</span>
+          </div>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2 text-xs font-black text-gray-400 transition group-hover:text-[#635BFF]">
-          View ticket
-          <span className="transition group-hover:translate-x-1">
+        <div className="flex shrink-0 items-center gap-2 text-xs font-black text-gray-400 transition group-hover:text-[#635bff]">
+          <span>View ticket</span>
+          <span
+            aria-hidden="true"
+            className="transition duration-200 group-hover:translate-x-1"
+          >
             →
           </span>
         </div>
@@ -200,32 +233,36 @@ function CreateTicketForm({
   const [category, setCategory] = useState("General");
   const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
-
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
-  async function submitTicket(event: FormEvent<HTMLFormElement>) {
+  async function submitTicket(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+
+    const cleanSubject = subject.trim();
+    const cleanMessage = message.trim();
+
+    if (cleanSubject.length < 3) {
+      setError("Please enter a subject with at least 3 characters.");
+      return;
+    }
+
+    if (cleanMessage.length < 10) {
+      setError("Please describe your issue with at least 10 characters.");
+      return;
+    }
 
     try {
       setError("");
 
-      if (subject.trim().length < 3) {
-        setError("Please enter a subject with at least 3 characters.");
-        return;
-      }
-
-      if (message.trim().length < 10) {
-        setError(
-          "Please describe your issue with at least 10 characters."
-        );
-        return;
-      }
-
       const token = getToken();
 
       if (!token) {
-        throw new Error("Authentication session not found.");
+        throw new Error(
+          "Your authentication session could not be found.",
+        );
       }
 
       setSaving(true);
@@ -238,8 +275,8 @@ function CreateTicketForm({
         },
         body: JSON.stringify({
           category,
-          subject: subject.trim(),
-          message: message.trim(),
+          subject: cleanSubject,
+          message: cleanMessage,
         }),
       });
 
@@ -247,7 +284,7 @@ function CreateTicketForm({
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to create your support ticket."
+          data?.detail || "Unable to create your support ticket.",
         );
       }
 
@@ -256,7 +293,7 @@ function CreateTicketForm({
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to create your support ticket."
+          : "Unable to create your support ticket.",
       );
     } finally {
       setSaving(false);
@@ -264,111 +301,160 @@ function CreateTicketForm({
   }
 
   return (
-    <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
-      <div className="flex items-start justify-between gap-5">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-            New ticket
-          </p>
+    <section className="overflow-hidden rounded-[30px] border border-gray-200 bg-white shadow-[0_20px_60px_rgba(16,24,40,0.06)]">
+      <div className="bg-[#080b16] px-5 py-7 text-white sm:px-8 sm:py-9">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#817aff]" />
 
-          <h2 className="mt-2 text-2xl font-black tracking-tight text-gray-950">
-            How can we help?
-          </h2>
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-white/45">
+                New support request
+              </p>
+            </div>
 
-          <p className="mt-1 text-sm font-medium leading-6 text-gray-400">
-            Tell us what happened and our support team will review your
-            request.
-          </p>
-        </div>
+            <h2 className="mt-4 text-2xl font-black tracking-[-0.04em] sm:text-3xl">
+              How can we help?
+            </h2>
 
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-gray-200 px-3 py-2 text-xs font-black text-gray-500 transition hover:bg-gray-50"
-        >
-          Cancel
-        </button>
-      </div>
+            <p className="mt-2 max-w-xl text-sm font-medium leading-6 text-white/50">
+              Tell us what happened. Clear details help our
+              support team resolve your request faster.
+            </p>
+          </div>
 
-      {error && (
-        <div className="mt-6 rounded-2xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm font-black text-red-800">
-            Unable to create ticket
-          </p>
-
-          <p className="mt-1 text-xs font-medium text-red-600">
-            {error}
-          </p>
-        </div>
-      )}
-
-      <form onSubmit={submitTicket} className="mt-7 space-y-5">
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-            Category
-          </span>
-
-          <select
-            value={category}
-            onChange={(event) => setCategory(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-          >
-            {CATEGORIES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-            Subject
-          </span>
-
-          <input
-            value={subject}
-            onChange={(event) => setSubject(event.target.value)}
-            maxLength={150}
-            placeholder="Briefly describe your issue"
-            className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-semibold text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-          />
-
-          <p className="mt-1 text-right text-[10px] font-medium text-gray-400">
-            {subject.length}/150
-          </p>
-        </label>
-
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-            Message
-          </span>
-
-          <textarea
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            maxLength={5000}
-            rows={7}
-            placeholder="Explain the problem in as much detail as possible..."
-            className="mt-2 w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium leading-6 text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-          />
-
-          <p className="mt-1 text-right text-[10px] font-medium text-gray-400">
-            {message.length}/5000
-          </p>
-        </label>
-
-        <div className="flex justify-end border-t border-gray-100 pt-5">
           <button
-            type="submit"
+            type="button"
+            onClick={onCancel}
             disabled={saving}
-            className="rounded-xl bg-[#635BFF] px-6 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-fit rounded-xl border border-white/10 bg-white/5 px-4 py-2.5 text-xs font-black text-white/70 transition hover:bg-white/10 hover:text-white focus:outline-none focus:ring-4 focus:ring-white/10 disabled:opacity-50"
           >
-            {saving ? "Creating ticket..." : "Submit ticket"}
+            Cancel
           </button>
         </div>
-      </form>
-    </div>
+      </div>
+
+      <div className="p-5 sm:p-8">
+        {error && (
+          <div
+            role="alert"
+            className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4"
+          >
+            <p className="text-sm font-black text-red-800">
+              Unable to create ticket
+            </p>
+
+            <p className="mt-1 text-xs font-medium leading-5 text-red-600">
+              {error}
+            </p>
+          </div>
+        )}
+
+        <form
+          onSubmit={submitTicket}
+          className="space-y-5"
+          noValidate
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            <label className="block sm:col-span-2">
+              <span className="text-xs font-black uppercase tracking-wider text-gray-500">
+                Category
+              </span>
+
+              <select
+                value={category}
+                onChange={(event) =>
+                  setCategory(event.target.value)
+                }
+                disabled={saving}
+                className="mt-2 h-14 w-full rounded-2xl border border-gray-200 bg-[#fbfcfe] px-4 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635bff] focus:bg-white focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {CATEGORIES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="block sm:col-span-2">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs font-black uppercase tracking-wider text-gray-500">
+                  Subject
+                </span>
+
+                <span className="text-[10px] font-medium text-gray-400">
+                  {subject.length}/150
+                </span>
+              </div>
+
+              <input
+                value={subject}
+                onChange={(event) =>
+                  setSubject(event.target.value)
+                }
+                maxLength={150}
+                disabled={saving}
+                placeholder="Briefly describe your issue"
+                className="mt-2 h-14 w-full rounded-2xl border border-gray-200 bg-[#fbfcfe] px-4 text-sm font-semibold text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635bff] focus:bg-white focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:opacity-60"
+              />
+            </label>
+
+            <label className="block sm:col-span-2">
+              <div className="flex items-center justify-between gap-4">
+                <span className="text-xs font-black uppercase tracking-wider text-gray-500">
+                  Message
+                </span>
+
+                <span className="text-[10px] font-medium text-gray-400">
+                  {message.length}/5000
+                </span>
+              </div>
+
+              <textarea
+                value={message}
+                onChange={(event) =>
+                  setMessage(event.target.value)
+                }
+                maxLength={5000}
+                rows={7}
+                disabled={saving}
+                placeholder="Explain the problem in as much detail as possible..."
+                className="mt-2 w-full resize-none rounded-2xl border border-gray-200 bg-[#fbfcfe] px-4 py-3 text-sm font-medium leading-6 text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635bff] focus:bg-white focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:opacity-60"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-col gap-4 border-t border-gray-100 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-md">
+              <p className="text-xs font-bold text-gray-500">
+                Keep your account secure.
+              </p>
+
+              <p className="mt-1 text-[10px] leading-5 text-gray-400">
+                Never include your password, PIN, OTP, card details,
+                or security codes in a support message.
+              </p>
+            </div>
+
+            <button
+              type="submit"
+              disabled={saving}
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#080b16] px-6 text-sm font-black text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#171b2b] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-[#080b16]/10 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {saving && (
+                <span
+                  aria-hidden="true"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                />
+              )}
+
+              {saving ? "Creating ticket..." : "Submit ticket"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }
 
@@ -382,16 +468,25 @@ function TicketDetail({
   const [reply, setReply] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [messages, setMessages] = useState(ticket.messages);
 
-  async function sendReply(event: FormEvent<HTMLFormElement>) {
+  const [messages, setMessages] = useState<SupportMessage[]>(
+    ticket.messages || [],
+  );
+
+  const isClosed = ticket.status === "CLOSED";
+
+  async function sendReply(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
 
-    if (!reply.trim()) {
+    const cleanReply = reply.trim();
+
+    if (!cleanReply || sending) {
       return;
     }
 
-    if (ticket.status === "CLOSED") {
+    if (isClosed) {
       setError("This ticket is closed and cannot receive replies.");
       return;
     }
@@ -403,7 +498,9 @@ function TicketDetail({
       const token = getToken();
 
       if (!token) {
-        throw new Error("Authentication session not found.");
+        throw new Error(
+          "Your authentication session could not be found.",
+        );
       }
 
       const response = await fetch(
@@ -415,26 +512,30 @@ function TicketDetail({
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            message: reply.trim(),
+            message: cleanReply,
           }),
-        }
+        },
       );
 
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to send your reply."
+          data?.detail || "Unable to send your reply.",
         );
       }
 
-      setMessages((current) => [...current, data as SupportMessage]);
+      setMessages((current) => [
+        ...current,
+        data as SupportMessage,
+      ]);
+
       setReply("");
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to send your reply."
+          : "Unable to send your reply.",
       );
     } finally {
       setSending(false);
@@ -446,56 +547,83 @@ function TicketDetail({
       <button
         type="button"
         onClick={onBack}
-        className="flex items-center gap-2 text-xs font-black text-gray-500 transition hover:text-[#635BFF]"
+        className="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-xs font-black text-gray-500 transition hover:text-[#635bff] focus:outline-none focus:ring-4 focus:ring-[#635bff]/10"
       >
-        <span>←</span>
+        <span aria-hidden="true">←</span>
         Back to support
       </button>
 
-      <div className="rounded-3xl border border-gray-200 bg-white p-5 shadow-sm sm:p-7">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-lg bg-gray-100 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-gray-500">
-                Ticket #{ticket.id}
-              </span>
+      <section className="overflow-hidden rounded-[30px] border border-gray-200 bg-white shadow-sm">
+        <div className="bg-[#080b16] px-5 py-7 text-white sm:px-8 sm:py-8">
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-lg bg-white/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-white/60">
+                  Ticket #{ticket.id}
+                </span>
 
-              <span
-                className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${statusStyles(
-                  ticket.status
-                )}`}
-              >
-                {ticket.status.replace("_", " ")}
-              </span>
+                <span
+                  className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${statusStyles(
+                    ticket.status,
+                  )}`}
+                >
+                  {formatStatus(ticket.status)}
+                </span>
 
-              <span
-                className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${priorityStyles(
-                  ticket.priority
-                )}`}
-              >
-                {ticket.priority}
-              </span>
+                <span
+                  className={`rounded-lg border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${priorityStyles(
+                    ticket.priority,
+                  )}`}
+                >
+                  {ticket.priority}
+                </span>
+              </div>
+
+              <h1 className="mt-5 break-words text-2xl font-black tracking-[-0.04em] sm:text-3xl">
+                {ticket.subject}
+              </h1>
+
+              <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-white/45">
+                <span>{ticket.category}</span>
+                <span>•</span>
+                <span>Created {formatDate(ticket.created_at)}</span>
+              </div>
             </div>
 
-            <h1 className="mt-4 text-2xl font-black tracking-tight text-gray-950">
-              {ticket.subject}
-            </h1>
+            <div className="flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
+              <StatusDot status={ticket.status} />
 
-            <p className="mt-2 text-xs font-medium text-gray-400">
-              {ticket.category} · Created {formatDate(ticket.created_at)}
-            </p>
+              <span className="text-[10px] font-black uppercase tracking-wider text-white/60">
+                {ticket.status === "OPEN"
+                  ? "Awaiting support"
+                  : ticket.status === "IN_PROGRESS"
+                    ? "Being reviewed"
+                    : ticket.status === "RESOLVED"
+                      ? "Resolved"
+                      : "Closed"}
+              </span>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="rounded-3xl border border-gray-200 bg-white shadow-sm">
-        <div className="border-b border-gray-100 px-5 py-4 sm:px-7">
-          <h2 className="text-sm font-black text-gray-950">
-            Conversation
+      <section className="overflow-hidden rounded-[30px] border border-gray-200 bg-white shadow-sm">
+        <div className="border-b border-gray-100 px-5 py-5 sm:px-7">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-[#635bff]" />
+
+            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635bff]">
+              Support conversation
+            </p>
+          </div>
+
+          <h2 className="mt-2 text-lg font-black text-gray-950">
+            Messages
           </h2>
 
           <p className="mt-1 text-xs font-medium text-gray-400">
-            Messages between you and PayNova support.
+            Keep all information about this issue in one secure
+            conversation.
           </p>
         </div>
 
@@ -511,31 +639,38 @@ function TicketDetail({
                 }`}
               >
                 <div
-                  className={`max-w-[90%] rounded-2xl px-4 py-3 sm:max-w-[75%] ${
+                  className={[
+                    "max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[75%]",
                     isUser
-                      ? "rounded-br-md bg-[#635BFF] text-white"
-                      : "rounded-bl-md bg-gray-100 text-gray-900"
-                  }`}
+                      ? "rounded-br-md bg-[#635bff] text-white"
+                      : "rounded-bl-md bg-gray-100 text-gray-900",
+                  ].join(" ")}
                 >
-                  <div className="mb-1 flex items-center justify-between gap-5">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
                     <span
-                      className={`text-[10px] font-black uppercase tracking-wider ${
-                        isUser ? "text-white/70" : "text-gray-400"
-                      }`}
+                      className={[
+                        "text-[10px] font-black uppercase tracking-wider",
+                        isUser
+                          ? "text-white/70"
+                          : "text-gray-400",
+                      ].join(" ")}
                     >
                       {isUser ? "You" : "PayNova Support"}
                     </span>
 
                     <span
-                      className={`text-[10px] font-medium ${
-                        isUser ? "text-white/60" : "text-gray-400"
-                      }`}
+                      className={[
+                        "text-[10px] font-medium",
+                        isUser
+                          ? "text-white/60"
+                          : "text-gray-400",
+                      ].join(" ")}
                     >
                       {formatDate(item.created_at)}
                     </span>
                   </div>
 
-                  <p className="whitespace-pre-wrap text-sm font-medium leading-6">
+                  <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">
                     {item.message}
                   </p>
                 </div>
@@ -544,55 +679,97 @@ function TicketDetail({
           })}
 
           {messages.length === 0 && (
-            <p className="py-8 text-center text-sm font-medium text-gray-400">
-              No messages yet.
-            </p>
+            <div className="rounded-2xl bg-gray-50 px-5 py-12 text-center">
+              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sm font-black text-gray-400 shadow-sm">
+                …
+              </div>
+
+              <p className="mt-4 text-sm font-bold text-gray-500">
+                No messages yet.
+              </p>
+
+              <p className="mt-1 text-xs text-gray-400">
+                Your support conversation will appear here.
+              </p>
+            </div>
           )}
         </div>
 
-        {ticket.status !== "CLOSED" && (
-          <div className="border-t border-gray-100 p-5 sm:p-7">
+        {!isClosed ? (
+          <div className="border-t border-gray-100 bg-[#fcfcfd] p-5 sm:p-7">
             {error && (
-              <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700">
+              <div
+                role="alert"
+                className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700"
+              >
                 {error}
               </div>
             )}
 
             <form onSubmit={sendReply}>
-              <textarea
-                value={reply}
-                onChange={(event) => setReply(event.target.value)}
-                rows={4}
-                maxLength={5000}
-                placeholder="Write a reply..."
-                className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm font-medium leading-6 text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-              />
+              <label className="block">
+                <span className="text-xs font-black uppercase tracking-wider text-gray-500">
+                  Reply to support
+                </span>
 
-              <div className="mt-3 flex items-center justify-between gap-4">
-                <p className="text-[10px] font-medium text-gray-400">
-                  {reply.length}/5000
-                </p>
+                <textarea
+                  value={reply}
+                  onChange={(event) =>
+                    setReply(event.target.value)
+                  }
+                  rows={4}
+                  maxLength={5000}
+                  disabled={sending}
+                  placeholder="Write a reply to PayNova support..."
+                  className="mt-2 w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium leading-6 text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635bff] focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:opacity-60"
+                />
+              </label>
+
+              <div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <p className="text-[10px] font-medium text-gray-400">
+                    {reply.length}/5000
+                  </p>
+
+                  <p className="mt-1 text-[10px] text-gray-400">
+                    Never send passwords, PINs, OTPs, or security
+                    codes.
+                  </p>
+                </div>
 
                 <button
                   type="submit"
                   disabled={sending || !reply.trim()}
-                  className="rounded-xl bg-[#635BFF] px-5 py-3 text-xs font-black text-white transition hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#635bff] px-5 text-xs font-black text-white shadow-sm transition hover:bg-[#5148e8] focus:outline-none focus:ring-4 focus:ring-[#635bff]/15 disabled:cursor-not-allowed disabled:opacity-50"
                 >
+                  {sending && (
+                    <span
+                      aria-hidden="true"
+                      className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white"
+                    />
+                  )}
+
                   {sending ? "Sending..." : "Send reply"}
                 </button>
               </div>
             </form>
           </div>
-        )}
+        ) : (
+          <div className="border-t border-gray-100 bg-gray-50 px-5 py-6 text-center">
+            <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-gray-200 text-xs font-black text-gray-500">
+              ✓
+            </div>
 
-        {ticket.status === "CLOSED" && (
-          <div className="border-t border-gray-100 bg-gray-50 px-5 py-4 text-center">
-            <p className="text-xs font-bold text-gray-500">
-              This ticket is closed and can no longer receive replies.
+            <p className="mt-3 text-xs font-black text-gray-500">
+              This ticket is closed.
+            </p>
+
+            <p className="mt-1 text-[10px] font-medium text-gray-400">
+              Closed tickets can no longer receive replies.
             </p>
           </div>
         )}
-      </div>
+      </section>
     </div>
   );
 }
@@ -603,8 +780,10 @@ export default function SupportPage() {
     useState<SupportTicketDetail | null>(null);
 
   const [showCreate, setShowCreate] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
+
   const [error, setError] = useState("");
 
   const openTickets = useMemo(
@@ -612,9 +791,19 @@ export default function SupportPage() {
       tickets.filter(
         (ticket) =>
           ticket.status === "OPEN" ||
-          ticket.status === "IN_PROGRESS"
+          ticket.status === "IN_PROGRESS",
       ).length,
-    [tickets]
+    [tickets],
+  );
+
+  const resolvedTickets = useMemo(
+    () =>
+      tickets.filter(
+        (ticket) =>
+          ticket.status === "RESOLVED" ||
+          ticket.status === "CLOSED",
+      ).length,
+    [tickets],
   );
 
   async function loadTickets() {
@@ -625,7 +814,9 @@ export default function SupportPage() {
       const token = getToken();
 
       if (!token) {
-        throw new Error("Authentication session not found.");
+        throw new Error(
+          "Your authentication session could not be found.",
+        );
       }
 
       const response = await fetch("/api/support/tickets", {
@@ -641,7 +832,7 @@ export default function SupportPage() {
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to load your support tickets."
+          data?.detail || "Unable to load your support tickets.",
         );
       }
 
@@ -650,7 +841,7 @@ export default function SupportPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load your support tickets."
+          : "Unable to load your support tickets.",
       );
     } finally {
       setLoading(false);
@@ -665,7 +856,9 @@ export default function SupportPage() {
       const token = getToken();
 
       if (!token) {
-        throw new Error("Authentication session not found.");
+        throw new Error(
+          "Your authentication session could not be found.",
+        );
       }
 
       const response = await fetch(
@@ -677,14 +870,14 @@ export default function SupportPage() {
             "Content-Type": "application/json",
           },
           cache: "no-store",
-        }
+        },
       );
 
       const data = await response.json().catch(() => null);
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to open this support ticket."
+          data?.detail || "Unable to open this support ticket.",
         );
       }
 
@@ -693,7 +886,7 @@ export default function SupportPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to open this support ticket."
+          : "Unable to open this support ticket.",
       );
     } finally {
       setDetailLoading(false);
@@ -701,40 +894,49 @@ export default function SupportPage() {
   }
 
   useEffect(() => {
-    loadTickets();
+    void loadTickets();
   }, []);
 
   function handleCreated(ticket: SupportTicket) {
-    setTickets((current) => [ticket, ...current]);
+    setTickets((current) => [
+      ticket,
+      ...current.filter((item) => item.id !== ticket.id),
+    ]);
+
     setShowCreate(false);
-    openTicket(ticket);
+
+    void openTicket(ticket);
   }
 
   if (selectedTicket) {
     return (
-      <div className="min-h-screen bg-gray-50 px-4 py-6 sm:px-6 lg:px-8">
+      <main className="min-h-screen bg-[#f6f7fb] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="mx-auto max-w-[1100px]">
           <TicketDetail
             ticket={selectedTicket}
             onBack={() => setSelectedTicket(null)}
           />
         </div>
-      </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="border-b border-gray-200 bg-white">
-        <div className="px-4 py-7 sm:px-6 lg:px-8">
+    <main className="min-h-screen bg-[#f6f7fb]">
+      <header className="border-b border-gray-200 bg-white">
+        <div className="px-4 py-8 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1400px]">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+            <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
               <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#635BFF]">
-                  PayNova support
-                </p>
+                <div className="flex items-center gap-2">
+                  <span className="h-2 w-2 rounded-full bg-[#635bff]" />
 
-                <h1 className="mt-2 text-3xl font-black tracking-[-0.04em] text-gray-950 sm:text-4xl">
+                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#635bff]">
+                    PayNova support
+                  </p>
+                </div>
+
+                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] text-gray-950 sm:text-4xl">
                   How can we help?
                 </h1>
 
@@ -746,34 +948,41 @@ export default function SupportPage() {
 
               <button
                 type="button"
-                onClick={() => setShowCreate(true)}
-                className="rounded-xl bg-[#635BFF] px-5 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#5148e8]"
+                onClick={() => {
+                  setError("");
+                  setShowCreate(true);
+                }}
+                className="inline-flex h-12 w-fit items-center justify-center gap-2 rounded-xl bg-[#080b16] px-5 text-sm font-black text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#171b2b] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-[#080b16]/10"
               >
-                + New ticket
+                <span className="text-lg leading-none">+</span>
+                New ticket
               </button>
             </div>
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="px-4 py-6 sm:px-6 lg:px-8">
+      <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         <div className="mx-auto max-w-[1400px]">
           {error && (
-            <div className="mb-6 flex items-start justify-between gap-4 rounded-2xl border border-red-200 bg-red-50 p-4">
+            <div
+              role="alert"
+              className="mb-6 flex flex-col gap-4 rounded-2xl border border-red-200 bg-red-50 p-4 sm:flex-row sm:items-start sm:justify-between"
+            >
               <div>
                 <p className="text-sm font-black text-red-800">
                   Support unavailable
                 </p>
 
-                <p className="mt-1 text-xs font-medium text-red-600">
+                <p className="mt-1 text-xs font-medium leading-5 text-red-600">
                   {error}
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={loadTickets}
-                className="rounded-lg bg-white px-3 py-2 text-xs font-black text-red-600 shadow-sm"
+                onClick={() => void loadTickets()}
+                className="w-fit rounded-lg bg-white px-3 py-2 text-xs font-black text-red-600 shadow-sm transition hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-500/10"
               >
                 Retry
               </button>
@@ -787,89 +996,118 @@ export default function SupportPage() {
             />
           ) : (
             <>
-              <div className="mb-6 grid gap-4 sm:grid-cols-3">
-                <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
+              <section className="mb-8 grid gap-4 sm:grid-cols-3">
+                <div className="rounded-[22px] border border-gray-200 bg-white p-5 shadow-sm">
+                  <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
                     Total tickets
                   </p>
 
-                  <p className="mt-2 text-2xl font-black text-gray-950">
+                  <p className="mt-3 text-3xl font-black tracking-[-0.04em] text-gray-950">
                     {tickets.length}
                   </p>
+
+                  <p className="mt-1 text-xs font-medium text-gray-400">
+                    All your support requests
+                  </p>
                 </div>
 
-                <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                    Open tickets
+                <div className="rounded-[22px] border border-gray-200 bg-white p-5 shadow-sm">
+                  <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
+                    Active tickets
                   </p>
 
-                  <p className="mt-2 text-2xl font-black text-gray-950">
+                  <p className="mt-3 text-3xl font-black tracking-[-0.04em] text-gray-950">
                     {openTickets}
-                  </p>
-                </div>
-
-                <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                    Support availability
                   </p>
 
                   <div className="mt-2 flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                    <span className="h-2 w-2 rounded-full bg-emerald-500" />
 
-                    <span className="text-sm font-black text-emerald-700">
-                      Available
+                    <span className="text-[10px] font-bold text-emerald-700">
+                      Awaiting resolution
                     </span>
                   </div>
                 </div>
-              </div>
 
-              <div className="mb-4">
-                <h2 className="text-lg font-black tracking-tight text-gray-950">
-                  Your support tickets
-                </h2>
+                <div className="rounded-[22px] border border-gray-200 bg-white p-5 shadow-sm">
+                  <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
+                    Resolved
+                  </p>
 
-                <p className="mt-1 text-sm font-medium text-gray-400">
-                  Track your conversations with PayNova support.
-                </p>
-              </div>
+                  <p className="mt-3 text-3xl font-black tracking-[-0.04em] text-gray-950">
+                    {resolvedTickets}
+                  </p>
 
-              {loading ? (
-                <div className="grid gap-4">
-                  <LoadingCard />
-                  <LoadingCard />
-                  <LoadingCard />
+                  <p className="mt-1 text-xs font-medium text-gray-400">
+                    Resolved or closed requests
+                  </p>
                 </div>
-              ) : tickets.length === 0 ? (
-                <EmptyState onCreate={() => setShowCreate(true)} />
-              ) : (
-                <div className="grid gap-4">
-                  {tickets.map((ticket) => (
-                    <TicketCard
-                      key={ticket.id}
-                      ticket={ticket}
-                      onOpen={() => openTicket(ticket)}
-                    />
-                  ))}
-                </div>
-              )}
+              </section>
 
-              {detailLoading && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/20 backdrop-blur-sm">
-                  <div className="rounded-2xl bg-white px-6 py-5 shadow-xl">
-                    <div className="flex items-center gap-3">
-                      <div className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-[#635BFF]" />
+              <section>
+                <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+                  <div>
+                    <h2 className="text-xl font-black tracking-[-0.03em] text-gray-950">
+                      Your support tickets
+                    </h2>
 
-                      <span className="text-sm font-black text-gray-900">
-                        Opening ticket...
-                      </span>
-                    </div>
+                    <p className="mt-1 text-sm font-medium text-gray-400">
+                      Track your conversations with PayNova support.
+                    </p>
                   </div>
+
+                  {tickets.length > 0 && (
+                    <span className="text-xs font-bold text-gray-400">
+                      {tickets.length}{" "}
+                      {tickets.length === 1 ? "ticket" : "tickets"}
+                    </span>
+                  )}
                 </div>
-              )}
+
+                {loading ? (
+                  <div className="grid gap-4">
+                    <LoadingCard />
+                    <LoadingCard />
+                    <LoadingCard />
+                  </div>
+                ) : tickets.length === 0 ? (
+                  <EmptyState
+                    onCreate={() => setShowCreate(true)}
+                  />
+                ) : (
+                  <div className="grid gap-4">
+                    {tickets.map((ticket) => (
+                      <TicketCard
+                        key={ticket.id}
+                        ticket={ticket}
+                        onOpen={() => void openTicket(ticket)}
+                      />
+                    ))}
+                  </div>
+                )}
+              </section>
             </>
           )}
         </div>
       </div>
-    </div>
+
+      {detailLoading && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-950/25 px-4 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="rounded-2xl border border-gray-100 bg-white px-6 py-5 shadow-[0_20px_70px_rgba(0,0,0,0.15)]">
+            <div className="flex items-center gap-3">
+              <div className="h-5 w-5 animate-spin rounded-full border-2 border-gray-200 border-t-[#635bff]" />
+
+              <span className="text-sm font-black text-gray-900">
+                Opening ticket...
+              </span>
+            </div>
+          </div>
+        </div>
+      )}
+    </main>
   );
 }

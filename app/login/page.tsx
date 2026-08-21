@@ -7,7 +7,6 @@ import {
   useEffect,
   useState,
 } from "react";
-
 import {
   useRouter,
   useSearchParams,
@@ -20,15 +19,6 @@ import PasswordInput from "@/components/auth/PasswordInput";
 import { login } from "@/lib/api";
 import { saveAuthSession } from "@/lib/auth";
 
-/*
- * ============================================================
- * LOGIN PAGE
- * ============================================================
- *
- * The page itself does NOT call useSearchParams().
- *
- * This allows Next.js to prerender the route safely.
- */
 export default function LoginPage() {
   return (
     <Suspense fallback={<LoginLoading />}>
@@ -36,12 +26,6 @@ export default function LoginPage() {
     </Suspense>
   );
 }
-
-/*
- * ============================================================
- * LOGIN CONTENT
- * ============================================================
- */
 
 function LoginContent() {
   const router = useRouter();
@@ -56,12 +40,6 @@ function LoginContent() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
-  /*
-   * ==========================================================
-   * READ URL STATE
-   * ==========================================================
-   */
-
   const redirectParam = searchParams.get("redirect");
 
   const registered =
@@ -69,12 +47,6 @@ function LoginContent() {
 
   const registeredEmail =
     searchParams.get("email");
-
-  /*
-   * ==========================================================
-   * REGISTRATION SUCCESS MESSAGE
-   * ==========================================================
-   */
 
   useEffect(() => {
     if (!registered) {
@@ -90,12 +62,6 @@ function LoginContent() {
     }
   }, [registered, registeredEmail]);
 
-  /*
-   * ==========================================================
-   * LOGIN
-   * ==========================================================
-   */
-
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
@@ -107,26 +73,21 @@ function LoginContent() {
     const normalizedEmail =
       email.trim().toLowerCase();
 
-    /*
-     * Basic validation
-     */
-
     if (!normalizedEmail || !password) {
       setError(
         "Please enter your email and password.",
       );
-
       return;
     }
 
     if (
-      !normalizedEmail.includes("@") ||
-      !normalizedEmail.includes(".")
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
+        normalizedEmail,
+      )
     ) {
       setError(
         "Please enter a valid email address.",
       );
-
       return;
     }
 
@@ -138,25 +99,15 @@ function LoginContent() {
         password,
       );
 
-      /*
-       * Store authenticated session.
-       */
-      saveAuthSession(response);
+      saveAuthSession(response, remember);
 
-      /*
-       * Only allow safe internal redirects.
-       */
       const destination =
-        getSafeRedirect(redirectParam);
+        getLoginDestination(
+          response.user.role,
+          redirectParam,
+        );
 
-      /*
-       * Replace login page in browser history.
-       */
       router.replace(destination);
-
-      /*
-       * Refresh authenticated server components.
-       */
       router.refresh();
     } catch (error) {
       setError(
@@ -169,16 +120,10 @@ function LoginContent() {
     }
   }
 
-  /*
-   * ==========================================================
-   * UI
-   * ==========================================================
-   */
-
   return (
     <AuthShell
       title="Welcome back."
-      description="Sign in to continue to your PayNova account."
+      description="Sign in securely to continue to your PayNova account."
       footerText="Don't have an account?"
       footerLinkText="Create one"
       footerLinkHref="/register"
@@ -188,41 +133,39 @@ function LoginContent() {
         className="auth-form"
         noValidate
       >
-        {/* SUCCESS MESSAGE */}
-
         {success && (
           <div
             role="status"
-            className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm leading-5 text-emerald-700"
+            className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm leading-5 text-emerald-700"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-white">
                 ✓
               </div>
 
-              <p>{success}</p>
+              <p className="font-medium">
+                {success}
+              </p>
             </div>
           </div>
         )}
-
-        {/* ERROR MESSAGE */}
 
         {error && (
           <div
             role="alert"
-            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700"
+            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm leading-5 text-red-700"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white">
                 !
               </div>
 
-              <p>{error}</p>
+              <p className="font-medium">
+                {error}
+              </p>
             </div>
           </div>
         )}
-
-        {/* EMAIL */}
 
         <AuthInput
           label="Email address"
@@ -231,23 +174,27 @@ function LoginContent() {
           placeholder="you@example.com"
           autoComplete="email"
           value={email}
-          onChange={(event) =>
-            setEmail(event.target.value)
-          }
+          onChange={(event) => {
+            setEmail(event.target.value);
+
+            if (error) {
+              setError("");
+            }
+          }}
           disabled={loading}
         />
-
-        {/* PASSWORD */}
 
         <PasswordInput
           value={password}
-          onChange={(event) =>
-            setPassword(event.target.value)
-          }
+          onChange={(event) => {
+            setPassword(event.target.value);
+
+            if (error) {
+              setError("");
+            }
+          }}
           disabled={loading}
         />
-
-        {/* OPTIONS */}
 
         <div className="auth-options">
           <label className="auth-checkbox">
@@ -265,38 +212,40 @@ function LoginContent() {
 
           <Link
             href="/forgot-password"
-            className={
+            className={`transition ${
               loading
                 ? "pointer-events-none opacity-50"
                 : ""
-            }
+            }`}
           >
             Forgot password?
           </Link>
         </div>
 
-        {/* SUBMIT */}
-
         <button
           type="submit"
-          className="auth-submit"
+          className="auth-submit group"
           disabled={loading}
         >
           {loading ? (
             <>
               <span className="auth-spinner" />
-              Signing in...
+              <span>Signing in...</span>
             </>
           ) : (
             <>
-              Sign in
-              <span>→</span>
+              <span>Sign in</span>
+
+              <span
+                aria-hidden="true"
+                className="text-lg transition-transform duration-200 group-hover:translate-x-0.5"
+              >
+                →
+              </span>
             </>
           )}
         </button>
       </form>
-
-      {/* SECURITY MESSAGE */}
 
       <div className="auth-security-note">
         <div className="auth-security-icon">
@@ -304,7 +253,9 @@ function LoginContent() {
         </div>
 
         <div>
-          <strong>Your security matters</strong>
+          <strong>
+            Your security matters
+          </strong>
 
           <p>
             Never share your password or
@@ -316,17 +267,11 @@ function LoginContent() {
   );
 }
 
-/*
- * ============================================================
- * LOADING FALLBACK
- * ============================================================
- */
-
 function LoginLoading() {
   return (
     <AuthShell
       title="Welcome back."
-      description="Sign in to continue to your PayNova account."
+      description="Sign in securely to continue to your PayNova account."
       footerText="Don't have an account?"
       footerLinkText="Create one"
       footerLinkHref="/register"
@@ -335,7 +280,7 @@ function LoginLoading() {
         className="flex min-h-[260px] items-center justify-center"
         aria-label="Loading login"
       >
-        <div className="flex items-center gap-3 text-sm text-gray-400">
+        <div className="flex items-center gap-3 text-sm font-medium text-gray-400">
           <span className="auth-spinner" />
           Loading...
         </div>
@@ -344,42 +289,71 @@ function LoginLoading() {
   );
 }
 
-/*
- * ============================================================
- * SAFE REDIRECT
- * ============================================================
- */
+function getLoginDestination(
+  role: string,
+  redirect: string | null,
+): string {
+  const normalizedRole =
+    role.trim().toUpperCase();
+
+  if (
+    normalizedRole === "OWNER" ||
+    normalizedRole === "ADMIN"
+  ) {
+    if (
+      redirect &&
+      isSafeAdminRedirect(redirect)
+    ) {
+      return redirect;
+    }
+
+    return "/admin";
+  }
+
+  return getSafeRedirect(redirect);
+}
+
+function isSafeAdminRedirect(
+  redirect: string,
+): boolean {
+  if (!redirect.startsWith("/")) {
+    return false;
+  }
+
+  if (redirect.startsWith("//")) {
+    return false;
+  }
+
+  if (
+    redirect === "/login" ||
+    redirect.startsWith("/login?") ||
+    redirect === "/register" ||
+    redirect.startsWith("/register?")
+  ) {
+    return false;
+  }
+
+  return (
+    redirect === "/admin" ||
+    redirect.startsWith("/admin/")
+  );
+}
 
 function getSafeRedirect(
   redirect: string | null,
 ): string {
-  /*
-   * Default destination.
-   */
   if (!redirect) {
     return "/dashboard";
   }
 
-  /*
-   * Only allow internal absolute paths.
-   */
   if (!redirect.startsWith("/")) {
     return "/dashboard";
   }
 
-  /*
-   * Prevent protocol-relative URLs:
-   *
-   * //evil.com
-   */
   if (redirect.startsWith("//")) {
     return "/dashboard";
   }
 
-  /*
-   * Don't allow authentication pages
-   * as post-login destinations.
-   */
   if (
     redirect === "/login" ||
     redirect.startsWith("/login?") ||
@@ -391,12 +365,6 @@ function getSafeRedirect(
 
   return redirect;
 }
-
-/*
- * ============================================================
- * FRIENDLY LOGIN ERRORS
- * ============================================================
- */
 
 function getFriendlyLoginError(
   message: string,

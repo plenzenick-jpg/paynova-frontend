@@ -10,12 +10,14 @@ export default function AppLayout({
 }) {
   return (
     <AuthGuard>
-      <div className="min-h-screen bg-[#f7f9fc]">
+      <div className="min-h-screen bg-[#f5faf7] text-[#0f1720]">
         <AppNavigation />
 
-        <div className="lg:ml-[250px]">
-          {children}
-        </div>
+        <main className="min-h-screen lg:ml-[250px]">
+          <div className="mx-auto w-full max-w-[1600px]">
+            {children}
+          </div>
+        </main>
       </div>
     </AuthGuard>
   );

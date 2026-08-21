@@ -1,127 +1,241 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+const navigation = [
+  { label: "Features", href: "#features" },
+  { label: "How it works", href: "#how-it-works" },
+  { label: "Investments", href: "#investments" },
+  { label: "Task Wallet", href: "#tasks" },
+];
+
+function PayNovaLogo() {
+  return (
+    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-gradient-to-br from-[#635BFF] via-[#5548ee] to-[#4338ca] shadow-lg shadow-[#635BFF]/20">
+      <div className="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-white/15 blur-md" />
+
+      <svg
+        width="21"
+        height="21"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        className="relative"
+      >
+        <path
+          d="M7 5.5h7.5A4.5 4.5 0 0 1 19 10v4a4.5 4.5 0 0 1-4.5 4.5H7V5.5Z"
+          stroke="white"
+          strokeWidth="2.2"
+          strokeLinejoin="round"
+        />
+
+        <path
+          d="M7 9.5h7"
+          stroke="white"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+
+        <path
+          d="M7 13.5h4"
+          stroke="white"
+          strokeWidth="2.2"
+          strokeLinecap="round"
+        />
+      </svg>
+    </div>
+  );
+}
+
+function MenuIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {open ? (
+        <>
+          <path d="M6 6l12 12" />
+          <path d="M18 6L6 18" />
+        </>
+      ) : (
+        <>
+          <path d="M4 7h16" />
+          <path d="M4 12h16" />
+          <path d="M4 17h16" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
 
-  return (
-    <header className="fixed left-0 right-0 top-0 z-50">
-      <div className="container-paynova pt-4">
-        <nav className="rounded-2xl border border-white/70 bg-white/85 px-4 py-3 shadow-sm backdrop-blur-xl">
-          <div className="flex items-center justify-between">
-            <a href="/" className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#635BFF] text-lg font-black text-white shadow-lg shadow-[#635BFF]/20">
-                P
-              </div>
+  useEffect(() => {
+    if (!open) {
+      document.body.style.overflow = "";
+      return;
+    }
 
-              <div>
-                <div className="text-[17px] font-black tracking-tight">
+    document.body.style.overflow = "hidden";
+
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.body.style.overflow = "";
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [open]);
+
+  function closeMenu() {
+    setOpen(false);
+  }
+
+  return (
+    <header className="fixed inset-x-0 top-0 z-50">
+      <div className="container-paynova px-4 pt-3 sm:pt-4">
+        <nav
+          className={`relative overflow-hidden rounded-[20px] border border-white/80 bg-white/80 shadow-[0_10px_40px_rgba(15,23,42,0.06)] backdrop-blur-2xl transition-all duration-300 ${
+            open ? "shadow-[0_20px_60px_rgba(15,23,42,0.12)]" : ""
+          }`}
+          aria-label="Main navigation"
+        >
+          <div className="flex h-[66px] items-center justify-between px-1 sm:h-[70px] sm:px-2">
+            {/* BRAND */}
+            <Link
+              href="/"
+              onClick={closeMenu}
+              className="group flex items-center gap-3"
+              aria-label="PayNova home"
+            >
+              <PayNovaLogo />
+
+              <div className="leading-none">
+                <div className="text-[18px] font-black tracking-[-0.045em] text-gray-950 sm:text-[19px]">
                   PayNova
                 </div>
-                <div className="text-[10px] font-medium uppercase tracking-[0.18em] text-gray-400">
+
+                <div className="mt-1.5 hidden text-[9px] font-bold uppercase tracking-[0.18em] text-gray-400 min-[400px]:block">
                   Finance, simplified
                 </div>
               </div>
-            </a>
+            </Link>
 
-            <div className="hidden items-center gap-8 md:flex">
-              <a
-                href="#features"
-                className="text-sm font-medium text-gray-600 transition hover:text-gray-950"
-              >
-                Features
-              </a>
-
-              <a
-                href="#how-it-works"
-                className="text-sm font-medium text-gray-600 transition hover:text-gray-950"
-              >
-                How it works
-              </a>
-
-              <a
-                href="#investments"
-                className="text-sm font-medium text-gray-600 transition hover:text-gray-950"
-              >
-                Investments
-              </a>
-
-              <a
-                href="#tasks"
-                className="text-sm font-medium text-gray-600 transition hover:text-gray-950"
-              >
-                Task Wallet
-              </a>
+            {/* DESKTOP NAVIGATION */}
+            <div className="hidden items-center gap-1 md:flex">
+              {navigation.map((item) => (
+                <a
+                  key={item.href}
+                  href={item.href}
+                  className="rounded-xl px-3.5 py-2.5 text-[13px] font-bold text-gray-500 transition-all duration-200 hover:bg-gray-50 hover:text-gray-950 lg:px-4"
+                >
+                  {item.label}
+                </a>
+              ))}
             </div>
 
-            <div className="hidden items-center gap-3 md:flex">
-              <a
+            {/* DESKTOP ACTIONS */}
+            <div className="hidden items-center gap-2 md:flex">
+              <Link
                 href="/login"
-                className="rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-700 transition hover:bg-gray-100"
+                className="rounded-xl px-4 py-2.5 text-[13px] font-bold text-gray-600 transition-all duration-200 hover:bg-gray-50 hover:text-gray-950"
               >
                 Log in
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/register"
-                className="rounded-xl bg-gray-950 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-gray-800"
+                className="group relative overflow-hidden rounded-xl bg-gray-950 px-5 py-2.5 text-[13px] font-bold text-white shadow-lg shadow-gray-950/10 transition-all duration-200 hover:-translate-y-0.5 hover:bg-gray-800 hover:shadow-xl hover:shadow-gray-950/15"
               >
-                Get started
-              </a>
+                <span className="relative z-10">Get started</span>
+
+                <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition-transform duration-700 group-hover:translate-x-full" />
+              </Link>
             </div>
 
+            {/* MOBILE MENU BUTTON */}
             <button
               type="button"
-              onClick={() => setOpen(!open)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-gray-200 md:hidden"
-              aria-label="Toggle menu"
+              onClick={() => setOpen((value) => !value)}
+              className={`flex h-10 w-10 items-center justify-center rounded-xl border transition-all duration-200 md:hidden ${
+                open
+                  ? "border-gray-950 bg-gray-950 text-white"
+                  : "border-gray-200 bg-white text-gray-800 hover:bg-gray-50"
+              }`}
+              aria-label={open ? "Close menu" : "Open menu"}
+              aria-expanded={open}
+              aria-controls="mobile-navigation"
             >
-              <div className="space-y-1.5">
-                <span className="block h-0.5 w-5 bg-gray-900" />
-                <span className="block h-0.5 w-5 bg-gray-900" />
-                <span className="block h-0.5 w-3 bg-gray-900" />
-              </div>
+              <MenuIcon open={open} />
             </button>
           </div>
 
-          {open && (
-            <div className="border-t border-gray-100 pt-4 md:hidden">
-              <div className="flex flex-col gap-1">
-                {[
-                  ["Features", "#features"],
-                  ["How it works", "#how-it-works"],
-                  ["Investments", "#investments"],
-                  ["Task Wallet", "#tasks"],
-                ].map(([label, href]) => (
-                  <a
-                    key={href}
-                    href={href}
-                    onClick={() => setOpen(false)}
-                    className="rounded-xl px-3 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
-                  >
-                    {label}
-                  </a>
-                ))}
+          {/* MOBILE NAVIGATION */}
+          <div
+            id="mobile-navigation"
+            className={`grid transition-[grid-template-rows,opacity] duration-300 md:hidden ${
+              open
+                ? "grid-rows-[1fr] opacity-100"
+                : "pointer-events-none grid-rows-[0fr] opacity-0"
+            }`}
+          >
+            <div className="min-h-0 overflow-hidden">
+              <div className="border-t border-gray-100 px-1 pb-4 pt-3">
+                <div className="rounded-2xl bg-gray-50/80 p-1.5">
+                  {navigation.map((item) => (
+                    <a
+                      key={item.href}
+                      href={item.href}
+                      onClick={closeMenu}
+                      className="flex items-center justify-between rounded-xl px-3.5 py-3 text-sm font-bold text-gray-700 transition hover:bg-white hover:text-gray-950"
+                    >
+                      <span>{item.label}</span>
 
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <a
+                      <span
+                        className="text-gray-300"
+                        aria-hidden="true"
+                      >
+                        →
+                      </span>
+                    </a>
+                  ))}
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Link
                     href="/login"
-                    className="rounded-xl border border-gray-200 px-4 py-3 text-center text-sm font-semibold"
+                    onClick={closeMenu}
+                    className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-center text-sm font-bold text-gray-700 transition hover:border-gray-300 hover:bg-gray-50"
                   >
                     Log in
-                  </a>
+                  </Link>
 
-                  <a
+                  <Link
                     href="/register"
-                    className="rounded-xl bg-gray-950 px-4 py-3 text-center text-sm font-semibold text-white"
+                    onClick={closeMenu}
+                    className="rounded-xl bg-gray-950 px-4 py-3 text-center text-sm font-bold text-white shadow-lg shadow-gray-950/10 transition hover:bg-gray-800"
                   >
                     Get started
-                  </a>
+                  </Link>
                 </div>
               </div>
             </div>
-          )}
+          </div>
         </nav>
       </div>
     </header>

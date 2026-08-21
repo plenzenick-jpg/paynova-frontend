@@ -10,11 +10,20 @@ export default function AdminLayout({
 }) {
   return (
     <AdminGuard>
-      <div className="min-h-screen bg-[#f7f9fc]">
+      <div className="min-h-screen bg-[#f6faf8] text-[#10251b]">
         <AdminNavigation />
 
-        <main className="lg:ml-[260px]">
-          {children}
+        <main
+          className="
+            min-h-screen
+            lg:ml-[260px]
+            transition-[margin]
+            duration-300
+          "
+        >
+          <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+            {children}
+          </div>
         </main>
       </div>
     </AdminGuard>

@@ -1,26 +1,16 @@
 "use client";
 
-import {
-  ReactNode,
-  useEffect,
-  useState,
-} from "react";
-import {
-  usePathname,
-  useRouter,
-} from "next/navigation";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
 
 import {
-  getAccessToken,
   clearAuthSession,
+  getAccessToken,
 } from "@/lib/auth";
 
 interface AuthGuardProps {
   children: ReactNode;
-}
-
-interface AuthGuardOptions {
-  redirectAuthenticated?: boolean;
 }
 
 export default function AuthGuard({
@@ -29,109 +19,68 @@ export default function AuthGuard({
   const router = useRouter();
   const pathname = usePathname();
 
-  const [checking, setChecking] = useState(true);
-  const [authorized, setAuthorized] = useState(false);
+  const [status, setStatus] = useState<
+    "checking" | "authorized" | "redirecting"
+  >("checking");
 
   useEffect(() => {
-    let active = true;
+    let mounted = true;
 
-    function checkAuthentication() {
+    const redirectToLogin = () => {
+      if (mounted) {
+        setStatus("redirecting");
+      }
+
+      const redirectPath =
+        pathname && pathname !== "/login"
+          ? pathname
+          : "/dashboard";
+
+      router.replace(
+        `/login?redirect=${encodeURIComponent(
+          redirectPath,
+        )}`,
+      );
+    };
+
+    const validateSession = () => {
       const token = getAccessToken();
 
-      /*
-       * No token:
-       * User is not authenticated.
-       */
       if (!token) {
-        if (active) {
-          setAuthorized(false);
-          setChecking(false);
-        }
-
-        const redirect = pathname || "/dashboard";
-
-        router.replace(
-          `/login?redirect=${encodeURIComponent(
-            redirect,
-          )}`,
-        );
-
+        redirectToLogin();
         return;
       }
 
-      /*
-       * Basic JWT validation.
-       *
-       * We don't trust this as backend authentication.
-       * The backend remains the real authority.
-       *
-       * This simply prevents obviously expired/
-       * malformed tokens from keeping the user
-       * inside the protected UI.
-       */
       if (isTokenExpired(token)) {
         clearAuthSession();
-
-        if (active) {
-          setAuthorized(false);
-          setChecking(false);
-        }
-
-        router.replace(
-          `/login?redirect=${encodeURIComponent(
-            pathname || "/dashboard",
-          )}`,
-        );
-
+        redirectToLogin();
         return;
       }
 
-      if (active) {
-        setAuthorized(true);
-        setChecking(false);
+      if (mounted) {
+        setStatus("authorized");
       }
-    }
+    };
 
-    checkAuthentication();
+    validateSession();
 
     return () => {
-      active = false;
+      mounted = false;
     };
   }, [pathname, router]);
 
-  /*
-   * Keep the loading screen visible while
-   * authentication is being checked.
-   */
-  if (checking) {
-    return <AuthLoadingScreen />;
-  }
-
-  /*
-   * Don't render protected content if the
-   * authentication check failed.
-   */
-  if (!authorized) {
+  if (status !== "authorized") {
     return <AuthLoadingScreen />;
   }
 
   return <>{children}</>;
 }
 
-/*
- * ============================================================
- * JWT EXPIRATION CHECK
- * ============================================================
- *
- * This does NOT verify the JWT signature.
- *
- * It only checks the exp claim when available.
- * The backend is still responsible for actual
- * authentication and authorization.
- */
-function isTokenExpired(
-  token: string,
-): boolean {
+/* ============================================================
+   JWT EXPIRATION
+   ============================================================ */
+
+function isTokenExpired(token: string): boolean {
   try {
     const parts = token.split(".");
 
@@ -140,101 +89,109 @@ function isTokenExpired(
     }
 
     const payload = JSON.parse(
-      base64UrlDecode(parts[1]),
+      decodeBase64Url(parts[1]),
     );
 
     /*
-     * If there is no exp claim, allow the token
-     * through and let the backend validate it.
+     * The client does not verify the JWT signature.
+     * The backend remains the source of truth.
+     *
+     * This check only prevents obviously expired or
+     * malformed tokens from being treated as active
+     * on the client.
      */
-    if (
-      typeof payload.exp !== "number"
-    ) {
+    if (typeof payload.exp !== "number") {
       return false;
     }
 
-    const currentTime =
-      Math.floor(Date.now() / 1000);
+    const currentTime = Math.floor(
+      Date.now() / 1000,
+    );
 
     return payload.exp <= currentTime;
   } catch {
-    /*
-     * A malformed JWT should not be trusted.
-     */
     return true;
   }
 }
 
-/*
- * Decode JWT base64url payload safely.
- */
-function base64UrlDecode(
-  value: string,
-): string {
+function decodeBase64Url(value: string): string {
   const normalized = value
     .replace(/-/g, "+")
     .replace(/_/g, "/");
 
-  const padded =
-    normalized +
-    "=".repeat(
-      (4 - (normalized.length % 4)) % 4,
-    );
+  const padding =
+    (4 - (normalized.length % 4)) % 4;
 
-  return decodeURIComponent(
-    Array.from(
-      atob(padded),
-      (character) =>
-        `%${character
-          .charCodeAt(0)
-          .toString(16)
-          .padStart(2, "0")}`,
-    ).join(""),
+  const padded =
+    normalized + "=".repeat(padding);
+
+  const binary = atob(padded);
+
+  const bytes = Uint8Array.from(
+    binary,
+    (character) => character.charCodeAt(0),
   );
+
+  return new TextDecoder().decode(bytes);
 }
 
-/*
- * ============================================================
- * LOADING SCREEN
- * ============================================================
- */
+/* ============================================================
+   LOADING SCREEN
+   ============================================================ */
 
 function AuthLoadingScreen() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7f9fc]">
-      <div className="flex flex-col items-center">
-        <div className="relative flex h-14 w-14 items-center justify-center">
-          <div className="absolute inset-0 animate-spin rounded-2xl border-4 border-gray-200 border-t-[#635BFF]" />
+    <main
+      className="flex min-h-screen items-center justify-center bg-[#f7f9fc] px-6"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div className="flex w-full max-w-xs flex-col items-center text-center">
+        {/* Brand mark */}
+        <div className="relative flex h-16 w-16 items-center justify-center">
+          <div
+            className="absolute inset-0 animate-spin rounded-[20px] border-[3px] border-slate-200 border-t-[#16a34a]"
+            aria-hidden="true"
+          />
 
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#817aff] to-[#635BFF] text-sm font-black text-white shadow-lg shadow-[#635BFF]/20">
+          <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-green-500 to-green-700 text-sm font-black text-white shadow-xl shadow-green-600/20">
             P
           </div>
         </div>
 
-        <p className="mt-5 text-sm font-bold text-gray-700">
-          Loading PayNova
+        {/* Copy */}
+        <h1 className="mt-6 text-base font-black tracking-[-0.02em] text-slate-950">
+          Securing PayNova
+        </h1>
+
+        <p className="mt-1.5 text-xs font-medium leading-5 text-slate-400">
+          Checking your account session...
         </p>
 
-        <p className="mt-1 text-xs text-gray-400">
-          Securing your session...
-        </p>
+        {/* Loading indicator */}
+        <div
+          className="mt-5 flex items-center gap-1.5"
+          aria-hidden="true"
+        >
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-600 [animation-delay:0ms]" />
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-600 [animation-delay:150ms]" />
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-600 [animation-delay:300ms]" />
+        </div>
       </div>
     </main>
   );
 }
 
-/*
- * ============================================================
- * LOGOUT
- * ============================================================
- */
+/* ============================================================
+   LOGOUT
+   ============================================================ */
 
 export function logout() {
   clearAuthSession();
 
   /*
-   * replace() prevents the protected page from
-   * remaining in the browser history.
+   * replace() prevents the protected page from being
+   * returned to through the browser's back button.
    */
   window.location.replace("/login");
 }

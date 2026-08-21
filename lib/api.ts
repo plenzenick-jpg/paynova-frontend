@@ -33,47 +33,98 @@ export interface RegisterUser {
   is_verified: boolean;
 }
 
+/**
+ * Maximum amount of time a normal API request is
+ * allowed to remain pending in the browser.
+ */
+const API_TIMEOUT_MS = 15_000;
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {},
 ): Promise<T> {
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-  });
+  const controller = new AbortController();
 
-  let data: unknown = null;
+  const timeout = window.setTimeout(() => {
+    controller.abort();
+  }, API_TIMEOUT_MS);
 
   try {
-    data = await response.json();
-  } catch {
-    data = null;
-  }
+    const response = await fetch(`${API_URL}${endpoint}`, {
+      ...options,
+      signal: controller.signal,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+    });
 
-  if (!response.ok) {
-    const errorData = data as ApiError | null;
+    let data: unknown = null;
 
-    throw new Error(
-      errorData?.detail ||
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+
+    if (!response.ok) {
+      const errorData = data as ApiError | null;
+
+      const rawMessage =
+        errorData?.detail ||
         errorData?.message ||
-        `Request failed with status ${response.status}`,
-    );
-  }
+        "";
 
-  return data as T;
+      /*
+       * Never expose different authentication messages such as:
+       * "email does not exist" or "wrong password".
+       *
+       * This keeps authentication errors generic.
+       */
+      if (
+        response.status === 401 ||
+        endpoint === "/auth/login"
+      ) {
+        throw new Error("Incorrect email or password.");
+      }
+
+      throw new Error(
+        rawMessage ||
+          `Request failed with status ${response.status}`,
+      );
+    }
+
+    return data as T;
+  } catch (error) {
+    if (
+      error instanceof DOMException &&
+      error.name === "AbortError"
+    ) {
+      throw new Error(
+        "The request took too long. Please check your connection and try again.",
+      );
+    }
+
+    if (error instanceof TypeError) {
+      throw new Error(
+        "Unable to connect to PayNova. Please check your connection and try again.",
+      );
+    }
+
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 
-export function login(
+export async function login(
   email: string,
   password: string,
 ): Promise<LoginResponse> {
   return request<LoginResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify({
-      email,
+      email: email.trim().toLowerCase(),
       password,
     }),
   });
@@ -89,7 +140,7 @@ export function register(data: {
   return request<RegisterUser>("/auth/register", {
     method: "POST",
     body: JSON.stringify({
-      email: data.email,
+      email: data.email.trim().toLowerCase(),
       password: data.password,
       first_name: data.first_name,
       last_name: data.last_name,
@@ -104,7 +155,7 @@ export function forgotPassword(
   return request<{ message: string }>("/auth/forgot-password", {
     method: "POST",
     body: JSON.stringify({
-      email,
+      email: email.trim().toLowerCase(),
     }),
   });
 }
@@ -140,7 +191,6 @@ export function changePassword(data: {
 }
 
 export { API_URL };
-
 
 export interface DepositAccount {
   bank_name: string;

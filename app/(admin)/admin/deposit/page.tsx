@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { getToken } from "@/lib/auth";
 
@@ -18,9 +18,11 @@ type Deposit = {
   updated_at?: string | null;
 };
 
+type ReviewAction = "approve" | "reject";
+
 type ReviewModalProps = {
   deposit: Deposit;
-  action: "approve" | "reject";
+  action: ReviewAction;
   note: string;
   setNote: (value: string) => void;
   loading: boolean;
@@ -31,14 +33,16 @@ type ReviewModalProps = {
 function formatAmount(amount: number | string) {
   const numericAmount = Number(amount);
 
-  if (Number.isNaN(numericAmount)) {
+  if (!Number.isFinite(numericAmount)) {
     return "₦0.00";
   }
 
-  return `₦${numericAmount.toLocaleString("en-NG", {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })}`;
+  }).format(numericAmount);
 }
 
 function formatDate(date: string) {
@@ -48,14 +52,24 @@ function formatDate(date: string) {
     return "Unknown date";
   }
 
-  return parsedDate.toLocaleString("en-NG", {
+  return new Intl.DateTimeFormat("en-NG", {
     dateStyle: "medium",
     timeStyle: "short",
-  });
+  }).format(parsedDate);
 }
 
 function statusLabel(status: string) {
-  return status.replaceAll("_", " ");
+  return status
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+
+function getPaymentReference(deposit: Deposit) {
+  return (
+    deposit.payment_reference ||
+    deposit.reference ||
+    "No payment reference"
+  );
 }
 
 function ReviewModal({
@@ -70,57 +84,109 @@ function ReviewModal({
   const approving = action === "approve";
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-gray-950/50 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl sm:p-7">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-gray-400">
-              Deposit review
-            </p>
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-[#080b16]/65 p-4 backdrop-blur-md"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="review-title"
+    >
+      <div className="w-full max-w-xl overflow-hidden rounded-[30px] border border-white/10 bg-white shadow-[0_30px_100px_rgba(8,11,22,0.25)]">
+        {/* MODAL HEADER */}
+        <div className="border-b border-gray-100 px-6 py-6 sm:px-7">
+          <div className="flex items-start justify-between gap-5">
+            <div className="flex min-w-0 items-start gap-4">
+              <div
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-lg font-black ${
+                  approving
+                    ? "bg-emerald-50 text-emerald-600"
+                    : "bg-red-50 text-red-600"
+                }`}
+              >
+                {approving ? "✓" : "!"}
+              </div>
 
-            <h2 className="mt-2 text-xl font-black tracking-tight text-gray-950">
-              {approving ? "Approve deposit" : "Reject deposit"}
-            </h2>
+              <div className="min-w-0">
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635bff]">
+                  Deposit review
+                </p>
 
-            <p className="mt-1 text-sm font-medium leading-6 text-gray-500">
-              {approving
-                ? "Confirm that this deposit should be credited to the user's wallet."
-                : "Provide a reason for rejecting this deposit."}
-            </p>
-          </div>
+                <h2
+                  id="review-title"
+                  className="mt-1 text-xl font-black tracking-[-0.03em] text-gray-950 sm:text-2xl"
+                >
+                  {approving
+                    ? "Approve this deposit?"
+                    : "Reject this deposit?"}
+                </h2>
 
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={loading}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-100 text-lg font-bold text-gray-500 transition hover:bg-gray-200"
-          >
-            ×
-          </button>
-        </div>
-
-        <div className="mt-6 rounded-2xl border border-gray-200 bg-gray-50 p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-bold text-gray-400">
-                Deposit #{deposit.id}
-              </p>
-
-              <p className="mt-1 text-lg font-black text-gray-950">
-                {formatAmount(deposit.amount)}
-              </p>
+                <p className="mt-1.5 text-sm leading-6 text-gray-500">
+                  {approving
+                    ? "Approving this deposit will allow the amount to be credited to the user's wallet."
+                    : "Reject this deposit only after confirming that the payment cannot be verified."}
+                </p>
+              </div>
             </div>
 
-            <span className="rounded-full bg-amber-100 px-3 py-1.5 text-[10px] font-black uppercase tracking-wider text-amber-700">
-              {statusLabel(deposit.status)}
-            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={loading}
+              aria-label="Close review"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-lg font-bold text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ×
+            </button>
           </div>
         </div>
 
-        <div className="mt-5">
+        {/* DEPOSIT SUMMARY */}
+        <div className="px-6 pt-6 sm:px-7">
+          <div className="rounded-[22px] border border-gray-100 bg-[#f8f9fc] p-5">
+            <div className="flex items-start justify-between gap-5">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                  Deposit #{deposit.id}
+                </p>
+
+                <p className="mt-2 text-2xl font-black tracking-[-0.03em] text-gray-950">
+                  {formatAmount(deposit.amount)}
+                </p>
+              </div>
+
+              <span className="rounded-full bg-amber-50 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.12em] text-amber-700">
+                {statusLabel(deposit.status)}
+              </span>
+            </div>
+
+            <div className="mt-5 grid gap-4 border-t border-gray-200/70 pt-4 sm:grid-cols-2">
+              <ReviewInfo
+                label="User"
+                value={`User #${deposit.user_id}`}
+              />
+
+              <ReviewInfo
+                label="Payment method"
+                value={deposit.payment_method || "Not specified"}
+              />
+
+              <ReviewInfo
+                label="Payment reference"
+                value={getPaymentReference(deposit)}
+              />
+
+              <ReviewInfo
+                label="Submitted"
+                value={formatDate(deposit.created_at)}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* NOTE */}
+        <div className="px-6 pt-6 sm:px-7">
           <label
             htmlFor="admin-note"
-            className="mb-2 block text-xs font-black uppercase tracking-[0.12em] text-gray-500"
+            className="mb-2 block text-[10px] font-black uppercase tracking-[0.14em] text-gray-500"
           >
             {approving ? "Admin note" : "Rejection reason"}
           </label>
@@ -130,21 +196,31 @@ function ReviewModal({
             value={note}
             onChange={(event) => setNote(event.target.value)}
             rows={4}
+            autoFocus
             placeholder={
               approving
-                ? "Optional note for this deposit..."
-                : "Explain why this deposit is being rejected..."
+                ? "Optional internal note..."
+                : "Explain why this payment is being rejected..."
             }
-            className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#635BFF] focus:ring-4 focus:ring-[#635BFF]/10"
+            disabled={loading}
+            className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3.5 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635bff] focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:bg-gray-50"
           />
+
+          {!approving && (
+            <p className="mt-2 text-[11px] font-medium text-gray-400">
+              A clear rejection reason helps the user understand what
+              needs to be corrected.
+            </p>
+          )}
         </div>
 
-        <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        {/* ACTIONS */}
+        <div className="flex flex-col-reverse gap-3 px-6 py-6 sm:flex-row sm:justify-end sm:px-7">
           <button
             type="button"
             onClick={onClose}
             disabled={loading}
-            className="rounded-xl border border-gray-200 px-5 py-3 text-sm font-black text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-black text-gray-600 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
           >
             Cancel
           </button>
@@ -153,12 +229,14 @@ function ReviewModal({
             type="button"
             onClick={onConfirm}
             disabled={loading || (!approving && !note.trim())}
-            className={`rounded-xl px-5 py-3 text-sm font-black text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
               approving
-                ? "bg-emerald-600 hover:bg-emerald-700"
-                : "bg-red-600 hover:bg-red-700"
+                ? "bg-emerald-600 shadow-emerald-600/15 hover:bg-emerald-700"
+                : "bg-red-600 shadow-red-600/15 hover:bg-red-700"
             }`}
           >
+            {loading && <Spinner />}
+
             {loading
               ? "Processing..."
               : approving
@@ -167,6 +245,26 @@ function ReviewModal({
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+function ReviewInfo({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="min-w-0">
+      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-gray-400">
+        {label}
+      </p>
+
+      <p className="mt-1 truncate text-xs font-bold text-gray-800">
+        {value}
+      </p>
     </div>
   );
 }
@@ -183,9 +281,19 @@ export default function AdminDepositsPage() {
     useState<Deposit | null>(null);
 
   const [reviewAction, setReviewAction] =
-    useState<"approve" | "reject" | null>(null);
+    useState<ReviewAction | null>(null);
 
   const [adminNote, setAdminNote] = useState("");
+
+  const pendingValue = useMemo(
+    () =>
+      deposits.reduce(
+        (total, deposit) =>
+          total + Number(deposit.amount || 0),
+        0,
+      ),
+    [deposits],
+  );
 
   async function loadDeposits() {
     try {
@@ -196,7 +304,7 @@ export default function AdminDepositsPage() {
 
       if (!token) {
         throw new Error(
-          "Authentication session not found."
+          "Your authentication session could not be found.",
         );
       }
 
@@ -209,17 +317,15 @@ export default function AdminDepositsPage() {
             "Content-Type": "application/json",
           },
           cache: "no-store",
-        }
+        },
       );
 
       if (!response.ok) {
-        const data = await response.json().catch(
-          () => null
-        );
+        const data = await response.json().catch(() => null);
 
         throw new Error(
           data?.detail ||
-            "Unable to load pending deposits."
+            "Unable to load pending deposits.",
         );
       }
 
@@ -230,7 +336,7 @@ export default function AdminDepositsPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load pending deposits."
+          : "Unable to load pending deposits.",
       );
     } finally {
       setLoading(false);
@@ -243,7 +349,7 @@ export default function AdminDepositsPage() {
 
   function openReview(
     deposit: Deposit,
-    action: "approve" | "reject"
+    action: ReviewAction,
   ) {
     setSelectedDeposit(deposit);
     setReviewAction(action);
@@ -267,8 +373,13 @@ export default function AdminDepositsPage() {
       return;
     }
 
-    if (reviewAction === "reject" && !adminNote.trim()) {
-      setError("A rejection reason is required.");
+    if (
+      reviewAction === "reject" &&
+      !adminNote.trim()
+    ) {
+      setError(
+        "Please provide a reason before rejecting this deposit.",
+      );
       return;
     }
 
@@ -281,7 +392,7 @@ export default function AdminDepositsPage() {
 
       if (!token) {
         throw new Error(
-          "Authentication session not found."
+          "Your authentication session could not be found.",
         );
       }
 
@@ -297,25 +408,26 @@ export default function AdminDepositsPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          admin_note: adminNote.trim() || null,
+          admin_note:
+            adminNote.trim() || null,
         }),
       });
 
       if (!response.ok) {
-        const data = await response.json().catch(
-          () => null
-        );
+        const data = await response
+          .json()
+          .catch(() => null);
 
         throw new Error(
           data?.detail ||
-            `Unable to ${reviewAction} deposit.`
+            `Unable to ${reviewAction} this deposit.`,
         );
       }
 
       setSuccess(
         reviewAction === "approve"
-          ? `Deposit #${selectedDeposit.id} was approved successfully.`
-          : `Deposit #${selectedDeposit.id} was rejected successfully.`
+          ? `Deposit #${selectedDeposit.id} was approved and is ready for wallet processing.`
+          : `Deposit #${selectedDeposit.id} was rejected successfully.`,
       );
 
       closeReview();
@@ -325,7 +437,7 @@ export default function AdminDepositsPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to process deposit."
+          : "Unable to process this deposit.",
       );
     } finally {
       setActionLoading(false);
@@ -333,281 +445,189 @@ export default function AdminDepositsPage() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#f7f9fc]">
+      {/* ====================================================== */}
       {/* HEADER */}
-      <div className="border-b border-gray-200 bg-white">
-        <div className="px-4 py-7 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-[1500px]">
-            <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-              <div>
-                <div className="mb-2 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-amber-500" />
+      {/* ====================================================== */}
 
-                  <span className="text-[10px] font-black uppercase tracking-[0.18em] text-amber-600">
-                    Requires review
-                  </span>
-                </div>
+      <header className="border-b border-gray-200/80 bg-white">
+        <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-3xl">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full bg-amber-50 px-3 py-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
 
-                <h1 className="text-3xl font-black tracking-[-0.04em] text-gray-950 sm:text-4xl">
-                  Deposit Management
-                </h1>
-
-                <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-gray-500">
-                  Review payment confirmations and decide
-                  which deposits should be credited to user
-                  wallets.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={loadDeposits}
-                disabled={loading}
-                className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-black text-gray-700 shadow-sm transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? "Refreshing..." : "Refresh deposits"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* CONTENT */}
-      <div className="px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-[1500px]">
-          {/* SUCCESS */}
-          {success && (
-            <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-              <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 font-black text-emerald-600">
-                  ✓
-                </div>
-
-                <p className="text-sm font-bold text-emerald-700">
-                  {success}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {/* ERROR */}
-          {error && (
-            <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4">
-              <div className="flex items-start gap-3">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 font-black text-red-600">
-                  !
-                </div>
-
-                <div>
-                  <p className="text-sm font-black text-red-800">
-                    Deposit operation failed
-                  </p>
-
-                  <p className="mt-1 text-sm font-medium text-red-600">
-                    {error}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* SUMMARY */}
-          <div className="mb-6 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
-                Pending deposits
-              </p>
-
-              <p className="mt-2 text-2xl font-black text-gray-950">
-                {loading ? "—" : deposits.length}
-              </p>
-
-              <p className="mt-1 text-xs font-medium text-gray-400">
-                Awaiting administrator review
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
-                Pending value
-              </p>
-
-              <p className="mt-2 text-2xl font-black text-gray-950">
-                {loading
-                  ? "—"
-                  : formatAmount(
-                      deposits.reduce(
-                        (total, deposit) =>
-                          total + Number(deposit.amount || 0),
-                        0
-                      )
-                    )}
-              </p>
-
-              <p className="mt-1 text-xs font-medium text-gray-400">
-                Total amount awaiting review
-              </p>
-            </div>
-
-            <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
-                Review status
-              </p>
-
-              <div className="mt-3 flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500" />
-
-                <span className="text-sm font-black text-gray-900">
-                  Payment confirmed
+                <span className="text-[9px] font-black uppercase tracking-[0.16em] text-amber-700">
+                  Payment review queue
                 </span>
               </div>
 
-              <p className="mt-1 text-xs font-medium text-gray-400">
-                These deposits require final approval.
+              <h1 className="text-3xl font-black tracking-[-0.05em] text-gray-950 sm:text-4xl lg:text-[42px]">
+                Deposit management
+              </h1>
+
+              <p className="mt-3 max-w-2xl text-sm font-medium leading-6 text-gray-500 sm:text-[15px]">
+                Review confirmed payment submissions and
+                approve valid deposits before they are
+                credited to user wallets.
               </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={loadDeposits}
+              disabled={loading}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-xs font-black text-gray-700 shadow-sm transition hover:border-[#635bff]/25 hover:bg-[#635bff]/5 hover:text-[#635bff] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <RefreshIcon />
+
+              {loading ? "Refreshing..." : "Refresh queue"}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* ====================================================== */}
+      {/* CONTENT */}
+      {/* ====================================================== */}
+
+      <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        {/* ALERTS */}
+
+        {success && (
+          <Alert
+            type="success"
+            message={success}
+            onClose={() => setSuccess("")}
+          />
+        )}
+
+        {error && (
+          <Alert
+            type="error"
+            message={error}
+            onClose={() => setError("")}
+          />
+        )}
+
+        {/* ==================================================== */}
+        {/* METRICS */}
+        {/* ==================================================== */}
+
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <MetricCard
+            label="Pending deposits"
+            value={loading ? "—" : deposits.length.toString()}
+            description="Awaiting final review"
+            icon={<PendingIcon />}
+            tone="amber"
+          />
+
+          <MetricCard
+            label="Pending value"
+            value={
+              loading
+                ? "—"
+                : formatAmount(pendingValue)
+            }
+            description="Total value in queue"
+            icon={<WalletIcon />}
+            tone="purple"
+          />
+
+          <MetricCard
+            label="Payment status"
+            value="Confirmed"
+            description="Submitted for review"
+            icon={<CheckIcon />}
+            tone="emerald"
+          />
+
+          <MetricCard
+            label="Review action"
+            value="Manual"
+            description="Admin approval required"
+            icon={<ShieldIcon />}
+            tone="slate"
+          />
+        </section>
+
+        {/* ==================================================== */}
+        {/* QUEUE */}
+        {/* ==================================================== */}
+
+        <section className="mt-6 overflow-hidden rounded-[28px] border border-gray-200/80 bg-white shadow-[0_18px_55px_rgba(16,24,40,0.045)]">
+          <div className="border-b border-gray-100 px-5 py-5 sm:px-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-lg font-black tracking-[-0.025em] text-gray-950">
+                    Pending deposits
+                  </h2>
+
+                  {!loading && deposits.length > 0 && (
+                    <span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">
+                      {deposits.length}
+                    </span>
+                  )}
+                </div>
+
+                <p className="mt-1 text-xs font-medium leading-5 text-gray-400">
+                  Verify the payment details before taking
+                  an action.
+                </p>
+              </div>
+
+              <div className="hidden items-center gap-2 sm:flex">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+
+                <span className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
+                  Admin review required
+                </span>
+              </div>
             </div>
           </div>
 
-          {/* DESKTOP TABLE */}
-          <div className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm md:block">
-            <div className="border-b border-gray-100 px-5 py-4">
-              <h2 className="text-base font-black text-gray-950">
-                Pending deposits
-              </h2>
+          {/* DESKTOP */}
 
-              <p className="mt-1 text-xs font-medium text-gray-400">
-                Review each confirmed payment before
-                crediting the user's wallet.
-              </p>
-            </div>
-
+          <div className="hidden md:block">
             {loading ? (
-              <div className="space-y-3 p-5">
-                {Array.from({ length: 5 }).map(
-                  (_, index) => (
-                    <div
-                      key={index}
-                      className="h-16 animate-pulse rounded-xl bg-gray-100"
-                    />
-                  )
-                )}
-              </div>
+              <DesktopSkeleton />
             ) : deposits.length === 0 ? (
-              <div className="px-6 py-16 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-black text-emerald-600">
-                  ✓
-                </div>
-
-                <h3 className="mt-4 text-base font-black text-gray-950">
-                  No pending deposits
-                </h3>
-
-                <p className="mx-auto mt-1 max-w-md text-sm font-medium leading-6 text-gray-400">
-                  All confirmed deposits have been reviewed.
-                </p>
-              </div>
+              <EmptyState />
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[900px]">
+                <table className="w-full min-w-[1000px]">
                   <thead>
-                    <tr className="border-b border-gray-100 bg-gray-50/70">
-                      <th className="px-5 py-3 text-left text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-                        Deposit
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-                        User
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-                        Payment
-                      </th>
-
-                      <th className="px-5 py-3 text-left text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-                        Date
-                      </th>
-
-                      <th className="px-5 py-3 text-right text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
+                    <tr className="border-b border-gray-100 bg-[#fafbfc]">
+                      <TableHeader>Deposit</TableHeader>
+                      <TableHeader>User</TableHeader>
+                      <TableHeader>Payment</TableHeader>
+                      <TableHeader>Submitted</TableHeader>
+                      <TableHeader align="right">
                         Action
-                      </th>
+                      </TableHeader>
                     </tr>
                   </thead>
 
                   <tbody>
                     {deposits.map((deposit) => (
-                      <tr
+                      <DesktopDepositRow
                         key={deposit.id}
-                        className="border-b border-gray-100 last:border-0 hover:bg-gray-50/60"
-                      >
-                        <td className="px-5 py-4">
-                          <p className="text-sm font-black text-gray-950">
-                            {formatAmount(deposit.amount)}
-                          </p>
-
-                          <p className="mt-1 text-[11px] font-medium text-gray-400">
-                            #{deposit.id}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <p className="text-sm font-bold text-gray-900">
-                            User #{deposit.user_id}
-                          </p>
-
-                          <p className="mt-1 text-[11px] text-gray-400">
-                            Account ID {deposit.user_id}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <p className="text-sm font-bold text-gray-700">
-                            {deposit.payment_method ||
-                              "Payment"}
-                          </p>
-
-                          <p className="mt-1 max-w-[180px] truncate text-[11px] text-gray-400">
-                            {deposit.payment_reference ||
-                              deposit.reference ||
-                              "No reference"}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <p className="text-xs font-bold text-gray-700">
-                            {formatDate(deposit.created_at)}
-                          </p>
-                        </td>
-
-                        <td className="px-5 py-4">
-                          <div className="flex justify-end gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openReview(
-                                  deposit,
-                                  "reject"
-                                )
-                              }
-                              className="rounded-xl border border-red-200 bg-white px-3 py-2 text-xs font-black text-red-600 transition hover:bg-red-50"
-                            >
-                              Reject
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                openReview(
-                                  deposit,
-                                  "approve"
-                                )
-                              }
-                              className="rounded-xl bg-emerald-600 px-3 py-2 text-xs font-black text-white transition hover:bg-emerald-700"
-                            >
-                              Approve
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
+                        deposit={deposit}
+                        onApprove={() =>
+                          openReview(
+                            deposit,
+                            "approve",
+                          )
+                        }
+                        onReject={() =>
+                          openReview(
+                            deposit,
+                            "reject",
+                          )
+                        }
+                      />
                     ))}
                   </tbody>
                 </table>
@@ -615,115 +635,41 @@ export default function AdminDepositsPage() {
             )}
           </div>
 
-          {/* MOBILE CARDS */}
-          <div className="space-y-3 md:hidden">
+          {/* MOBILE */}
+
+          <div className="space-y-3 p-4 md:hidden">
             {loading ? (
-              Array.from({ length: 4 }).map(
-                (_, index) => (
-                  <div
-                    key={index}
-                    className="h-52 animate-pulse rounded-2xl bg-white"
-                  />
-                )
-              )
+              <MobileSkeleton />
             ) : deposits.length === 0 ? (
-              <div className="rounded-2xl border border-gray-200 bg-white px-5 py-12 text-center shadow-sm">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-black text-emerald-600">
-                  ✓
-                </div>
-
-                <h3 className="mt-4 text-base font-black text-gray-950">
-                  No pending deposits
-                </h3>
-
-                <p className="mt-1 text-sm font-medium text-gray-400">
-                  Everything has been reviewed.
-                </p>
-              </div>
+              <EmptyState compact />
             ) : (
               deposits.map((deposit) => (
-                <div
+                <MobileDepositCard
                   key={deposit.id}
-                  className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
-                        Deposit #{deposit.id}
-                      </p>
-
-                      <p className="mt-2 text-2xl font-black text-gray-950">
-                        {formatAmount(deposit.amount)}
-                      </p>
-                    </div>
-
-                    <span className="rounded-full bg-amber-100 px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-amber-700">
-                      Pending
-                    </span>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-2 gap-4 border-t border-gray-100 pt-4">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                        User
-                      </p>
-
-                      <p className="mt-1 text-xs font-bold text-gray-800">
-                        #{deposit.user_id}
-                      </p>
-                    </div>
-
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                        Payment
-                      </p>
-
-                      <p className="mt-1 truncate text-xs font-bold text-gray-800">
-                        {deposit.payment_method ||
-                          "Payment"}
-                      </p>
-                    </div>
-
-                    <div className="col-span-2">
-                      <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-                        Submitted
-                      </p>
-
-                      <p className="mt-1 text-xs font-bold text-gray-800">
-                        {formatDate(deposit.created_at)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-5 flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openReview(deposit, "reject")
-                      }
-                      className="flex-1 rounded-xl border border-red-200 px-4 py-3 text-xs font-black text-red-600 transition hover:bg-red-50"
-                    >
-                      Reject
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        openReview(deposit, "approve")
-                      }
-                      className="flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-black text-white transition hover:bg-emerald-700"
-                    >
-                      Approve
-                    </button>
-                  </div>
-                </div>
+                  deposit={deposit}
+                  onApprove={() =>
+                    openReview(
+                      deposit,
+                      "approve",
+                    )
+                  }
+                  onReject={() =>
+                    openReview(
+                      deposit,
+                      "reject",
+                    )
+                  }
+                />
               ))
             )}
           </div>
-        </div>
+        </section>
       </div>
 
+      {/* ====================================================== */}
       {/* REVIEW MODAL */}
+      {/* ====================================================== */}
+
       {selectedDeposit && reviewAction && (
         <ReviewModal
           deposit={selectedDeposit}
@@ -736,5 +682,547 @@ export default function AdminDepositsPage() {
         />
       )}
     </div>
+  );
+}
+
+/* ============================================================ */
+/* DESKTOP ROW */
+/* ============================================================ */
+
+function DesktopDepositRow({
+  deposit,
+  onApprove,
+  onReject,
+}: {
+  deposit: Deposit;
+  onApprove: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <tr className="group border-b border-gray-100 last:border-0 transition hover:bg-[#fafbff]">
+      <td className="px-5 py-5">
+        <div>
+          <p className="text-sm font-black text-gray-950">
+            {formatAmount(deposit.amount)}
+          </p>
+
+          <div className="mt-1 flex items-center gap-2">
+            <span className="text-[10px] font-bold text-gray-400">
+              Deposit #{deposit.id}
+            </span>
+
+            <span className="h-1 w-1 rounded-full bg-gray-300" />
+
+            <StatusBadge status={deposit.status} />
+          </div>
+        </div>
+      </td>
+
+      <td className="px-5 py-5">
+        <div className="flex items-center gap-3">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#635bff]/10 text-[10px] font-black text-[#635bff]">
+            {deposit.user_id}
+          </div>
+
+          <div>
+            <p className="text-xs font-black text-gray-900">
+              User #{deposit.user_id}
+            </p>
+
+            <p className="mt-0.5 text-[10px] font-medium text-gray-400">
+              Account ID {deposit.user_id}
+            </p>
+          </div>
+        </div>
+      </td>
+
+      <td className="max-w-[280px] px-5 py-5">
+        <p className="text-xs font-black text-gray-800">
+          {deposit.payment_method ||
+            "Payment transfer"}
+        </p>
+
+        <p
+          title={getPaymentReference(deposit)}
+          className="mt-1 truncate text-[10px] font-medium text-gray-400"
+        >
+          {getPaymentReference(deposit)}
+        </p>
+      </td>
+
+      <td className="px-5 py-5">
+        <p className="text-xs font-bold text-gray-700">
+          {formatDate(deposit.created_at)}
+        </p>
+      </td>
+
+      <td className="px-5 py-5">
+        <div className="flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onReject}
+            className="rounded-xl border border-red-200 bg-white px-3.5 py-2.5 text-[11px] font-black text-red-600 transition hover:bg-red-50"
+          >
+            Reject
+          </button>
+
+          <button
+            type="button"
+            onClick={onApprove}
+            className="rounded-xl bg-gray-950 px-3.5 py-2.5 text-[11px] font-black text-white transition hover:bg-[#635bff] hover:shadow-lg hover:shadow-[#635bff]/15"
+          >
+            Approve
+          </button>
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/* ============================================================ */
+/* MOBILE CARD */
+/* ============================================================ */
+
+function MobileDepositCard({
+  deposit,
+  onApprove,
+  onReject,
+}: {
+  deposit: Deposit;
+  onApprove: () => void;
+  onReject: () => void;
+}) {
+  return (
+    <article className="rounded-[22px] border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[9px] font-black uppercase tracking-[0.14em] text-gray-400">
+            Deposit #{deposit.id}
+          </p>
+
+          <p className="mt-2 text-2xl font-black tracking-[-0.04em] text-gray-950">
+            {formatAmount(deposit.amount)}
+          </p>
+        </div>
+
+        <StatusBadge status={deposit.status} />
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-4 border-t border-gray-100 pt-5">
+        <MobileInfo
+          label="User"
+          value={`#${deposit.user_id}`}
+        />
+
+        <MobileInfo
+          label="Payment"
+          value={
+            deposit.payment_method ||
+            "Transfer"
+          }
+        />
+
+        <MobileInfo
+          label="Reference"
+          value={getPaymentReference(deposit)}
+          wide
+        />
+
+        <MobileInfo
+          label="Submitted"
+          value={formatDate(deposit.created_at)}
+          wide
+        />
+      </div>
+
+      <div className="mt-5 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={onReject}
+          className="rounded-xl border border-red-200 bg-white px-4 py-3 text-xs font-black text-red-600 transition hover:bg-red-50"
+        >
+          Reject
+        </button>
+
+        <button
+          type="button"
+          onClick={onApprove}
+          className="rounded-xl bg-gray-950 px-4 py-3 text-xs font-black text-white transition hover:bg-[#635bff]"
+        >
+          Approve
+        </button>
+      </div>
+    </article>
+  );
+}
+
+function MobileInfo({
+  label,
+  value,
+  wide = false,
+}: {
+  label: string;
+  value: string;
+  wide?: boolean;
+}) {
+  return (
+    <div className={wide ? "col-span-2" : ""}>
+      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-gray-400">
+        {label}
+      </p>
+
+      <p className="mt-1 truncate text-xs font-bold text-gray-800">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================ */
+/* METRIC CARD */
+/* ============================================================ */
+
+function MetricCard({
+  label,
+  value,
+  description,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  description: string;
+  icon: React.ReactNode;
+  tone: "amber" | "purple" | "emerald" | "slate";
+}) {
+  const toneClasses = {
+    amber: "bg-amber-50 text-amber-600",
+    purple: "bg-[#635bff]/10 text-[#635bff]",
+    emerald: "bg-emerald-50 text-emerald-600",
+    slate: "bg-gray-100 text-gray-600",
+  };
+
+  return (
+    <div className="rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-[0_12px_35px_rgba(16,24,40,0.035)]">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.16em] text-gray-400">
+            {label}
+          </p>
+
+          <p className="mt-2 text-xl font-black tracking-[-0.03em] text-gray-950">
+            {value}
+          </p>
+        </div>
+
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneClasses[tone]}`}
+        >
+          {icon}
+        </div>
+      </div>
+
+      <p className="mt-3 text-[11px] font-medium text-gray-400">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================ */
+/* ALERT */
+/* ============================================================ */
+
+function Alert({
+  type,
+  message,
+  onClose,
+}: {
+  type: "success" | "error";
+  message: string;
+  onClose: () => void;
+}) {
+  const success = type === "success";
+
+  return (
+    <div
+      className={`mb-5 flex items-start gap-3 rounded-2xl border px-4 py-3.5 ${
+        success
+          ? "border-emerald-100 bg-emerald-50"
+          : "border-red-100 bg-red-50"
+      }`}
+      role="alert"
+    >
+      <div
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+          success
+            ? "bg-emerald-100 text-emerald-600"
+            : "bg-red-100 text-red-600"
+        }`}
+      >
+        {success ? "✓" : "!"}
+      </div>
+
+      <div className="min-w-0 flex-1">
+        <p
+          className={`text-xs font-bold leading-5 ${
+            success
+              ? "text-emerald-700"
+              : "text-red-700"
+          }`}
+        >
+          {message}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="text-lg font-bold text-gray-400 transition hover:text-gray-700"
+        aria-label="Dismiss notification"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================ */
+/* EMPTY STATE */
+/* ============================================================ */
+
+function EmptyState({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
+  return (
+    <div
+      className={`text-center ${
+        compact ? "rounded-2xl border border-gray-200 p-10" : "px-6 py-20"
+      }`}
+    >
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-black text-emerald-600">
+        ✓
+      </div>
+
+      <h3 className="mt-5 text-base font-black text-gray-950">
+        Queue is clear
+      </h3>
+
+      <p className="mx-auto mt-1 max-w-sm text-sm font-medium leading-6 text-gray-400">
+        There are currently no pending deposits waiting
+        for administrator review.
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================ */
+/* TABLE */
+/* ============================================================ */
+
+function TableHeader({
+  children,
+  align = "left",
+}: {
+  children: React.ReactNode;
+  align?: "left" | "right";
+}) {
+  return (
+    <th
+      className={`px-5 py-3 text-${align} text-[9px] font-black uppercase tracking-[0.14em] text-gray-400`}
+    >
+      {children}
+    </th>
+  );
+}
+
+/* ============================================================ */
+/* STATUS */
+/* ============================================================ */
+
+function StatusBadge({
+  status,
+}: {
+  status: string;
+}) {
+  const normalized = status.toLowerCase();
+
+  let className =
+    "bg-gray-100 text-gray-500";
+
+  if (
+    normalized.includes("approved") ||
+    normalized.includes("completed") ||
+    normalized.includes("success")
+  ) {
+    className =
+      "bg-emerald-50 text-emerald-600";
+  } else if (
+    normalized.includes("pending") ||
+    normalized.includes("confirm") ||
+    normalized.includes("review")
+  ) {
+    className =
+      "bg-amber-50 text-amber-700";
+  } else if (
+    normalized.includes("reject") ||
+    normalized.includes("fail")
+  ) {
+    className =
+      "bg-red-50 text-red-600";
+  }
+
+  return (
+    <span
+      className={`inline-flex w-fit rounded-full px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.1em] ${className}`}
+    >
+      {statusLabel(status)}
+    </span>
+  );
+}
+
+/* ============================================================ */
+/* SKELETONS */
+/* ============================================================ */
+
+function DesktopSkeleton() {
+  return (
+    <div className="space-y-2 p-5">
+      {Array.from({ length: 6 }).map(
+        (_, index) => (
+          <div
+            key={index}
+            className="h-[76px] animate-pulse rounded-2xl bg-gray-100"
+          />
+        ),
+      )}
+    </div>
+  );
+}
+
+function MobileSkeleton() {
+  return (
+    <>
+      {Array.from({ length: 4 }).map(
+        (_, index) => (
+          <div
+            key={index}
+            className="h-[250px] animate-pulse rounded-[22px] bg-gray-100"
+          />
+        ),
+      )}
+    </>
+  );
+}
+
+/* ============================================================ */
+/* ICONS */
+/* ============================================================ */
+
+function RefreshIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M20 11a8.1 8.1 0 0 0-15.5-2M4 5v4h4M4 13a8.1 8.1 0 0 0 15.5 2M20 19v-4h-4"
+      />
+    </svg>
+  );
+}
+
+function PendingIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <circle cx="12" cy="12" r="8" />
+      <path
+        strokeLinecap="round"
+        d="M12 8v4l2.5 2"
+      />
+    </svg>
+  );
+}
+
+function WalletIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"
+      />
+      <path
+        strokeLinecap="round"
+        d="M16 13h2"
+      />
+    </svg>
+  );
+}
+
+function CheckIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m7 12 3 3 7-7"
+      />
+      <circle cx="12" cy="12" r="8" />
+    </svg>
+  );
+}
+
+function ShieldIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M12 4 19 7v5c0 4.5-2.8 7.2-7 9-4.2-1.8-7-4.5-7-9V7l7-3Z"
+      />
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="m9 12 2 2 4-4"
+      />
+    </svg>
+  );
+}
+
+function Spinner() {
+  return (
+    <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
   );
 }

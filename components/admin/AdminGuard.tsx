@@ -1,9 +1,17 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
+
 import { useRouter } from "next/navigation";
 
-import { getStoredUser } from "@/lib/auth";
+import {
+  getStoredUser,
+  getToken,
+} from "@/lib/auth";
 
 type AdminGuardProps = {
   children: ReactNode;
@@ -14,16 +22,28 @@ export default function AdminGuard({
 }: AdminGuardProps) {
   const router = useRouter();
 
-  const [checking, setChecking] = useState(true);
-  const [authorized, setAuthorized] = useState(false);
+  const [checking, setChecking] =
+    useState(true);
+
+  const [authorized, setAuthorized] =
+    useState(false);
 
   useEffect(() => {
+    const token = getToken();
     const user = getStoredUser();
 
-    if (!user) {
+    // ========================================================
+    // NO AUTHENTICATION
+    // ========================================================
+
+    if (!token || !user) {
       router.replace("/login");
       return;
     }
+
+    // ========================================================
+    // ADMIN ACCESS CHECK
+    // ========================================================
 
     if (
       user.role !== "ADMIN" &&
@@ -33,9 +53,17 @@ export default function AdminGuard({
       return;
     }
 
+    // ========================================================
+    // AUTHORIZED
+    // ========================================================
+
     setAuthorized(true);
     setChecking(false);
   }, [router]);
+
+  // ==========================================================
+  // CHECKING
+  // ==========================================================
 
   if (checking) {
     return (
@@ -57,9 +85,17 @@ export default function AdminGuard({
     );
   }
 
+  // ==========================================================
+  // UNAUTHORIZED
+  // ==========================================================
+
   if (!authorized) {
     return null;
   }
+
+  // ==========================================================
+  // ADMIN CONTENT
+  // ==========================================================
 
   return <>{children}</>;
 }

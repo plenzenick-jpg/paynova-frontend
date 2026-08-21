@@ -34,12 +34,13 @@ export default function AuthInput({
     <div className="space-y-2">
       <label
         htmlFor={name}
-        className="block text-sm font-bold text-gray-800"
+        className="block text-[13px] font-black tracking-[-0.01em] text-slate-800"
       >
         {label}
       </label>
 
       <input
+        {...rest}
         id={name}
         name={name}
         type={type}
@@ -49,28 +50,38 @@ export default function AuthInput({
         autoComplete={autoComplete}
         required={required}
         disabled={disabled}
-        {...rest}
+        aria-disabled={disabled}
         className="
-          h-13
+          h-12
           w-full
-          rounded-2xl
+          rounded-[14px]
           border
-          border-gray-200
+          border-slate-200
           bg-white
           px-4
           text-sm
-          font-medium
-          text-gray-900
+          font-semibold
+          text-slate-950
+          shadow-sm
+          shadow-slate-950/[0.02]
           outline-none
-          transition
-          placeholder:text-gray-400
-          hover:border-gray-300
-          focus:border-[#635BFF]
+          transition-all
+          duration-200
+
+          placeholder:text-slate-400
+          placeholder:font-medium
+
+          hover:border-slate-300
+
+          focus:border-green-500
           focus:ring-4
-          focus:ring-[#635BFF]/10
+          focus:ring-green-500/10
+          focus:shadow-[0_0_0_1px_rgba(34,197,94,0.08)]
+
           disabled:cursor-not-allowed
-          disabled:bg-gray-50
-          disabled:text-gray-400
+          disabled:border-slate-200
+          disabled:bg-slate-50
+          disabled:text-slate-400
           disabled:opacity-70
         "
       />

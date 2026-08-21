@@ -8,7 +8,6 @@ import {
   useMemo,
   useState,
 } from "react";
-
 import {
   useRouter,
   useSearchParams,
@@ -17,6 +16,7 @@ import {
 import AuthShell from "@/components/auth/AuthShell";
 import AuthInput from "@/components/auth/AuthInput";
 import PasswordInput from "@/components/auth/PasswordInput";
+
 import { register } from "@/lib/api";
 
 export default function RegisterPage() {
@@ -29,11 +29,14 @@ export default function RegisterPage() {
 
 function RegisterLoading() {
   return (
-    <main className="min-h-screen bg-[#f6f7fb]">
+    <main className="min-h-screen bg-[#f5faf7]">
       <div className="flex min-h-screen items-center justify-center px-5">
         <div className="flex flex-col items-center gap-4">
-          <div className="h-10 w-10 animate-spin rounded-full border-4 border-gray-200 border-t-[#635BFF]" />
-          <p className="text-sm font-medium text-gray-400">
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-600 shadow-lg shadow-emerald-600/20">
+            <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+          </div>
+
+          <p className="text-sm font-semibold text-gray-400">
             Loading PayNova...
           </p>
         </div>
@@ -50,9 +53,12 @@ function RegisterContent() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] =
+    useState("");
   const [referralCode, setReferralCode] = useState("");
-  const [acceptedTerms, setAcceptedTerms] = useState(false);
+
+  const [acceptedTerms, setAcceptedTerms] =
+    useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -70,6 +76,13 @@ function RegisterContent() {
   }, [searchParams]);
 
   const passwordStrength = useMemo(() => {
+    if (!password) {
+      return {
+        score: 0,
+        label: "",
+      };
+    }
+
     let score = 0;
 
     if (password.length >= 8) score++;
@@ -77,13 +90,6 @@ function RegisterContent() {
     if (/[a-z]/.test(password)) score++;
     if (/[0-9]/.test(password)) score++;
     if (/[^A-Za-z0-9]/.test(password)) score++;
-
-    if (!password) {
-      return {
-        score: 0,
-        label: "",
-      };
-    }
 
     if (score <= 2) {
       return {
@@ -171,6 +177,13 @@ function RegisterContent() {
       return;
     }
 
+    if (passwordStrength.score < 3) {
+      setError(
+        "Please choose a stronger password.",
+      );
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
       return;
@@ -219,7 +232,7 @@ function RegisterContent() {
   return (
     <AuthShell
       title="Create your account."
-      description="Join PayNova and bring your payments, earnings and financial activity together."
+      description="Join PayNova and bring your payments, earnings, and financial activity together."
       footerText="Already have an account?"
       footerLinkText="Sign in"
       footerLinkHref="/login"
@@ -232,14 +245,16 @@ function RegisterContent() {
         {error && (
           <div
             role="alert"
-            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm leading-5 text-red-700"
+            className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm leading-5 text-red-700"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white">
+              <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-black text-white">
                 !
               </div>
 
-              <p>{error}</p>
+              <p className="font-medium">
+                {error}
+              </p>
             </div>
           </div>
         )}
@@ -251,9 +266,13 @@ function RegisterContent() {
             placeholder="John"
             autoComplete="given-name"
             value={firstName}
-            onChange={(event) =>
-              setFirstName(event.target.value)
-            }
+            onChange={(event) => {
+              setFirstName(event.target.value);
+
+              if (error) {
+                setError("");
+              }
+            }}
             disabled={loading}
           />
 
@@ -263,9 +282,13 @@ function RegisterContent() {
             placeholder="Doe"
             autoComplete="family-name"
             value={lastName}
-            onChange={(event) =>
-              setLastName(event.target.value)
-            }
+            onChange={(event) => {
+              setLastName(event.target.value);
+
+              if (error) {
+                setError("");
+              }
+            }}
             disabled={loading}
           />
         </div>
@@ -276,10 +299,15 @@ function RegisterContent() {
           type="email"
           placeholder="you@example.com"
           autoComplete="email"
+          inputMode="email"
           value={email}
-          onChange={(event) =>
-            setEmail(event.target.value)
-          }
+          onChange={(event) => {
+            setEmail(event.target.value);
+
+            if (error) {
+              setError("");
+            }
+          }}
           disabled={loading}
         />
 
@@ -288,9 +316,13 @@ function RegisterContent() {
             label="Password"
             name="password"
             value={password}
-            onChange={(event) =>
-              setPassword(event.target.value)
-            }
+            onChange={(event) => {
+              setPassword(event.target.value);
+
+              if (error) {
+                setError("");
+              }
+            }}
             disabled={loading}
           />
 
@@ -301,10 +333,10 @@ function RegisterContent() {
                   (level) => (
                     <div
                       key={level}
-                      className={`h-1.5 flex-1 rounded-full transition ${
+                      className={`h-1.5 flex-1 rounded-full transition-colors ${
                         level <=
                         passwordStrength.score
-                          ? "bg-[#635BFF]"
+                          ? "bg-emerald-500"
                           : "bg-gray-200"
                       }`}
                     />
@@ -312,9 +344,23 @@ function RegisterContent() {
                 )}
               </div>
 
-              <p className="mt-2 text-[11px] font-semibold text-gray-400">
-                {passwordStrength.label}
-              </p>
+              <div className="mt-2 flex items-center justify-between">
+                <p
+                  className={`text-[11px] font-bold ${
+                    passwordStrength.score <= 2
+                      ? "text-red-500"
+                      : passwordStrength.score === 3
+                        ? "text-amber-600"
+                        : "text-emerald-600"
+                  }`}
+                >
+                  {passwordStrength.label}
+                </p>
+
+                <p className="text-[10px] font-medium text-gray-400">
+                  Use 8+ characters
+                </p>
+              </div>
             </div>
           )}
         </div>
@@ -323,26 +369,38 @@ function RegisterContent() {
           label="Confirm password"
           name="confirm_password"
           value={confirmPassword}
-          onChange={(event) =>
+          onChange={(event) => {
             setConfirmPassword(
               event.target.value,
-            )
-          }
+            );
+
+            if (error) {
+              setError("");
+            }
+          }}
           disabled={loading}
         />
 
         {confirmPassword && (
-          <p
-            className={`-mt-2 text-[11px] font-semibold ${
+          <div
+            className={`-mt-2 flex items-center gap-2 text-[11px] font-bold ${
               password === confirmPassword
                 ? "text-emerald-600"
                 : "text-red-500"
             }`}
           >
-            {password === confirmPassword
-              ? "Passwords match"
-              : "Passwords do not match"}
-          </p>
+            <span>
+              {password === confirmPassword
+                ? "✓"
+                : "!"}
+            </span>
+
+            <span>
+              {password === confirmPassword
+                ? "Passwords match"
+                : "Passwords do not match"}
+            </span>
+          </div>
         )}
 
         <div>
@@ -352,48 +410,62 @@ function RegisterContent() {
             placeholder="Optional"
             autoComplete="off"
             value={referralCode}
-            onChange={(event) =>
+            onChange={(event) => {
               setReferralCode(
                 event.target.value.toUpperCase(),
-              )
-            }
+              );
+
+              if (error) {
+                setError("");
+              }
+            }}
             required={false}
             disabled={loading}
           />
 
           {referralCode && (
-            <p className="mt-2 text-[11px] font-medium text-gray-400">
-              Referral code will be applied when
-              your account is created.
-            </p>
+            <div className="mt-2 flex items-start gap-2 text-[11px] font-medium leading-5 text-gray-400">
+              <span className="text-emerald-500">
+                ✓
+              </span>
+
+              <p>
+                Referral code will be applied when
+                your account is created.
+              </p>
+            </div>
           )}
         </div>
 
-        <label className="flex cursor-pointer items-start gap-3 text-xs leading-5 text-gray-500">
+        <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-gray-100 bg-gray-50/60 p-3.5 text-xs leading-5 text-gray-500 transition hover:border-gray-200 hover:bg-gray-50">
           <input
             type="checkbox"
             checked={acceptedTerms}
             disabled={loading}
-            onChange={(event) =>
+            onChange={(event) => {
               setAcceptedTerms(
                 event.target.checked,
-              )
-            }
-            className="mt-1 h-4 w-4 shrink-0 accent-[#635BFF]"
+              );
+
+              if (error) {
+                setError("");
+              }
+            }}
+            className="mt-1 h-4 w-4 shrink-0 accent-emerald-600"
           />
 
           <span>
             I agree to{" "}
             <Link
               href="/terms"
-              className="font-bold text-[#635BFF]"
+              className="font-bold text-emerald-600 transition hover:text-emerald-700"
             >
               Terms of Service
             </Link>{" "}
             and{" "}
             <Link
               href="/privacy"
-              className="font-bold text-[#635BFF]"
+              className="font-bold text-emerald-600 transition hover:text-emerald-700"
             >
               Privacy Policy
             </Link>
@@ -404,17 +476,23 @@ function RegisterContent() {
         <button
           type="submit"
           disabled={loading}
-          className="auth-submit"
+          className="auth-submit group"
         >
           {loading ? (
             <>
               <span className="auth-spinner" />
-              Creating account...
+              <span>Creating account...</span>
             </>
           ) : (
             <>
-              Create account
-              <span>→</span>
+              <span>Create account</span>
+
+              <span
+                aria-hidden="true"
+                className="text-lg transition-transform duration-200 group-hover:translate-x-0.5"
+              >
+                →
+              </span>
             </>
           )}
         </button>
@@ -443,7 +521,8 @@ function RegisterContent() {
 function getFriendlyRegisterError(
   message: string,
 ): string {
-  const normalized = message.toLowerCase();
+  const normalized =
+    message.toLowerCase();
 
   if (
     normalized.includes("already exists") ||

@@ -1,25 +1,100 @@
 @import "tailwindcss";
 
+/* ============================================================
+   PAYNOVA — GLOBAL DESIGN SYSTEM
+   Green + White Premium Fintech
+============================================================ */
+
 :root {
-  --background: #f7f8fc;
-  --foreground: #0b1020;
-  --paynova-primary: #635bff;
-  --paynova-primary-dark: #5147e8;
+  --background: #f5faf7;
+  --foreground: #10231a;
+
+  --paynova-primary: #16a34a;
+  --paynova-primary-dark: #15803d;
+  --paynova-primary-deep: #166534;
+  --paynova-primary-light: #dcfce7;
+
+  --paynova-success: #16a34a;
+  --paynova-success-light: #dcfce7;
+
+  --paynova-white: #ffffff;
+  --paynova-surface: #ffffff;
+  --paynova-surface-soft: #f8fcf9;
+
+  --paynova-border: #e2eee6;
+  --paynova-border-strong: #d2e4d8;
+
+  --paynova-text: #10231a;
+  --paynova-text-secondary: #53665b;
+  --paynova-text-muted: #829087;
+
+  --paynova-danger: #dc2626;
+  --paynova-danger-light: #fee2e2;
+
+  --paynova-warning: #d97706;
+  --paynova-warning-light: #fef3c7;
+
+  --paynova-info: #2563eb;
+  --paynova-info-light: #dbeafe;
+
+  --paynova-radius-sm: 10px;
+  --paynova-radius-md: 14px;
+  --paynova-radius-lg: 18px;
+  --paynova-radius-xl: 24px;
+
+  --paynova-shadow-sm:
+    0 2px 8px rgba(16, 35, 26, 0.04);
+
+  --paynova-shadow-md:
+    0 8px 24px rgba(16, 35, 26, 0.07);
+
+  --paynova-shadow-lg:
+    0 16px 40px rgba(16, 35, 26, 0.09);
 }
 
-* {
+/* ============================================================
+   RESET
+============================================================ */
+
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
 html {
+  width: 100%;
+  min-width: 320px;
   scroll-behavior: smooth;
+  background: var(--background);
 }
 
 body {
+  width: 100%;
+  min-width: 320px;
+  min-height: 100vh;
   margin: 0;
-  background: var(--background);
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+
+  background:
+    radial-gradient(
+      circle at top right,
+      rgba(22, 163, 74, 0.045),
+      transparent 32%
+    ),
+    var(--background);
+
   color: var(--foreground);
+
+  font-family:
+    Arial,
+    Helvetica,
+    sans-serif;
+
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
 }
 
 button,
@@ -37,16 +112,310 @@ button:disabled {
   cursor: not-allowed;
 }
 
+img,
+svg {
+  max-width: 100%;
+}
+
 a {
+  color: inherit;
   text-decoration: none;
 }
 
 ::selection {
-  background: rgba(99, 91, 255, 0.18);
+  background: rgba(22, 163, 74, 0.18);
+  color: var(--paynova-primary-deep);
 }
 
 /* ============================================================
-   PAYNOVA AUTH
+   MOBILE SAFETY
+============================================================ */
+
+input,
+textarea,
+select {
+  max-width: 100%;
+}
+
+@media (max-width: 640px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* ============================================================
+   SCROLLBAR
+============================================================ */
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f7f3;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #b7d2c0;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #91bca0;
+}
+
+/* ============================================================
+   COMMON PAYNOVA SURFACES
+============================================================ */
+
+.paynova-card {
+  background: var(--paynova-surface);
+  border: 1px solid var(--paynova-border);
+  border-radius: var(--paynova-radius-lg);
+  box-shadow: var(--paynova-shadow-sm);
+}
+
+.paynova-card-elevated {
+  background: var(--paynova-surface);
+  border: 1px solid var(--paynova-border);
+  border-radius: var(--paynova-radius-lg);
+  box-shadow: var(--paynova-shadow-md);
+}
+
+/* ============================================================
+   PRIMARY BUTTON
+============================================================ */
+
+.paynova-button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 46px;
+  padding: 0 18px;
+
+  border: 0;
+  border-radius: 13px;
+
+  background:
+    linear-gradient(
+      135deg,
+      #22c55e 0%,
+      #16a34a 55%,
+      #15803d 100%
+    );
+
+  color: #ffffff;
+
+  font-size: 14px;
+  font-weight: 750;
+
+  box-shadow:
+    0 8px 20px rgba(22, 163, 74, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    filter 0.18s ease;
+}
+
+.paynova-button-primary:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.035);
+
+  box-shadow:
+    0 12px 26px rgba(22, 163, 74, 0.23),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+
+.paynova-button-primary:active:not(:disabled) {
+  transform: translateY(0);
+
+  box-shadow:
+    0 6px 15px rgba(22, 163, 74, 0.16);
+}
+
+.paynova-button-primary:disabled {
+  opacity: 0.58;
+}
+
+.paynova-button-primary:focus-visible {
+  outline: 3px solid rgba(22, 163, 74, 0.2);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   SECONDARY BUTTON
+============================================================ */
+
+.paynova-button-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 44px;
+  padding: 0 17px;
+
+  border: 1px solid var(--paynova-border-strong);
+  border-radius: 13px;
+
+  background: #ffffff;
+  color: var(--paynova-primary-deep);
+
+  font-size: 14px;
+  font-weight: 700;
+
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease;
+}
+
+.paynova-button-secondary:hover {
+  background: #f0faf3;
+  border-color: #b9d8c2;
+}
+
+.paynova-button-secondary:active {
+  transform: translateY(1px);
+}
+
+.paynova-button-secondary:focus-visible {
+  outline: 3px solid rgba(22, 163, 74, 0.15);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   DANGER BUTTON
+============================================================ */
+
+.paynova-button-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  min-height: 44px;
+  padding: 0 17px;
+
+  border: 0;
+  border-radius: 13px;
+
+  background: #dc2626;
+  color: #ffffff;
+
+  font-size: 14px;
+  font-weight: 700;
+
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+}
+
+.paynova-button-danger:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+
+.paynova-button-danger:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.paynova-button-danger:focus-visible {
+  outline: 3px solid rgba(220, 38, 38, 0.2);
+  outline-offset: 3px;
+}
+
+/* ============================================================
+   FORM ELEMENTS
+============================================================ */
+
+.paynova-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+
+  border: 1px solid var(--paynova-border-strong);
+  border-radius: 12px;
+
+  background: #ffffff;
+  color: var(--paynova-text);
+
+  outline: none;
+
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease,
+    background 0.18s ease;
+}
+
+.paynova-input::placeholder {
+  color: #9aaa9f;
+}
+
+.paynova-input:hover {
+  border-color: #b8d2c0;
+}
+
+.paynova-input:focus {
+  border-color: var(--paynova-primary);
+
+  box-shadow:
+    0 0 0 4px rgba(22, 163, 74, 0.1);
+}
+
+.paynova-input:disabled {
+  background: #f3f7f4;
+  color: #89978e;
+  cursor: not-allowed;
+}
+
+/* ============================================================
+   STATUS BADGES
+============================================================ */
+
+.paynova-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+
+  min-height: 28px;
+  padding: 0 10px;
+
+  border-radius: 999px;
+
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1;
+}
+
+.paynova-status-success {
+  background: var(--paynova-success-light);
+  color: #166534;
+}
+
+.paynova-status-danger {
+  background: var(--paynova-danger-light);
+  color: #991b1b;
+}
+
+.paynova-status-warning {
+  background: var(--paynova-warning-light);
+  color: #92400e;
+}
+
+.paynova-status-info {
+  background: var(--paynova-info-light);
+  color: #1e40af;
+}
+
+/* ============================================================
+   AUTH
 ============================================================ */
 
 .auth-form {
@@ -60,13 +429,16 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
+
   margin-top: -2px;
+
   font-size: 12px;
 }
 
 .auth-options a {
   color: var(--paynova-primary);
   font-weight: 700;
+
   transition:
     color 0.2s ease,
     opacity 0.2s ease;
@@ -80,9 +452,12 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #6b7280;
+
+  color: var(--paynova-text-secondary);
+
   font-size: 12px;
   font-weight: 500;
+
   cursor: pointer;
   user-select: none;
 }
@@ -90,19 +465,22 @@ a {
 .auth-checkbox input {
   width: 15px;
   height: 15px;
+
   margin: 0;
   flex-shrink: 0;
+
   accent-color: var(--paynova-primary);
   cursor: pointer;
 }
 
-.auth-checkbox input:disabled {
-  cursor: not-allowed;
-}
+/* ============================================================
+   AUTH SUBMIT
+============================================================ */
 
 .auth-submit {
   display: flex;
   width: 100%;
+
   min-height: 52px;
   align-items: center;
   justify-content: center;
@@ -112,22 +490,24 @@ a {
   padding: 0 20px;
 
   border: 0;
-  border-radius: 16px;
+  border-radius: 15px;
 
-  background: linear-gradient(
-    135deg,
-    #756eff 0%,
-    #635bff 55%,
-    #574ee8 100%
-  );
+  background:
+    linear-gradient(
+      135deg,
+      #22c55e 0%,
+      #16a34a 55%,
+      #15803d 100%
+    );
 
   color: #ffffff;
+
   font-size: 14px;
   font-weight: 800;
   letter-spacing: -0.01em;
 
   box-shadow:
-    0 12px 28px rgba(99, 91, 255, 0.22),
+    0 12px 28px rgba(22, 163, 74, 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.2);
 
   transition:
@@ -140,16 +520,14 @@ a {
 .auth-submit:hover:not(:disabled) {
   transform: translateY(-1px);
   filter: brightness(1.04);
+
   box-shadow:
-    0 16px 34px rgba(99, 91, 255, 0.28),
+    0 16px 34px rgba(22, 163, 74, 0.27),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
 }
 
 .auth-submit:active:not(:disabled) {
   transform: translateY(0);
-  box-shadow:
-    0 8px 20px rgba(99, 91, 255, 0.2),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .auth-submit:disabled {
@@ -157,13 +535,14 @@ a {
 }
 
 .auth-submit:focus-visible {
-  outline: 3px solid rgba(99, 91, 255, 0.22);
+  outline: 3px solid rgba(22, 163, 74, 0.2);
   outline-offset: 3px;
 }
 
 .auth-submit > span:last-child {
   font-size: 18px;
   line-height: 1;
+
   transition: transform 0.2s ease;
 }
 
@@ -171,17 +550,24 @@ a {
   transform: translateX(3px);
 }
 
+/* ============================================================
+   AUTH SPINNER
+============================================================ */
+
 .auth-spinner {
   width: 17px;
   height: 17px;
 
   border: 2px solid rgba(255, 255, 255, 0.35);
   border-top-color: #ffffff;
-
   border-radius: 999px;
 
   animation: authSpinner 0.7s linear infinite;
 }
+
+/* ============================================================
+   AUTH SECURITY NOTE
+============================================================ */
 
 .auth-security-note {
   display: flex;
@@ -191,25 +577,26 @@ a {
   margin-top: 22px;
   padding: 14px 15px;
 
-  border: 1px solid #e8e9f0;
+  border: 1px solid var(--paynova-border);
   border-radius: 16px;
 
-  background: #fafaff;
+  background: #f7fcf8;
 }
 
 .auth-security-icon {
   display: flex;
+
   width: 25px;
   height: 25px;
-  flex-shrink: 0;
 
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
 
   border-radius: 8px;
 
-  background: rgba(99, 91, 255, 0.1);
-  color: var(--paynova-primary);
+  background: var(--paynova-primary-light);
+  color: var(--paynova-primary-deep);
 
   font-size: 12px;
   font-weight: 900;
@@ -218,7 +605,8 @@ a {
 .auth-security-note strong {
   display: block;
 
-  color: #1a1d2d;
+  color: var(--paynova-text);
+
   font-size: 11px;
   font-weight: 800;
 }
@@ -226,7 +614,8 @@ a {
 .auth-security-note p {
   margin: 3px 0 0;
 
-  color: #9ca3af;
+  color: var(--paynova-text-muted);
+
   font-size: 10px;
   line-height: 1.55;
 }
@@ -258,26 +647,44 @@ a {
 }
 
 /* ============================================================
-   MOBILE AUTH
+   MOBILE
 ============================================================ */
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
+  .paynova-card,
+  .paynova-card-elevated {
+    border-radius: 16px;
+  }
+
   .auth-form {
     gap: 16px;
   }
 
-  .auth-options {
-    font-size: 11px;
-  }
-
   .auth-submit {
     min-height: 50px;
-    border-radius: 15px;
+    border-radius: 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    background: #f6faf7;
+  }
+
+  .auth-options {
+    align-items: flex-start;
+    font-size: 11px;
   }
 
   .auth-security-note {
     margin-top: 18px;
     padding: 13px;
+  }
+
+  .paynova-button-primary,
+  .paynova-button-secondary,
+  .paynova-button-danger {
+    min-height: 46px;
   }
 }
 
