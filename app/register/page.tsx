@@ -205,8 +205,28 @@ function RegisterContent() {
         email: cleanEmail,
         password,
         referral_code:
-          cleanReferral || undefined,
+        cleanReferral || undefined,
       });
+
+// Send welcome email after successful registration
+      try {
+        await fetch("/api/email/welcome-test", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: cleanEmail,
+            firstName: cleanFirstName,
+          }),
+        });
+      } catch (emailError) {
+        console.error(
+          "Welcome email could not be sent:",
+          emailError,
+        );
+      }
+
 
       const params = new URLSearchParams();
 

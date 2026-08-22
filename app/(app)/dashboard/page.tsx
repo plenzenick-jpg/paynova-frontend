@@ -15,7 +15,6 @@ import {
   clearAuthSession,
 } from "@/lib/auth";
 
-import PayNovaLogo from "@/components/brand/PayNovaLogo";
 import CommunityPrompt from "@/components/community/CommunityPrompt";
 
 import {
@@ -219,6 +218,78 @@ function Icon({
     default:
       return null;
   }
+}
+
+/* ============================================================
+   PAYNOVA WORDMARK
+   Green-only replacement for the old logo component.
+============================================================ */
+
+function PayNovaWordmark({
+  size = "md",
+}: {
+  size?: "sm" | "md" | "lg";
+}) {
+  const styles = {
+    sm: {
+      mark: "h-8 w-8 rounded-[10px]",
+      icon: 16,
+      text: "text-[17px]",
+    },
+    md: {
+      mark: "h-9 w-9 rounded-[11px]",
+      icon: 18,
+      text: "text-[19px]",
+    },
+    lg: {
+      mark: "h-12 w-12 rounded-[14px]",
+      icon: 23,
+      text: "text-[25px]",
+    },
+  };
+
+  const style = styles[size];
+
+  return (
+    <div className="flex items-center gap-2.5">
+      <span
+        className={`flex shrink-0 items-center justify-center bg-[#168a45] text-white shadow-[0_8px_20px_-8px_rgba(22,138,69,0.55)] ${style.mark}`}
+      >
+        <svg
+          width={style.icon}
+          height={style.icon}
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M7 7.5h7.5A4.5 4.5 0 0 1 19 12v0a4.5 4.5 0 0 1-4.5 4.5H7"
+            stroke="white"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M7 7.5v9"
+            stroke="white"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+          <path
+            d="M10 12h6"
+            stroke="white"
+            strokeWidth="2.5"
+            strokeLinecap="round"
+          />
+        </svg>
+      </span>
+
+      <span
+        className={`font-black tracking-[-0.055em] text-[#102018] ${style.text}`}
+      >
+        Pay<span className="text-[#168a45]">Nova</span>
+      </span>
+    </div>
+  );
 }
 
 /* ============================================================
@@ -526,10 +597,7 @@ function DashboardContent() {
             href="/dashboard"
             aria-label="PayNova dashboard"
           >
-            <PayNovaLogo
-              size="md"
-              showName
-            />
+            <PayNovaWordmark size="md" />
           </Link>
         </div>
 
@@ -614,10 +682,7 @@ function DashboardContent() {
               href="/dashboard"
               className="lg:hidden"
             >
-              <PayNovaLogo
-                size="sm"
-                showName
-              />
+              <PayNovaWordmark size="sm" />
             </Link>
 
             <div className="hidden lg:block">
@@ -832,14 +897,12 @@ function DashboardContent() {
 
           <section className="mt-7">
             <div className="relative overflow-hidden rounded-[30px] bg-[#086d37] p-5 text-white shadow-[0_24px_70px_-28px_rgba(7,122,61,0.55)] sm:p-7 lg:p-8">
-              {/* glow */}
               <div className="pointer-events-none absolute -right-24 -top-32 h-[330px] w-[330px] rounded-full bg-[#5de28d]/20 blur-3xl" />
 
               <div className="pointer-events-none absolute -bottom-40 left-[30%] h-[380px] w-[380px] rounded-full bg-[#003b20]/35 blur-3xl" />
 
               <div className="pointer-events-none absolute right-[32%] top-[18%] h-28 w-28 rounded-full bg-white/5 blur-2xl" />
 
-              {/* subtle grid */}
               <div
                 className="pointer-events-none absolute inset-0 opacity-[0.055]"
                 style={{
@@ -874,39 +937,49 @@ function DashboardContent() {
                     </p>
 
                     <div className="mt-3 flex flex-wrap items-center gap-2">
-                      <span className="rounded-full border border-white/10 bg-white/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white/85 backdrop-blur-md">
+                      <span className="rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-wider text-white/90 backdrop-blur-md">
                         NGN
                       </span>
 
-                      <span className="text-[10px] font-medium text-white/50">
+                      <span className="text-[10px] font-medium text-white/55">
                         Combined PayNova balances
                       </span>
                     </div>
                   </div>
 
-                  <div className="flex flex-row gap-2 sm:gap-3">
+                  {/* ==================================================
+                      CLEAR WALLET ACTION BUTTONS
+                  ================================================== */}
+
+                  <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto">
                     <Link
                       href="/deposit"
-                      className="group flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white px-5 text-xs font-black text-[#087a3d] shadow-lg shadow-black/10 transition hover:bg-[#f4fff7] active:scale-[0.98] sm:flex-none"
+                      className="group flex min-h-12 items-center justify-center gap-2 rounded-[14px] bg-white px-5 text-xs font-black text-[#086d37] shadow-[0_10px_25px_-8px_rgba(0,0,0,0.35)] transition hover:bg-[#f2fff6] hover:shadow-lg active:scale-[0.98]"
                     >
-                      <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#e7f8ec]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e5f8eb] text-[#087a3d]">
                         <Icon
                           name="deposit"
-                          size={14}
+                          size={15}
+                          strokeWidth={2.1}
                         />
                       </span>
-                      Deposit
+
+                      <span>Deposit</span>
                     </Link>
 
                     <Link
-                      href="/withdraw"
-                      className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/10 px-5 text-xs font-black text-white backdrop-blur-md transition hover:bg-white/15 active:scale-[0.98] sm:flex-none"
+                      href="/withdrawal"
+                      className="group flex min-h-12 items-center justify-center gap-2 rounded-[14px] border border-white/25 bg-[#0b8745] px-5 text-xs font-black text-white shadow-[0_10px_25px_-8px_rgba(0,0,0,0.25)] transition hover:border-white/35 hover:bg-[#0d9650] active:scale-[0.98]"
                     >
-                      <Icon
-                        name="withdraw"
-                        size={16}
-                      />
-                      Withdraw
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white/10">
+                        <Icon
+                          name="withdraw"
+                          size={15}
+                          strokeWidth={2.1}
+                        />
+                      </span>
+
+                      <span>Withdraw</span>
                     </Link>
                   </div>
                 </div>
@@ -992,7 +1065,7 @@ function DashboardContent() {
               description="Current investment value"
               icon="investment"
               href="/investments"
-              accent="purple"
+              accent="teal"
             />
 
             <PremiumFinancialCard
@@ -1037,7 +1110,7 @@ function DashboardContent() {
               />
 
               <PremiumActionCard
-                href="/withdraw"
+                href="/withdrawal"
                 title="Withdraw"
                 description="Send to bank"
                 icon="withdraw"
@@ -1094,6 +1167,7 @@ function DashboardContent() {
                   className="group flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[10px] font-black text-[#168a45] transition hover:bg-[#f1f8f3]"
                 >
                   View all
+
                   <span className="transition group-hover:translate-x-0.5">
                     <Icon
                       name="arrow"
@@ -1391,7 +1465,7 @@ function PremiumFinancialCard({
   accent:
     | "green"
     | "blue"
-    | "purple"
+    | "teal"
     | "orange";
 }) {
   const accentStyles = {
@@ -1399,14 +1473,17 @@ function PremiumFinancialCard({
       icon: "bg-[#e5f7e9] text-[#168a45]",
       dot: "bg-[#20a956]",
     },
+
     blue: {
       icon: "bg-[#e9f3ff] text-[#3678c7]",
       dot: "bg-[#4b8edb]",
     },
-    purple: {
-      icon: "bg-[#f1ebff] text-[#8058c9]",
-      dot: "bg-[#8a62d4]",
+
+    teal: {
+      icon: "bg-[#e6f7f4] text-[#168f7a]",
+      dot: "bg-[#22a88e]",
     },
+
     orange: {
       icon: "bg-[#fff2e5] text-[#d9812b]",
       dot: "bg-[#e7973e]",
@@ -1792,12 +1869,14 @@ function DashboardLoading() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f4f8f5] px-5">
       <div className="flex flex-col items-center text-center">
-        <PayNovaLogo
-          size="lg"
-          showName
-        />
+        {/* Green-only loading branding */}
+        <PayNovaWordmark size="lg" />
 
-        <div className="mt-8 h-8 w-8 animate-spin rounded-full border-2 border-[#dce8df] border-t-[#168a45]" />
+        <div className="relative mt-8 flex h-10 w-10 items-center justify-center">
+          <span className="absolute inset-0 animate-ping rounded-full bg-[#168a45]/10" />
+
+          <span className="relative h-8 w-8 animate-spin rounded-full border-2 border-[#dce8df] border-t-[#168a45]" />
+        </div>
 
         <p className="mt-4 text-xs font-bold text-[#7d8a82]">
           Securing your session...

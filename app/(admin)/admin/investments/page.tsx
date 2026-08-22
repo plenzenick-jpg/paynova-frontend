@@ -1,1380 +1,1201 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { getToken } from "@/lib/auth";
+import {
+  createAdminInvestmentPlan,
+  getAdminInvestmentPlans,
+  setAdminInvestmentPlanStatus,
+  updateAdminInvestmentPlan,
+  type AdminInvestmentPlan,
+  type AdminInvestmentPlanCreateRequest,
+} from "@/lib/api";
 
-type InvestmentPlan = {
-  id: number;
-  name: string;
-  minimum_amount: number;
-  maximum_amount: number;
-  daily_profit: number;
-  minimum_withdrawal: number;
-  cycle_days: number;
-  is_active: boolean;
-};
+// ============================================================
+// HELPERS
+// ============================================================
 
-type Investment = {
-  id: number;
-  user_id: number;
-  plan_id: number;
-  amount: number;
-  daily_profit: number;
-  cycle_days: number;
-  status: string;
-  created_at: string;
-  started_at?: string | null;
-  completed_at?: string | null;
-};
-
-type Tab = "plans" | "investments";
-
-type ConfirmAction = {
-  type: "activate" | "deactivate";
-  plan: InvestmentPlan;
-} | null;
-
-function formatMoney(value: number | string) {
-  const amount = Number(value || 0);
-
-  if (!Number.isFinite(amount)) {
-    return "₦0.00";
-  }
+function formatNaira(
+  value: string | number | null | undefined,
+) {
+  const amount = Number(value ?? 0);
 
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
-    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
 }
 
-function formatDate(value?: string | null) {
+function formatDate(value: string) {
   if (!value) {
     return "—";
   }
 
-  const date = new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return "—";
-  }
-
   return new Intl.DateTimeFormat("en-NG", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(date);
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
 }
 
-function formatStatus(status: string) {
-  return status
-    .replaceAll("_", " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (character) =>
-      character.toUpperCase(),
+// ============================================================
+// FORM TYPES
+// ============================================================
+
+type InvestmentForm = {
+  name: string;
+  description: string;
+  minimum_amount: string;
+  maximum_amount: string;
+  daily_profit: string;
+  minimum_withdrawal: string;
+  cycle_days: string;
+  is_active: boolean;
+};
+
+const EMPTY_FORM: InvestmentForm = {
+  name: "",
+  description: "",
+  minimum_amount: "",
+  maximum_amount: "",
+  daily_profit: "",
+  minimum_withdrawal: "",
+  cycle_days: "",
+  is_active: true,
+};
+
+// ============================================================
+// PAGE
+// ============================================================
+
+export default function AdminInvestmentsPage() {
+  const [plans, setPlans] = useState<AdminInvestmentPlan[]>(
+    [],
+  );
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const [showModal, setShowModal] = useState(false);
+
+  const [editingPlan, setEditingPlan] =
+    useState<AdminInvestmentPlan | null>(null);
+
+  const [form, setForm] =
+    useState<InvestmentForm>(EMPTY_FORM);
+
+  const [search, setSearch] = useState("");
+
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "ACTIVE" | "INACTIVE"
+  >("ALL");
+
+  // ==========================================================
+  // LOAD PLANS
+  // ==========================================================
+
+  const loadPlans = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response =
+        await getAdminInvestmentPlans();
+
+      setPlans(
+        Array.isArray(response)
+          ? response
+          : [],
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load investment plans.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPlans();
+  }, [loadPlans]);
+
+  // ==========================================================
+  // FILTER PLANS
+  // ==========================================================
+
+  const filteredPlans = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return plans.filter((plan) => {
+      const matchesSearch =
+        !query ||
+        plan.name
+          .toLowerCase()
+          .includes(query) ||
+        (plan.description ?? "")
+          .toLowerCase()
+          .includes(query);
+
+      const matchesStatus =
+        statusFilter === "ALL" ||
+        (statusFilter === "ACTIVE" &&
+          plan.is_active) ||
+        (statusFilter === "INACTIVE" &&
+          !plan.is_active);
+
+      return (
+        matchesSearch &&
+        matchesStatus
+      );
+    });
+  }, [
+    plans,
+    search,
+    statusFilter,
+  ]);
+
+  // ==========================================================
+  // STATISTICS
+  // ==========================================================
+
+  const statistics = useMemo(() => {
+    const active = plans.filter(
+      (plan) => plan.is_active,
+    ).length;
+
+    return {
+      total: plans.length,
+      active,
+      inactive: plans.length - active,
+    };
+  }, [plans]);
+
+  // ==========================================================
+  // OPEN CREATE
+  // ==========================================================
+
+  function openCreateModal() {
+    setEditingPlan(null);
+    setForm(EMPTY_FORM);
+    setError("");
+    setSuccess("");
+    setShowModal(true);
+  }
+
+  // ==========================================================
+  // OPEN EDIT
+  // ==========================================================
+
+  function openEditModal(
+    plan: AdminInvestmentPlan,
+  ) {
+    setEditingPlan(plan);
+
+    setForm({
+      name: plan.name,
+      description:
+        plan.description ?? "",
+      minimum_amount: String(
+        plan.minimum_amount,
+      ),
+      maximum_amount:
+        plan.maximum_amount === null
+          ? ""
+          : String(plan.maximum_amount),
+      daily_profit: String(
+        plan.daily_profit,
+      ),
+      minimum_withdrawal: String(
+        plan.minimum_withdrawal,
+      ),
+      cycle_days: String(
+        plan.cycle_days,
+      ),
+      is_active: plan.is_active,
+    });
+
+    setError("");
+    setSuccess("");
+    setShowModal(true);
+  }
+
+  // ==========================================================
+  // CLOSE MODAL
+  // ==========================================================
+
+  function closeModal() {
+    if (saving) {
+      return;
+    }
+
+    setShowModal(false);
+    setEditingPlan(null);
+    setForm(EMPTY_FORM);
+    setError("");
+    setSuccess("");
+  }
+
+  // ==========================================================
+  // UPDATE FORM
+  // ==========================================================
+
+  function updateForm(
+    field: keyof InvestmentForm,
+    value: string | boolean,
+  ) {
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  }
+
+  // ==========================================================
+  // VALIDATION
+  // ==========================================================
+
+  function validateForm() {
+    if (!form.name.trim()) {
+      return "Investment plan name is required.";
+    }
+
+    const minimumAmount = Number(
+      form.minimum_amount,
     );
-}
 
-function getStatusClasses(status: string) {
-  const normalized = status.toUpperCase();
+    if (
+      !Number.isFinite(minimumAmount) ||
+      minimumAmount <= 0
+    ) {
+      return "Minimum investment must be greater than ₦0.";
+    }
 
-  if (normalized === "ACTIVE") {
-    return "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100";
+    const maximumAmount =
+      form.maximum_amount.trim()
+        ? Number(form.maximum_amount)
+        : null;
+
+    if (
+      maximumAmount !== null &&
+      (!Number.isFinite(maximumAmount) ||
+        maximumAmount <= 0)
+    ) {
+      return "Maximum investment must be greater than ₦0.";
+    }
+
+    if (
+      maximumAmount !== null &&
+      maximumAmount < minimumAmount
+    ) {
+      return "Maximum investment cannot be lower than minimum investment.";
+    }
+
+    const dailyProfit = Number(
+      form.daily_profit,
+    );
+
+    if (
+      !Number.isFinite(dailyProfit) ||
+      dailyProfit <= 0
+    ) {
+      return "Daily profit must be greater than ₦0.";
+    }
+
+    const minimumWithdrawal = Number(
+      form.minimum_withdrawal,
+    );
+
+    if (
+      !Number.isFinite(minimumWithdrawal) ||
+      minimumWithdrawal < 0
+    ) {
+      return "Minimum withdrawal cannot be negative.";
+    }
+
+    const cycleDays = Number(
+      form.cycle_days,
+    );
+
+    if (
+      !Number.isInteger(cycleDays) ||
+      cycleDays <= 0
+    ) {
+      return "Cycle duration must be a whole number greater than 0.";
+    }
+
+    return null;
   }
 
-  if (
-    normalized === "COMPLETED" ||
-    normalized === "SUCCESS"
+  // ==========================================================
+  // SAVE PLAN
+  // ==========================================================
+
+  async function handleSubmit(
+    event: React.FormEvent<HTMLFormElement>,
   ) {
-    return "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100";
+    event.preventDefault();
+
+    const validationError =
+      validateForm();
+
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    const payload: AdminInvestmentPlanCreateRequest =
+      {
+        name: form.name.trim(),
+
+        description:
+          form.description.trim() || null,
+
+        minimum_amount:
+          Number(form.minimum_amount),
+
+        maximum_amount:
+          form.maximum_amount.trim()
+            ? Number(form.maximum_amount)
+            : null,
+
+        daily_profit:
+          Number(form.daily_profit),
+
+        minimum_withdrawal:
+          Number(form.minimum_withdrawal),
+
+        cycle_days:
+          Number(form.cycle_days),
+
+        is_active:
+          form.is_active,
+      };
+
+    try {
+      setSaving(true);
+      setError("");
+      setSuccess("");
+
+      if (editingPlan) {
+        await updateAdminInvestmentPlan(
+          editingPlan.id,
+          payload,
+        );
+
+        setSuccess(
+          "Investment plan updated successfully.",
+        );
+      } else {
+        await createAdminInvestmentPlan(
+          payload,
+        );
+
+        setSuccess(
+          "Investment plan created successfully.",
+        );
+      }
+
+      await loadPlans();
+
+      setTimeout(() => {
+        setShowModal(false);
+        setEditingPlan(null);
+        setForm(EMPTY_FORM);
+        setSuccess("");
+      }, 700);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save investment plan.",
+      );
+    } finally {
+      setSaving(false);
+    }
   }
 
-  if (
-    normalized === "PENDING" ||
-    normalized === "RUNNING"
+  // ==========================================================
+  // TOGGLE PLAN STATUS
+  // ==========================================================
+
+  async function togglePlanStatus(
+    plan: AdminInvestmentPlan,
   ) {
-    return "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100";
+    const nextStatus = !plan.is_active;
+
+    const confirmed =
+      window.confirm(
+        nextStatus
+          ? `Activate "${plan.name}"? New users will be able to invest in this plan.`
+          : `Deactivate "${plan.name}"? New users will no longer be able to start this plan.`,
+      );
+
+    if (!confirmed) {
+      return;
+    }
+
+    try {
+      setError("");
+      setSuccess("");
+
+      await setAdminInvestmentPlanStatus(
+        plan.id,
+        nextStatus,
+      );
+
+      setPlans((current) =>
+        current.map((item) =>
+          item.id === plan.id
+            ? {
+                ...item,
+                is_active: nextStatus,
+              }
+            : item,
+        ),
+      );
+
+      setSuccess(
+        nextStatus
+          ? `"${plan.name}" has been activated.`
+          : `"${plan.name}" has been deactivated.`,
+      );
+
+      setTimeout(() => {
+        setSuccess("");
+      }, 2500);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update investment plan status.",
+      );
+    }
   }
 
-  if (
-    normalized === "CANCELLED" ||
-    normalized === "REJECTED" ||
-    normalized === "FAILED"
-  ) {
-    return "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100";
-  }
+  // ==========================================================
+  // RENDER
+  // ==========================================================
 
-  return "bg-gray-100 text-gray-600 ring-1 ring-inset ring-gray-200";
-}
-
-function PageSkeleton() {
   return (
-    <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-[126px] animate-pulse rounded-[24px] border border-[#eaecf0] bg-white"
+    <main className="min-h-screen bg-[#f7f8fc] px-4 py-6 text-slate-900 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl">
+
+        {/* ==================================================
+            HEADER
+        ================================================== */}
+
+        <div className="mb-8 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold text-slate-600 shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+
+              Investment Management
+            </div>
+
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              Investment Plans
+            </h1>
+
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
+              Create, edit and control the
+              investment plans available to
+              PayNova users.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800 active:scale-[0.98]"
+          >
+            <span className="text-lg leading-none">
+              +
+            </span>
+
+            Create Investment Plan
+          </button>
+        </div>
+
+        {/* ==================================================
+            ALERTS
+        ================================================== */}
+
+        {error && (
+          <div className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {success && (
+          <div className="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+            {success}
+          </div>
+        )}
+
+        {/* ==================================================
+            STATISTICS
+        ================================================== */}
+
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <StatCard
+            label="Total Plans"
+            value={statistics.total}
+            description="All investment plans"
           />
-        ))}
+
+          <StatCard
+            label="Active Plans"
+            value={statistics.active}
+            description="Currently available"
+            positive
+          />
+
+          <StatCard
+            label="Inactive Plans"
+            value={statistics.inactive}
+            description="Currently unavailable"
+          />
+        </div>
+
+        {/* ==================================================
+            FILTERS
+        ================================================== */}
+
+        <div className="mb-6 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="flex flex-col gap-3 md:flex-row">
+            <input
+              type="text"
+              value={search}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
+              placeholder="Search investment plans..."
+              className="h-11 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:bg-white"
+            />
+
+            <select
+              value={statusFilter}
+              onChange={(event) =>
+                setStatusFilter(
+                  event.target.value as
+                    | "ALL"
+                    | "ACTIVE"
+                    | "INACTIVE",
+                )
+              }
+              className="h-11 rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm font-medium outline-none focus:border-slate-400 focus:bg-white"
+            >
+              <option value="ALL">
+                All statuses
+              </option>
+
+              <option value="ACTIVE">
+                Active only
+              </option>
+
+              <option value="INACTIVE">
+                Inactive only
+              </option>
+            </select>
+          </div>
+        </div>
+
+        {/* ==================================================
+            PLAN LIST
+        ================================================== */}
+
+        {loading ? (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {Array.from({
+              length: 4,
+            }).map((_, index) => (
+              <div
+                key={index}
+                className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white"
+              />
+            ))}
+          </div>
+        ) : filteredPlans.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-100 text-2xl">
+              📈
+            </div>
+
+            <h2 className="text-lg font-semibold">
+              No investment plans found
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+              {search
+                ? "Try adjusting your search or status filter."
+                : "Create your first investment plan to make it available to users."}
+            </p>
+
+            {!search && (
+              <button
+                type="button"
+                onClick={openCreateModal}
+                className="mt-5 rounded-xl bg-slate-950 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-800"
+              >
+                Create Investment Plan
+              </button>
+            )}
+          </div>
+        ) : (
+          <div className="grid gap-5 lg:grid-cols-2">
+            {filteredPlans.map((plan) => (
+              <InvestmentPlanCard
+                key={plan.id}
+                plan={plan}
+                onEdit={() =>
+                  openEditModal(plan)
+                }
+                onToggle={() =>
+                  void togglePlanStatus(plan)
+                }
+              />
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="h-14 animate-pulse rounded-2xl bg-white" />
+      {/* ====================================================
+          CREATE / EDIT MODAL
+      ==================================================== */}
 
-      <div className="h-[460px] animate-pulse rounded-[28px] border border-[#eaecf0] bg-white" />
-    </div>
+      {showModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
+
+            {/* MODAL HEADER */}
+
+            <div className="sticky top-0 z-10 border-b border-slate-200 bg-white px-6 py-5">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">
+                    Investment Management
+                  </p>
+
+                  <h2 className="mt-1 text-xl font-bold">
+                    {editingPlan
+                      ? "Edit Investment Plan"
+                      : "Create Investment Plan"}
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    {editingPlan
+                      ? "Update the plan settings below."
+                      : "Configure the investment terms for new users."}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 text-lg text-slate-500 transition hover:bg-slate-200 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-50"
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+
+            {/* FORM */}
+
+            <form
+              onSubmit={handleSubmit}
+              className="space-y-6 p-6"
+            >
+              {/* PLAN NAME */}
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Plan Name
+                </label>
+
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(event) =>
+                    updateForm(
+                      "name",
+                      event.target.value,
+                    )
+                  }
+                  placeholder="e.g. Premium Plan"
+                  maxLength={100}
+                  className="h-11 w-full rounded-xl border border-slate-200 bg-slate-50 px-4 text-sm outline-none focus:border-slate-400 focus:bg-white"
+                />
+              </div>
+
+              {/* DESCRIPTION */}
+
+              <div>
+                <label className="mb-2 block text-sm font-semibold text-slate-700">
+                  Description
+                </label>
+
+                <textarea
+                  value={form.description}
+                  onChange={(event) =>
+                    updateForm(
+                      "description",
+                      event.target.value,
+                    )
+                  }
+                  placeholder="Describe what this investment plan offers..."
+                  rows={3}
+                  className="w-full resize-none rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm outline-none focus:border-slate-400 focus:bg-white"
+                />
+              </div>
+
+              {/* INVESTMENT LIMITS */}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  label="Minimum Investment"
+                  prefix="₦"
+                  value={
+                    form.minimum_amount
+                  }
+                  onChange={(value) =>
+                    updateForm(
+                      "minimum_amount",
+                      value,
+                    )
+                  }
+                  placeholder="1000"
+                />
+
+                <FormField
+                  label="Maximum Investment"
+                  prefix="₦"
+                  value={
+                    form.maximum_amount
+                  }
+                  onChange={(value) =>
+                    updateForm(
+                      "maximum_amount",
+                      value,
+                    )
+                  }
+                  placeholder="100000"
+                  hint="Leave empty for no maximum."
+                />
+              </div>
+
+              {/* PROFIT / WITHDRAWAL */}
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <FormField
+                  label="Daily Profit"
+                  prefix="₦"
+                  value={
+                    form.daily_profit
+                  }
+                  onChange={(value) =>
+                    updateForm(
+                      "daily_profit",
+                      value,
+                    )
+                  }
+                  placeholder="150"
+                />
+
+                <FormField
+                  label="Minimum Withdrawal"
+                  prefix="₦"
+                  value={
+                    form.minimum_withdrawal
+                  }
+                  onChange={(value) =>
+                    updateForm(
+                      "minimum_withdrawal",
+                      value,
+                    )
+                  }
+                  placeholder="500"
+                />
+              </div>
+
+              {/* CYCLE */}
+
+              <FormField
+                label="Cycle Duration"
+                suffix="days"
+                value={
+                  form.cycle_days
+                }
+                onChange={(value) =>
+                  updateForm(
+                    "cycle_days",
+                    value,
+                  )
+                }
+                placeholder="30"
+              />
+
+              {/* STATUS */}
+
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="text-sm font-semibold text-slate-800">
+                      Make plan available
+                    </p>
+
+                    <p className="mt-1 text-xs leading-5 text-slate-500">
+                      Active plans can be selected
+                      by users when starting a
+                      new investment.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateForm(
+                        "is_active",
+                        !form.is_active,
+                      )
+                    }
+                    className={`relative h-7 w-12 rounded-full transition ${
+                      form.is_active
+                        ? "bg-emerald-500"
+                        : "bg-slate-300"
+                    }`}
+                    aria-label={
+                      form.is_active
+                        ? "Deactivate plan"
+                        : "Activate plan"
+                    }
+                  >
+                    <span
+                      className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow-sm transition ${
+                        form.is_active
+                          ? "left-6"
+                          : "left-1"
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {/* MODAL ERROR */}
+
+              {error && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                  {error}
+                </div>
+              )}
+
+              {/* MODAL SUCCESS */}
+
+              {success && (
+                <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
+                  {success}
+                </div>
+              )}
+
+              {/* ACTIONS */}
+
+              <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-5 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  disabled={saving}
+                  className="h-11 rounded-xl border border-slate-200 px-5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="h-11 rounded-xl bg-slate-950 px-6 text-sm font-semibold text-white shadow-sm hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {saving
+                    ? "Saving..."
+                    : editingPlan
+                      ? "Save Changes"
+                      : "Create Plan"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </main>
   );
 }
+
+// ============================================================
+// STAT CARD
+// ============================================================
 
 function StatCard({
   label,
   value,
   description,
-  icon,
-  accent = "purple",
+  positive = false,
 }: {
   label: string;
-  value: string | number;
+  value: number;
   description: string;
-  icon: React.ReactNode;
-  accent?: "purple" | "green" | "blue" | "dark";
-}) {
-  const accentStyles = {
-    purple: "bg-[#635BFF]/10 text-[#635BFF]",
-    green: "bg-emerald-50 text-emerald-600",
-    blue: "bg-blue-50 text-blue-600",
-    dark: "bg-gray-950 text-white",
-  };
-
-  return (
-    <div className="group rounded-[24px] border border-[#eaecf0] bg-white p-5 shadow-[0_10px_35px_rgba(16,24,40,0.035)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(16,24,40,0.07)]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#98a2b3]">
-            {label}
-          </p>
-
-          <p className="mt-3 text-2xl font-black tracking-[-0.04em] text-[#101828]">
-            {value}
-          </p>
-
-          <p className="mt-1.5 text-xs font-medium text-[#98a2b3]">
-            {description}
-          </p>
-        </div>
-
-        <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${accentStyles[accent]}`}
-        >
-          {icon}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EmptyState({
-  title,
-  description,
-  icon = "◒",
-}: {
-  title: string;
-  description: string;
-  icon?: string;
+  positive?: boolean;
 }) {
   return (
-    <div className="rounded-[26px] border border-dashed border-[#d0d5dd] bg-white px-6 py-16 text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f2f4f7] text-lg font-black text-[#98a2b3]">
-        {icon}
+    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="flex items-center justify-between">
+        <p className="text-sm font-medium text-slate-500">
+          {label}
+        </p>
+
+        <span
+          className={`h-2.5 w-2.5 rounded-full ${
+            positive
+              ? "bg-emerald-500"
+              : "bg-slate-300"
+          }`}
+        />
       </div>
 
-      <h3 className="mt-5 text-sm font-black text-[#101828]">
-        {title}
-      </h3>
+      <p className="mt-3 text-2xl font-bold tracking-tight">
+        {value}
+      </p>
 
-      <p className="mx-auto mt-2 max-w-md text-xs font-medium leading-5 text-[#98a2b3]">
+      <p className="mt-1 text-xs text-slate-400">
         {description}
       </p>
     </div>
   );
 }
 
-function ConfirmPlanModal({
-  action,
-  loading,
-  onClose,
-  onConfirm,
+// ============================================================
+// FORM FIELD
+// ============================================================
+
+function FormField({
+  label,
+  value,
+  onChange,
+  placeholder,
+  prefix,
+  suffix,
+  hint,
 }: {
-  action: ConfirmAction;
-  loading: boolean;
-  onClose: () => void;
-  onConfirm: () => void;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+  prefix?: string;
+  suffix?: string;
+  hint?: string;
 }) {
-  if (!action) {
-    return null;
-  }
-
-  const activating = action.type === "activate";
-
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#080B16]/55 p-4 backdrop-blur-md">
-      <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-white/10 bg-white shadow-[0_30px_100px_rgba(0,0,0,0.2)]">
-        <div className="p-6 sm:p-7">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <div
-                className={`flex h-11 w-11 items-center justify-center rounded-2xl text-lg font-black ${
-                  activating
-                    ? "bg-emerald-50 text-emerald-600"
-                    : "bg-red-50 text-red-600"
-                }`}
-              >
-                {activating ? "✓" : "!"}
-              </div>
+    <div>
+      <label className="mb-2 block text-sm font-semibold text-slate-700">
+        {label}
+      </label>
 
-              <p className="mt-5 text-[10px] font-black uppercase tracking-[0.18em] text-[#98a2b3]">
-                Plan configuration
-              </p>
+      <div className="relative">
+        {prefix && (
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-semibold text-slate-400">
+            {prefix}
+          </span>
+        )}
 
-              <h2 className="mt-2 text-xl font-black tracking-[-0.03em] text-[#101828]">
-                {activating
-                  ? "Activate this plan?"
-                  : "Deactivate this plan?"}
-              </h2>
-            </div>
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          value={value}
+          onChange={(event) =>
+            onChange(
+              event.target.value,
+            )
+          }
+          placeholder={placeholder}
+          className={`h-11 w-full rounded-xl border border-slate-200 bg-slate-50 text-sm outline-none transition focus:border-slate-400 focus:bg-white ${
+            prefix
+              ? "pl-9 pr-4"
+              : suffix
+                ? "pl-4 pr-16"
+                : "px-4"
+          }`}
+        />
 
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              aria-label="Close confirmation"
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f2f4f7] text-lg font-bold text-[#667085] transition hover:bg-[#eaecf0] disabled:opacity-50"
-            >
-              ×
-            </button>
-          </div>
-
-          <div className="mt-6 rounded-2xl border border-[#eaecf0] bg-[#f8f9fc] p-4">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-sm font-black text-[#101828]">
-                  {action.plan.name}
-                </p>
-
-                <p className="mt-1 text-xs text-[#98a2b3]">
-                  Plan #{action.plan.id}
-                </p>
-              </div>
-
-              <span
-                className={`rounded-full px-3 py-1.5 text-[9px] font-black uppercase tracking-wider ${
-                  activating
-                    ? "bg-emerald-50 text-emerald-700"
-                    : "bg-red-50 text-red-700"
-                }`}
-              >
-                {activating ? "Activate" : "Deactivate"}
-              </span>
-            </div>
-          </div>
-
-          <p className="mt-5 text-sm leading-6 text-[#667085]">
-            {activating
-              ? "This will make the plan available for users to start new investments."
-              : "Users will no longer be able to start new investments with this plan. Existing investments are not changed."}
-          </p>
-
-          <div className="mt-7 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={loading}
-              className="rounded-xl border border-[#eaecf0] bg-white px-5 py-3 text-xs font-black text-[#475467] transition hover:bg-[#f9fafb] disabled:opacity-50"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="button"
-              onClick={onConfirm}
-              disabled={loading}
-              className={`rounded-xl px-5 py-3 text-xs font-black text-white transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                activating
-                  ? "bg-emerald-600 hover:bg-emerald-700"
-                  : "bg-red-600 hover:bg-red-700"
-              }`}
-            >
-              {loading
-                ? "Updating..."
-                : activating
-                  ? "Activate plan"
-                  : "Deactivate plan"}
-            </button>
-          </div>
-        </div>
+        {suffix && (
+          <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-400">
+            {suffix}
+          </span>
+        )}
       </div>
+
+      {hint && (
+        <p className="mt-1.5 text-xs text-slate-400">
+          {hint}
+        </p>
+      )}
     </div>
   );
 }
 
-function PlanCard({
+// ============================================================
+// INVESTMENT PLAN CARD
+// ============================================================
+
+function InvestmentPlanCard({
   plan,
-  actionLoading,
+  onEdit,
   onToggle,
 }: {
-  plan: InvestmentPlan;
-  actionLoading: number | null;
-  onToggle: (plan: InvestmentPlan) => void;
+  plan: AdminInvestmentPlan;
+  onEdit: () => void;
+  onToggle: () => void;
 }) {
-  const updating = actionLoading === plan.id;
-
   return (
-    <article className="group flex flex-col overflow-hidden rounded-[28px] border border-[#eaecf0] bg-white shadow-[0_12px_40px_rgba(16,24,40,0.04)] transition duration-300 hover:-translate-y-1 hover:shadow-[0_22px_60px_rgba(16,24,40,0.08)]">
-      <div className="p-6">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#635BFF]/10 text-xs font-black text-[#635BFF]">
-                ₦
-              </span>
+    <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md">
 
-              <span className="text-[10px] font-black uppercase tracking-[0.14em] text-[#98a2b3]">
-                Plan #{plan.id}
-              </span>
-            </div>
+      {/* HEADER */}
 
-            <h3 className="mt-4 truncate text-xl font-black tracking-[-0.03em] text-[#101828]">
+      <div className="flex items-start justify-between gap-4 border-b border-slate-100 p-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="truncate text-lg font-bold text-slate-900">
               {plan.name}
-            </h3>
-          </div>
+            </h2>
 
-          <span
-            className={`shrink-0 rounded-full px-3 py-1.5 text-[9px] font-black uppercase tracking-wider ${
-              plan.is_active
-                ? "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100"
-                : "bg-[#f2f4f7] text-[#667085]"
-            }`}
-          >
-            {plan.is_active ? "Active" : "Inactive"}
-          </span>
-        </div>
-
-        <div className="mt-7 rounded-2xl bg-[#f8f9fc] p-4">
-          <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#98a2b3]">
-            Investment range
-          </p>
-
-          <p className="mt-2 text-lg font-black tracking-[-0.02em] text-[#101828]">
-            {formatMoney(plan.minimum_amount)}
-          </p>
-
-          <p className="mt-1 text-[10px] font-medium text-[#98a2b3]">
-            Up to {formatMoney(plan.maximum_amount)}
-          </p>
-        </div>
-
-        <div className="mt-4 grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-            <p className="text-[9px] font-black uppercase tracking-wider text-emerald-600/70">
-              Daily profit
-            </p>
-
-            <p className="mt-2 text-sm font-black text-emerald-700">
-              {formatMoney(plan.daily_profit)}
-            </p>
-          </div>
-
-          <div className="rounded-2xl border border-[#eaecf0] bg-white p-4">
-            <p className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-              Cycle
-            </p>
-
-            <p className="mt-2 text-sm font-black text-[#101828]">
-              {plan.cycle_days} days
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 border-t border-[#f2f4f7] pt-5">
-          <div className="flex items-center justify-between gap-4">
-            <span className="text-xs font-medium text-[#98a2b3]">
-              Minimum withdrawal
-            </span>
-
-            <span className="text-xs font-black text-[#344054]">
-              {formatMoney(plan.minimum_withdrawal)}
+            <span
+              className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                plan.is_active
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-slate-100 text-slate-500"
+              }`}
+            >
+              {plan.is_active
+                ? "ACTIVE"
+                : "INACTIVE"}
             </span>
           </div>
+
+          {plan.description && (
+            <p className="mt-2 line-clamp-2 text-sm leading-5 text-slate-500">
+              {plan.description}
+            </p>
+          )}
+        </div>
+
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-lg">
+          📈
         </div>
       </div>
 
-      <div className="mt-auto border-t border-[#f2f4f7] bg-[#fcfcfd] p-5">
+      {/* DETAILS */}
+
+      <div className="p-5">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Metric
+            label="Minimum"
+            value={formatNaira(
+              plan.minimum_amount,
+            )}
+          />
+
+          <Metric
+            label="Maximum"
+            value={
+              plan.maximum_amount === null
+                ? "No limit"
+                : formatNaira(
+                    plan.maximum_amount,
+                  )
+            }
+          />
+
+          <Metric
+            label="Daily Profit"
+            value={formatNaira(
+              plan.daily_profit,
+            )}
+          />
+
+          <Metric
+            label="Min. Withdrawal"
+            value={formatNaira(
+              plan.minimum_withdrawal,
+            )}
+          />
+
+          <Metric
+            label="Cycle"
+            value={`${plan.cycle_days} days`}
+          />
+
+          <Metric
+            label="Created"
+            value={formatDate(
+              plan.created_at,
+            )}
+          />
+        </div>
+      </div>
+
+      {/* ACTIONS */}
+
+      <div className="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-5 py-4">
         <button
           type="button"
-          disabled={updating}
-          onClick={() => onToggle(plan)}
-          className={`w-full rounded-xl px-4 py-3 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-50 ${
+          onClick={onEdit}
+          className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 transition hover:bg-white hover:text-slate-950"
+        >
+          Edit Plan
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggle}
+          className={`rounded-lg px-3 py-2 text-sm font-semibold transition ${
             plan.is_active
-              ? "border border-red-100 bg-white text-red-600 hover:bg-red-50"
-              : "bg-emerald-600 text-white hover:bg-emerald-700"
+              ? "text-red-600 hover:bg-red-50"
+              : "text-emerald-600 hover:bg-emerald-50"
           }`}
         >
-          {updating
-            ? "Updating plan..."
-            : plan.is_active
-              ? "Deactivate plan"
-              : "Activate plan"}
+          {plan.is_active
+            ? "Deactivate"
+            : "Activate"}
         </button>
       </div>
     </article>
   );
 }
 
-function InvestmentMobileCard({
-  investment,
+// ============================================================
+// METRIC
+// ============================================================
+
+function Metric({
+  label,
+  value,
 }: {
-  investment: Investment;
+  label: string;
+  value: string;
 }) {
   return (
-    <article className="rounded-[24px] border border-[#eaecf0] bg-white p-5 shadow-[0_10px_35px_rgba(16,24,40,0.035)]">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#98a2b3]">
-            Investment #{investment.id}
-          </p>
-
-          <p className="mt-2 text-xl font-black tracking-[-0.03em] text-[#101828]">
-            {formatMoney(investment.amount)}
-          </p>
-        </div>
-
-        <span
-          className={`rounded-full px-3 py-1.5 text-[9px] font-black uppercase tracking-wider ${getStatusClasses(
-            investment.status,
-          )}`}
-        >
-          {formatStatus(investment.status)}
-        </span>
-      </div>
-
-      <div className="mt-5 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-[#f8f9fc] p-3">
-          <p className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-            User
-          </p>
-
-          <p className="mt-1 text-xs font-black text-[#344054]">
-            #{investment.user_id}
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-[#f8f9fc] p-3">
-          <p className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-            Plan
-          </p>
-
-          <p className="mt-1 text-xs font-black text-[#344054]">
-            #{investment.plan_id}
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-emerald-50 p-3">
-          <p className="text-[9px] font-black uppercase tracking-wider text-emerald-600/70">
-            Daily profit
-          </p>
-
-          <p className="mt-1 text-xs font-black text-emerald-700">
-            {formatMoney(investment.daily_profit)}
-          </p>
-        </div>
-
-        <div className="rounded-2xl bg-[#f8f9fc] p-3">
-          <p className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-            Cycle
-          </p>
-
-          <p className="mt-1 text-xs font-black text-[#344054]">
-            {investment.cycle_days} days
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-5 flex items-center justify-between border-t border-[#f2f4f7] pt-4">
-        <div>
-          <p className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-            Created
-          </p>
-
-          <p className="mt-1 text-xs font-bold text-[#475467]">
-            {formatDate(investment.created_at)}
-          </p>
-        </div>
-
-        {investment.started_at && (
-          <div className="text-right">
-            <p className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-              Started
-            </p>
-
-            <p className="mt-1 text-xs font-bold text-[#475467]">
-              {formatDate(investment.started_at)}
-            </p>
-          </div>
-        )}
-      </div>
-    </article>
-  );
-}
-
-export default function AdminInvestmentsPage() {
-  const [activeTab, setActiveTab] =
-    useState<Tab>("plans");
-
-  const [plans, setPlans] =
-    useState<InvestmentPlan[]>([]);
-
-  const [investments, setInvestments] =
-    useState<Investment[]>([]);
-
-  const [loading, setLoading] =
-    useState(true);
-
-  const [actionLoading, setActionLoading] =
-    useState<number | null>(null);
-
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-
-  const [userFilter, setUserFilter] =
-    useState("");
-
-  const [planFilter, setPlanFilter] =
-    useState("");
-
-  const [statusFilter, setStatusFilter] =
-    useState("");
-
-  const [confirmAction, setConfirmAction] =
-    useState<ConfirmAction>(null);
-
-  async function apiRequest(
-    url: string,
-    options: RequestInit = {},
-  ) {
-    const token = getToken();
-
-    if (!token) {
-      throw new Error(
-        "Authentication session not found.",
-      );
-    }
-
-    const response = await fetch(url, {
-      ...options,
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        ...(options.headers || {}),
-      },
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      const data = await response
-        .json()
-        .catch(() => null);
-
-      throw new Error(
-        data?.detail ||
-          "Unable to complete this request.",
-      );
-    }
-
-    return response.json();
-  }
-
-  async function loadPlans() {
-    const data = await apiRequest(
-      "/api/admin/investments/plans",
-    );
-
-    setPlans(data);
-  }
-
-  async function loadInvestments() {
-    const params = new URLSearchParams();
-
-    if (userFilter.trim()) {
-      params.set(
-        "user_id",
-        userFilter.trim(),
-      );
-    }
-
-    if (planFilter) {
-      params.set("plan_id", planFilter);
-    }
-
-    if (statusFilter) {
-      params.set("status", statusFilter);
-    }
-
-    const query = params.toString();
-
-    const data = await apiRequest(
-      `/api/admin/investments${
-        query ? `?${query}` : ""
-      }`,
-    );
-
-    setInvestments(data);
-  }
-
-  async function loadData() {
-    try {
-      setLoading(true);
-      setError("");
-      setSuccess("");
-
-      await Promise.all([
-        loadPlans(),
-        loadInvestments(),
-      ]);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load investment management.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  function requestPlanToggle(
-    plan: InvestmentPlan,
-  ) {
-    setConfirmAction({
-      type: plan.is_active
-        ? "deactivate"
-        : "activate",
-      plan,
-    });
-  }
-
-  async function confirmPlanToggle() {
-    if (!confirmAction) {
-      return;
-    }
-
-    const { plan, type } = confirmAction;
-
-    try {
-      setActionLoading(plan.id);
-      setError("");
-      setSuccess("");
-
-      await apiRequest(
-        `/api/admin/investments/plans/${plan.id}/${type}`,
-        {
-          method: "POST",
-        },
-      );
-
-      setSuccess(
-        type === "activate"
-          ? `${plan.name} is now available to users.`
-          : `${plan.name} has been deactivated for new investments.`,
-      );
-
-      setConfirmAction(null);
-
-      await loadPlans();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to update investment plan.",
-      );
-    } finally {
-      setActionLoading(null);
-    }
-  }
-
-  async function applyFilters() {
-    try {
-      setLoading(true);
-      setError("");
-      setSuccess("");
-
-      await loadInvestments();
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to filter investments.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function clearFilters() {
-    setUserFilter("");
-    setPlanFilter("");
-    setStatusFilter("");
-
-    window.setTimeout(() => {
-      loadInvestments().catch((err) => {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to clear filters.",
-        );
-      });
-    }, 0);
-  }
-
-  const activePlans = useMemo(
-    () =>
-      plans.filter(
-        (plan) => plan.is_active,
-      ).length,
-    [plans],
-  );
-
-  const totalInvestments =
-    investments.length;
-
-  const activeInvestments =
-    investments.filter(
-      (investment) =>
-        investment.status.toUpperCase() ===
-        "ACTIVE",
-    ).length;
-
-  const totalInvested =
-    investments.reduce(
-      (total, investment) =>
-        total +
-        Number(investment.amount || 0),
-      0,
-    );
-
-  const hasFilters =
-    Boolean(
-      userFilter ||
-        planFilter ||
-        statusFilter,
-    );
-
-  return (
-    <div className="min-h-screen bg-[#f7f9fc]">
-      {/* PAGE HEADER */}
-
-      <header className="border-b border-[#eaecf0] bg-white">
-        <div className="px-4 py-7 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-[1500px]">
-            <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-              <div>
-                <div className="mb-3 flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#635BFF]" />
-
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#635BFF]">
-                    PayNova Admin
-                  </span>
-                </div>
-
-                <h1 className="text-3xl font-black tracking-[-0.055em] text-[#101828] sm:text-4xl">
-                  Investment management
-                </h1>
-
-                <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[#667085]">
-                  Configure available investment plans
-                  and monitor investments across PayNova.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={loadData}
-                disabled={loading}
-                className="inline-flex h-11 items-center justify-center rounded-xl border border-[#eaecf0] bg-white px-5 text-xs font-black text-[#344054] shadow-sm transition hover:border-[#635BFF]/30 hover:text-[#635BFF] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {loading ? (
-                  <>
-                    <span className="mr-2 h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#d0d5dd] border-t-[#635BFF]" />
-                    Refreshing
-                  </>
-                ) : (
-                  <>
-                    <span className="mr-2">↻</span>
-                    Refresh data
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {/* CONTENT */}
-
-      <div className="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        <div className="mx-auto max-w-[1500px]">
-          {/* FEEDBACK */}
-
-          {success && (
-            <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 px-4 py-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-600">
-                ✓
-              </div>
-
-              <p className="text-sm font-bold text-emerald-700">
-                {success}
-              </p>
-            </div>
-          )}
-
-          {error && (
-            <div className="mb-6 flex items-start gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3.5">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-100 text-xs font-black text-red-600">
-                !
-              </div>
-
-              <div>
-                <p className="text-sm font-black text-red-800">
-                  Something went wrong
-                </p>
-
-                <p className="mt-0.5 text-xs font-medium leading-5 text-red-600">
-                  {error}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {loading ? (
-            <PageSkeleton />
-          ) : (
-            <>
-              {/* OVERVIEW */}
-
-              <section>
-                <div className="mb-4">
-                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-                    Overview
-                  </p>
-
-                  <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#101828]">
-                    Investment activity
-                  </h2>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  <StatCard
-                    label="Investment plans"
-                    value={plans.length}
-                    description="Total configured plans"
-                    icon="◈"
-                    accent="purple"
-                  />
-
-                  <StatCard
-                    label="Active plans"
-                    value={activePlans}
-                    description="Available for new investments"
-                    icon="✓"
-                    accent="green"
-                  />
-
-                  <StatCard
-                    label="User investments"
-                    value={totalInvestments}
-                    description={
-                      hasFilters
-                        ? "Matching current filters"
-                        : "Currently loaded investments"
-                    }
-                    icon="↗"
-                    accent="blue"
-                  />
-
-                  <StatCard
-                    label="Total invested"
-                    value={formatMoney(totalInvested)}
-                    description={`${activeInvestments} active investment${
-                      activeInvestments === 1
-                        ? ""
-                        : "s"
-                    }`}
-                    icon="₦"
-                    accent="dark"
-                  />
-                </div>
-              </section>
-
-              {/* TABS */}
-
-              <div className="mt-8 rounded-2xl border border-[#eaecf0] bg-white p-1.5 shadow-[0_8px_30px_rgba(16,24,40,0.03)]">
-                <div className="flex">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveTab("plans")
-                    }
-                    className={`flex-1 rounded-xl px-4 py-3 text-xs font-black transition sm:flex-none sm:px-6 ${
-                      activeTab === "plans"
-                        ? "bg-[#080B16] text-white shadow-sm"
-                        : "text-[#667085] hover:bg-[#f8f9fc] hover:text-[#101828]"
-                    }`}
-                  >
-                    Investment plans
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setActiveTab("investments")
-                    }
-                    className={`flex-1 rounded-xl px-4 py-3 text-xs font-black transition sm:flex-none sm:px-6 ${
-                      activeTab === "investments"
-                        ? "bg-[#080B16] text-white shadow-sm"
-                        : "text-[#667085] hover:bg-[#f8f9fc] hover:text-[#101828]"
-                    }`}
-                  >
-                    User investments
-                  </button>
-                </div>
-              </div>
-
-              {/* PLANS */}
-
-              {activeTab === "plans" && (
-                <section className="mt-8">
-                  <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                    <div>
-                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#98a2b3]">
-                        Configuration
-                      </p>
-
-                      <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#101828]">
-                        Available investment plans
-                      </h2>
-
-                      <p className="mt-1.5 max-w-2xl text-xs font-medium leading-5 text-[#98a2b3]">
-                        Activate or deactivate plans without
-                        changing existing user investments.
-                      </p>
-                    </div>
-
-                    <span className="w-fit rounded-full bg-[#f2f4f7] px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-[#667085]">
-                      {activePlans} active
-                    </span>
-                  </div>
-
-                  {plans.length === 0 ? (
-                    <EmptyState
-                      title="No investment plans found"
-                      description="Investment plans will appear here once they are configured in the backend."
-                    />
-                  ) : (
-                    <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-                      {plans.map((plan) => (
-                        <PlanCard
-                          key={plan.id}
-                          plan={plan}
-                          actionLoading={
-                            actionLoading
-                          }
-                          onToggle={
-                            requestPlanToggle
-                          }
-                        />
-                      ))}
-                    </div>
-                  )}
-                </section>
-              )}
-
-              {/* INVESTMENTS */}
-
-              {activeTab === "investments" && (
-                <section className="mt-8">
-                  <div className="mb-5">
-                    <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#98a2b3]">
-                      Monitoring
-                    </p>
-
-                    <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#101828]">
-                      User investments
-                    </h2>
-
-                    <p className="mt-1.5 max-w-2xl text-xs font-medium leading-5 text-[#98a2b3]">
-                      Filter investments by user, plan, or
-                      lifecycle status.
-                    </p>
-                  </div>
-
-                  {/* FILTER PANEL */}
-
-                  <div className="rounded-[24px] border border-[#eaecf0] bg-white p-4 shadow-[0_10px_35px_rgba(16,24,40,0.035)] sm:p-5">
-                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1fr_auto_auto]">
-                      <div>
-                        <label
-                          htmlFor="user-filter"
-                          className="mb-1.5 block text-[9px] font-black uppercase tracking-wider text-[#98a2b3]"
-                        >
-                          User ID
-                        </label>
-
-                        <input
-                          id="user-filter"
-                          type="number"
-                          min="1"
-                          value={userFilter}
-                          onChange={(event) =>
-                            setUserFilter(
-                              event.target.value,
-                            )
-                          }
-                          placeholder="e.g. 42"
-                          className="h-11 w-full rounded-xl border border-[#eaecf0] bg-[#f8f9fc] px-4 text-xs font-semibold text-[#344054] outline-none transition placeholder:text-[#b3bac5] focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-                        />
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="plan-filter"
-                          className="mb-1.5 block text-[9px] font-black uppercase tracking-wider text-[#98a2b3]"
-                        >
-                          Plan
-                        </label>
-
-                        <select
-                          id="plan-filter"
-                          value={planFilter}
-                          onChange={(event) =>
-                            setPlanFilter(
-                              event.target.value,
-                            )
-                          }
-                          className="h-11 w-full rounded-xl border border-[#eaecf0] bg-[#f8f9fc] px-4 text-xs font-semibold text-[#344054] outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-                        >
-                          <option value="">
-                            All plans
-                          </option>
-
-                          {plans.map((plan) => (
-                            <option
-                              key={plan.id}
-                              value={plan.id}
-                            >
-                              {plan.name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label
-                          htmlFor="status-filter"
-                          className="mb-1.5 block text-[9px] font-black uppercase tracking-wider text-[#98a2b3]"
-                        >
-                          Status
-                        </label>
-
-                        <select
-                          id="status-filter"
-                          value={statusFilter}
-                          onChange={(event) =>
-                            setStatusFilter(
-                              event.target.value,
-                            )
-                          }
-                          className="h-11 w-full rounded-xl border border-[#eaecf0] bg-[#f8f9fc] px-4 text-xs font-semibold text-[#344054] outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-                        >
-                          <option value="">
-                            All statuses
-                          </option>
-
-                          <option value="ACTIVE">
-                            Active
-                          </option>
-
-                          <option value="PENDING">
-                            Pending
-                          </option>
-
-                          <option value="RUNNING">
-                            Running
-                          </option>
-
-                          <option value="COMPLETED">
-                            Completed
-                          </option>
-
-                          <option value="CANCELLED">
-                            Cancelled
-                          </option>
-
-                          <option value="REJECTED">
-                            Rejected
-                          </option>
-                        </select>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={applyFilters}
-                        className="h-11 rounded-xl bg-[#080B16] px-5 text-xs font-black text-white transition hover:bg-[#171B2B]"
-                      >
-                        Apply filters
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={clearFilters}
-                        disabled={!hasFilters}
-                        className="h-11 rounded-xl border border-[#eaecf0] bg-white px-5 text-xs font-black text-[#667085] transition hover:bg-[#f8f9fc] disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        Clear
-                      </button>
-                    </div>
-
-                    {hasFilters && (
-                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#f2f4f7] pt-4">
-                        <span className="text-[9px] font-black uppercase tracking-wider text-[#98a2b3]">
-                          Active filters
-                        </span>
-
-                        {userFilter && (
-                          <span className="rounded-full bg-[#635BFF]/10 px-3 py-1 text-[9px] font-black text-[#635BFF]">
-                            User #{userFilter}
-                          </span>
-                        )}
-
-                        {planFilter && (
-                          <span className="rounded-full bg-[#635BFF]/10 px-3 py-1 text-[9px] font-black text-[#635BFF]">
-                            {
-                              plans.find(
-                                (plan) =>
-                                  String(
-                                    plan.id,
-                                  ) ===
-                                  planFilter,
-                              )?.name
-                            }
-                          </span>
-                        )}
-
-                        {statusFilter && (
-                          <span className="rounded-full bg-[#635BFF]/10 px-3 py-1 text-[9px] font-black text-[#635BFF]">
-                            {formatStatus(
-                              statusFilter,
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* DESKTOP TABLE */}
-
-                  <div className="mt-5 hidden overflow-hidden rounded-[26px] border border-[#eaecf0] bg-white shadow-[0_10px_35px_rgba(16,24,40,0.035)] md:block">
-                    {investments.length === 0 ? (
-                      <EmptyState
-                        title="No investments found"
-                        description="No investments match the current filters."
-                      />
-                    ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full min-w-[980px]">
-                          <thead>
-                            <tr className="border-b border-[#eaecf0] bg-[#f8f9fc]">
-                              {[
-                                "Investment",
-                                "User",
-                                "Amount",
-                                "Daily profit",
-                                "Cycle",
-                                "Status",
-                                "Created",
-                              ].map((heading) => (
-                                <th
-                                  key={heading}
-                                  className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-[0.14em] text-[#98a2b3]"
-                                >
-                                  {heading}
-                                </th>
-                              ))}
-                            </tr>
-                          </thead>
-
-                          <tbody className="divide-y divide-[#f2f4f7]">
-                            {investments.map(
-                              (investment) => (
-                                <tr
-                                  key={
-                                    investment.id
-                                  }
-                                  className="transition hover:bg-[#fcfcfd]"
-                                >
-                                  <td className="px-5 py-5">
-                                    <p className="text-sm font-black text-[#101828]">
-                                      #
-                                      {
-                                        investment.id
-                                      }
-                                    </p>
-
-                                    <p className="mt-1 text-[10px] font-medium text-[#98a2b3]">
-                                      Plan #
-                                      {
-                                        investment.plan_id
-                                      }
-                                    </p>
-                                  </td>
-
-                                  <td className="px-5 py-5">
-                                    <div className="flex items-center gap-3">
-                                      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#f2f4f7] text-[10px] font-black text-[#667085]">
-                                        U
-                                      </div>
-
-                                      <div>
-                                        <p className="text-xs font-black text-[#344054]">
-                                          User #
-                                          {
-                                            investment.user_id
-                                          }
-                                        </p>
-
-                                        <p className="mt-0.5 text-[10px] text-[#98a2b3]">
-                                          ID{" "}
-                                          {
-                                            investment.user_id
-                                          }
-                                        </p>
-                                      </div>
-                                    </div>
-                                  </td>
-
-                                  <td className="px-5 py-5">
-                                    <p className="text-sm font-black text-[#101828]">
-                                      {formatMoney(
-                                        investment.amount,
-                                      )}
-                                    </p>
-                                  </td>
-
-                                  <td className="px-5 py-5">
-                                    <p className="text-sm font-black text-emerald-600">
-                                      +
-                                      {formatMoney(
-                                        investment.daily_profit,
-                                      )}
-                                    </p>
-                                  </td>
-
-                                  <td className="px-5 py-5">
-                                    <p className="text-xs font-black text-[#344054]">
-                                      {
-                                        investment.cycle_days
-                                      }{" "}
-                                      days
-                                    </p>
-                                  </td>
-
-                                  <td className="px-5 py-5">
-                                    <span
-                                      className={`inline-flex rounded-full px-3 py-1.5 text-[9px] font-black uppercase tracking-wider ${getStatusClasses(
-                                        investment.status,
-                                      )}`}
-                                    >
-                                      {formatStatus(
-                                        investment.status,
-                                      )}
-                                    </span>
-                                  </td>
-
-                                  <td className="px-5 py-5">
-                                    <p className="text-xs font-semibold text-[#667085]">
-                                      {formatDate(
-                                        investment.created_at,
-                                      )}
-                                    </p>
-                                  </td>
-                                </tr>
-                              ),
-                            )}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-
-                    {investments.length > 0 && (
-                      <div className="border-t border-[#f2f4f7] bg-[#fcfcfd] px-5 py-3">
-                        <p className="text-[10px] font-bold text-[#98a2b3]">
-                          Showing{" "}
-                          <span className="font-black text-[#475467]">
-                            {investments.length}
-                          </span>{" "}
-                          investment
-                          {investments.length === 1
-                            ? ""
-                            : "s"}
-                        </p>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* MOBILE CARDS */}
-
-                  <div className="mt-5 space-y-3 md:hidden">
-                    {investments.length === 0 ? (
-                      <EmptyState
-                        title="No investments found"
-                        description="No investments match the current filters."
-                      />
-                    ) : (
-                      investments.map(
-                        (investment) => (
-                          <InvestmentMobileCard
-                            key={
-                              investment.id
-                            }
-                            investment={
-                              investment
-                            }
-                          />
-                        ),
-                      )
-                    )}
-                  </div>
-                </section>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* CONFIRMATION */}
-
-      <ConfirmPlanModal
-        action={confirmAction}
-        loading={actionLoading !== null}
-        onClose={() =>
-          setConfirmAction(null)
-        }
-        onConfirm={confirmPlanToggle}
-      />
+    <div className="rounded-xl bg-slate-50 p-3">
+      <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">
+        {label}
+      </p>
+
+      <p className="mt-1 truncate text-sm font-bold text-slate-800">
+        {value}
+      </p>
     </div>
   );
 }

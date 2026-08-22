@@ -2,51 +2,103 @@
 
 import { useEffect, useState } from "react";
 
-const TELEGRAM_URL = "https://t.me/PayNovaearners";
-const WHATSAPP_URL =
-  "https://whatsapp.com/channel/0029Vb8nGvM8F2p93Ur5zf3c";
+type Community = {
+  name: string;
+  description: string;
+  href: string;
+  icon: "telegram" | "whatsapp";
+};
 
-const DISMISS_KEY = "paynova_community_prompt_dismissed";
+const communities: Community[] = [
+  {
+    name: "PayNova Community",
+    description:
+      "Get updates, announcements and connect with other PayNova users.",
+    href: "https://t.me/PayNovaearners",
+    icon: "telegram",
+  },
+  {
+    name: "PayNova WhatsApp",
+    description:
+      "Join our WhatsApp community for quick updates and discussions.",
+    href: "https://whatsapp.com/channel/0029Vb8nGvM8F2p93Ur5zf3c",
+    icon: "whatsapp",
+  },
+];
 
-export default function CommunityPrompt() {
+function TelegramIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M21.7 4.3 18.6 19c-.23 1.04-.85 1.3-1.73.81l-4.73-3.49-2.28 2.2c-.25.25-.46.46-.94.46l.34-4.82 8.77-7.92c.38-.34-.08-.53-.59-.19L6.6 12.82l-4.68-1.47c-1.02-.32-1.04-1.02.21-1.51L20.42 3.1c.86-.31 1.61.2 1.28 1.2Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M20.5 3.5A11.8 11.8 0 0 0 12.08 0C5.55 0 .23 5.32.23 11.85c0 2.09.55 4.13 1.59 5.92L.13 24l6.38-1.67a11.83 11.83 0 0 0 5.57 1.42h.01c6.53 0 11.85-5.32 11.85-11.85 0-3.17-1.23-6.15-3.44-8.4ZM12.09 21.72h-.01a9.83 9.83 0 0 1-5.01-1.37l-.36-.21-3.79.99 1.01-3.69-.23-.38a9.84 9.84 0 1 1 8.39 4.66Zm5.4-7.37c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.95 1.17-.17.2-.35.22-.65.07-.3-.15-1.27-.47-2.42-1.49-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.61-.92-2.2-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.87 1.22 3.07c.15.2 2.1 3.21 5.09 4.5.71.31 1.27.49 1.7.63.71.23 1.35.2 1.86.12.57-.08 1.76-.72 2.01-1.42.25-.7.25-1.3.17-1.42-.07-.12-.27-.2-.57-.35Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function CommunityIcon({ type }: { type: Community["icon"] }) {
+  return type === "telegram" ? <TelegramIcon /> : <WhatsAppIcon />;
+}
+
+export default function CommunityJoinPrompt() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(DISMISS_KEY) === "true") {
-        return;
-      }
+    const dismissed = window.localStorage.getItem(
+      "paynova-community-prompt-dismissed",
+    );
 
-      const timer = window.setTimeout(() => {
-        setVisible(true);
-      }, 900);
-
-      return () => window.clearTimeout(timer);
-    } catch {
-      setVisible(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!visible) {
-      document.body.style.overflow = "";
+    if (dismissed) {
       return;
     }
 
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const timer = window.setTimeout(() => {
+      setVisible(true);
+    }, 900);
 
     return () => {
-      document.body.style.overflow = previousOverflow;
+      window.clearTimeout(timer);
     };
-  }, [visible]);
+  }, []);
 
   function dismiss() {
-    try {
-      localStorage.setItem(DISMISS_KEY, "true");
-    } catch {
-      // Ignore localStorage errors.
-    }
+    setVisible(false);
+
+    window.localStorage.setItem(
+      "paynova-community-prompt-dismissed",
+      "true",
+    );
+  }
+
+  function handleJoin() {
+    window.localStorage.setItem(
+      "paynova-community-prompt-dismissed",
+      "true",
+    );
 
     setVisible(false);
   }
@@ -57,157 +109,137 @@ export default function CommunityPrompt() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-[#06110b]/65 px-4 py-5 backdrop-blur-md sm:px-6 sm:py-8"
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/45 px-4 py-6 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="community-prompt-title"
     >
-      <div
-        className="relative my-auto w-full max-w-[500px] overflow-hidden rounded-[28px] border border-white/80 bg-white shadow-[0_30px_100px_rgba(16,35,26,0.25)]"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {/* Decorative glow */}
-        <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-green-500/10 blur-3xl" />
+      <div className="relative w-full max-w-[460px] overflow-hidden rounded-[28px] border border-white/70 bg-white shadow-[0_30px_100px_rgba(15,23,42,0.22)]">
+        <div
+          className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-green-400/20 blur-3xl"
+          aria-hidden="true"
+        />
 
-        {/* Close */}
+        <div
+          className="pointer-events-none absolute -bottom-20 -left-20 h-40 w-40 rounded-full bg-emerald-300/15 blur-3xl"
+          aria-hidden="true"
+        />
+
         <button
           type="button"
           onClick={dismiss}
-          aria-label="Close community prompt"
-          className="absolute right-4 top-4 z-20 flex h-10 w-10 items-center justify-center rounded-full border border-gray-100 bg-white/90 text-xl leading-none text-gray-400 shadow-sm backdrop-blur transition hover:border-gray-200 hover:bg-gray-50 hover:text-gray-900 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+          aria-label="Close community invitation"
+          className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-green-500"
         >
-          ×
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
+            <path d="M6 6l12 12" />
+            <path d="M18 6 6 18" />
+          </svg>
         </button>
 
-        <div className="relative p-6 sm:p-8">
-          {/* Brand */}
-          <div className="flex h-14 w-14 items-center justify-center rounded-[18px] bg-gradient-to-br from-green-500 via-emerald-600 to-green-800 text-base font-black tracking-tight text-white shadow-lg shadow-green-600/20">
-            PN
-          </div>
-
-          <div className="mt-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400/60" />
-                <span className="relative h-2 w-2 rounded-full bg-emerald-500" />
-              </span>
-
-              <span className="text-[9px] font-black uppercase tracking-[0.16em] text-emerald-700">
-                Official communities
-              </span>
+        <div className="relative px-5 pb-5 pt-7 sm:px-7 sm:pb-7 sm:pt-8">
+          <div className="pr-8">
+            <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-[15px] bg-green-50 text-green-600">
+              <svg
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                <circle cx="9" cy="7" r="4" />
+                <path d="M19 8v6" />
+                <path d="M22 11h-6" />
+              </svg>
             </div>
+
+            <p className="mb-1 text-[10px] font-black uppercase tracking-[0.18em] text-green-600">
+              Stay connected
+            </p>
 
             <h2
               id="community-prompt-title"
-              className="mt-4 max-w-md text-2xl font-black leading-[1.08] tracking-[-0.045em] text-[#10231a] sm:text-3xl"
+              className="text-[23px] font-black tracking-[-0.04em] text-slate-950 sm:text-[26px]"
             >
-              Stay connected with PayNova.
+              Join the PayNova community
             </h2>
 
-            <p className="mt-3 max-w-md text-sm font-medium leading-6 text-[#53665b]">
-              Join the official PayNova communities for announcements,
-              platform updates, support information, opportunities and
-              important news.
+            <p className="mt-2 max-w-[390px] text-sm leading-6 text-slate-500">
+              Connect with the PayNova community to receive important
+              announcements, updates, tips and platform news.
             </p>
           </div>
 
-          {/* Community options */}
-          <div className="mt-7 space-y-3">
-            <a
-              href={TELEGRAM_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl border border-[#e2eee6] bg-[#f8fcf9] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-[0_12px_30px_rgba(16,35,26,0.07)] focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-[#229ED9] text-white shadow-lg shadow-[#229ED9]/20">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-5 w-5 fill-current"
-                  aria-hidden="true"
-                >
-                  <path d="M21.5 3.7 18.3 20c-.24 1.15-.88 1.43-1.78.9l-4.91-3.62-2.37 2.28c-.26.26-.48.48-.98.48l.35-5 9.1-8.22c.4-.35-.09-.55-.62-.2L5.84 13.72.98 12.2c-1.06-.33-1.08-1.06.22-1.57L20.2 3.06c.9-.33 1.69.2 1.3.64Z" />
-                </svg>
-              </div>
+          <div className="mt-6 space-y-3">
+            {communities.map((community) => (
+              <a
+                key={community.name}
+                href={community.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleJoin}
+                className="group flex items-center gap-3.5 rounded-[18px] border border-slate-200 bg-white p-3.5 transition-all duration-200 hover:-translate-y-0.5 hover:border-green-200 hover:bg-green-50/40 hover:shadow-lg hover:shadow-green-900/5 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[13px] bg-slate-950 text-white transition group-hover:bg-green-600">
+                  <CommunityIcon type={community.icon} />
+                </span>
 
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-black text-[#10231a]">
-                  Telegram Community
-                </p>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-black text-slate-900">
+                    {community.name}
+                  </span>
 
-                <p className="mt-1 text-xs font-medium leading-5 text-[#829087]">
-                  Announcements, updates and community news
-                </p>
-              </div>
+                  <span className="mt-0.5 block text-[11px] leading-5 text-slate-500">
+                    {community.description}
+                  </span>
+                </span>
 
-              <span className="shrink-0 text-lg text-gray-300 transition duration-200 group-hover:translate-x-1 group-hover:text-[#229ED9]">
-                →
-              </span>
-            </a>
-
-            <a
-              href={WHATSAPP_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="group flex items-center gap-4 rounded-2xl border border-[#e2eee6] bg-[#f8fcf9] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-white hover:shadow-[0_12px_30px_rgba(16,35,26,0.07)] focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] bg-[#25D366] text-white shadow-lg shadow-[#25D366]/20">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-6 w-6 fill-current"
-                  aria-hidden="true"
-                >
-                  <path d="M12 2a9.8 9.8 0 0 0-8.46 14.75L2 22l5.4-1.42A9.8 9.8 0 1 0 12 2Zm0 17.9c-1.5 0-2.96-.4-4.23-1.17l-.3-.18-3.2.84.86-3.12-.2-.32A8.1 8.1 0 1 1 12 19.9Zm4.43-6.06c-.24-.12-1.42-.7-1.64-.78-.22-.08-.38-.12-.54.12-.16.24-.62.78-.76.94-.14.16-.28.18-.52.06-.24-.12-1-.37-1.9-1.17-.7-.62-1.17-1.38-1.31-1.61-.14-.24-.02-.37.1-.49.1-.1.24-.28.36-.42.12-.14.16-.24.24-.4.08-.16.04-.3-.02-.42-.06-.12-.54-1.3-.74-1.78-.2-.47-.4-.41-.54-.42h-.46c-.16 0-.42.06-.64.3-.22.24-.84.82-.84 2s.86 2.32.98 2.48c.12.16 1.69 2.58 4.1 3.62.57.25 1.02.4 1.37.51.58.18 1.1.16 1.52.1.47-.07 1.42-.58 1.62-1.14.2-.56.2-1.04.14-1.14-.06-.1-.22-.16-.46-.28Z" />
-                </svg>
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-black text-[#10231a]">
-                  WhatsApp Community
-                </p>
-
-                <p className="mt-1 text-xs font-medium leading-5 text-[#829087]">
-                  Quick updates, discussions and community access
-                </p>
-              </div>
-
-              <span className="shrink-0 text-lg text-gray-300 transition duration-200 group-hover:translate-x-1 group-hover:text-emerald-500">
-                →
-              </span>
-            </a>
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 transition group-hover:bg-green-100 group-hover:text-green-600">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M5 12h13" />
+                    <path d="m13 6 6 6-6 6" />
+                  </svg>
+                </span>
+              </a>
+            ))}
           </div>
 
-          {/* Trust note */}
-          <div className="mt-5 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4">
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-700">
-              ✓
-            </div>
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <p className="text-[10px] leading-4 text-slate-400">
+              You can join whenever you&apos;re ready.
+            </p>
 
-            <div>
-              <p className="text-xs font-black text-emerald-800">
-                Follow official PayNova channels
-              </p>
-
-              <p className="mt-1 text-[10px] font-medium leading-5 text-emerald-700/65">
-                Never share your password, verification code or private account
-                information with anyone claiming to represent PayNova.
-              </p>
-            </div>
-          </div>
-
-          {/* Footer */}
-          <div className="mt-6 border-t border-[#e2eee6] pt-5">
             <button
               type="button"
               onClick={dismiss}
-              className="w-full rounded-xl border border-[#d2e4d8] bg-white px-5 py-3 text-sm font-black text-[#53665b] transition hover:border-[#b9d8c2] hover:bg-[#f8fcf9] hover:text-[#10231a] focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
+              className="shrink-0 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
             >
-              I&apos;ll do this later
+              Maybe later
             </button>
-
-            <p className="mt-3 text-center text-[10px] font-medium leading-5 text-[#829087]">
-              You can access the PayNova communities again from your dashboard.
-            </p>
           </div>
         </div>
       </div>

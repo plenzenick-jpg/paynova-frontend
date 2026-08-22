@@ -374,7 +374,6 @@ export default function ReferralsPage() {
   return (
     <main className="min-h-screen w-full bg-slate-50 px-4 py-6 text-slate-950 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-7xl">
-
         {/* HEADER */}
 
         <header className="mb-8">
@@ -447,7 +446,6 @@ export default function ReferralsPage() {
 
             <section className="overflow-hidden rounded-[30px] bg-slate-950 text-white shadow-[0_25px_70px_rgba(8,11,22,0.16)]">
               <div className="grid lg:grid-cols-[1.25fr_0.75fr]">
-
                 {/* HERO CONTENT */}
 
                 <div className="relative overflow-hidden p-7 sm:p-9 lg:p-12">
@@ -683,7 +681,6 @@ export default function ReferralsPage() {
                 />
               ) : (
                 <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_12px_40px_rgba(16,24,40,0.03)]">
-
                   {/* DESKTOP HEADER */}
 
                   <div className="hidden grid-cols-[1.5fr_1fr_1fr_1fr] border-b border-slate-200 bg-slate-50 px-6 py-4 text-[9px] font-black uppercase tracking-[0.13em] text-slate-400 md:grid">

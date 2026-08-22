@@ -21,7 +21,23 @@ export default function AdminLayout({
             duration-300
           "
         >
-          <div className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-8">
+          <div
+            className="
+              mx-auto
+              w-full
+              max-w-[1600px]
+              px-4
+              pt-5
+              pb-10
+              sm:px-6
+              sm:pt-7
+              sm:pb-12
+              lg:px-8
+              lg:pt-8
+              lg:pb-14
+              xl:px-10
+            "
+          >
             {children}
           </div>
         </main>

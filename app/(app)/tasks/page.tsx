@@ -138,13 +138,9 @@ function TaskCard({
 
   return (
     <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-[26px] border border-gray-200/80 bg-white shadow-[0_8px_35px_rgba(15,23,42,0.045)] transition duration-300 hover:-translate-y-1 hover:border-emerald-200 hover:shadow-[0_20px_50px_rgba(15,23,42,0.09)]">
-      {/* TOP ACCENT */}
-
       <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400" />
 
       <div className="flex h-full flex-col p-5 sm:p-6">
-        {/* CATEGORY + TIER */}
-
         <div className="flex min-w-0 items-start justify-between gap-2">
           <span
             className={`max-w-[65%] truncate rounded-full border px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] ${getCategoryStyle(
@@ -163,25 +159,17 @@ function TaskCard({
           </span>
         </div>
 
-        {/* TASK ICON */}
-
         <div className="mt-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-black text-emerald-600 transition duration-300 group-hover:scale-105 group-hover:bg-emerald-100">
           ✓
         </div>
-
-        {/* TITLE */}
 
         <h3 className="mt-4 break-words text-lg font-black tracking-[-0.025em] text-[#12372a]">
           {task.title}
         </h3>
 
-        {/* DESCRIPTION */}
-
         <p className="mt-2 line-clamp-3 break-words text-xs leading-5 text-gray-500">
           {task.description}
         </p>
-
-        {/* REWARD */}
 
         <div className="mt-5 rounded-2xl border border-emerald-100 bg-gradient-to-br from-emerald-50 to-teal-50/60 p-4">
           <div className="flex items-center justify-between gap-3">
@@ -200,8 +188,6 @@ function TaskCard({
             </div>
           </div>
         </div>
-
-        {/* META */}
 
         <div className="mt-4 grid grid-cols-2 gap-3">
           <div className="min-w-0 rounded-xl border border-gray-100 bg-gray-50 p-3">
@@ -224,8 +210,6 @@ function TaskCard({
             </p>
           </div>
         </div>
-
-        {/* AVAILABILITY */}
 
         {task.max_completions !== null && (
           <div className="mt-5">
@@ -250,8 +234,6 @@ function TaskCard({
           </div>
         )}
 
-        {/* PROOF */}
-
         <div className="mt-4 flex flex-wrap items-center gap-2">
           {task.proof_required && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1.5 text-[9px] font-black text-emerald-700">
@@ -266,8 +248,6 @@ function TaskCard({
             </span>
           )}
         </div>
-
-        {/* CLAIM */}
 
         <div className="mt-auto pt-6">
           <button
@@ -470,7 +450,7 @@ export default function TasksPage() {
   }
 
   useEffect(() => {
-    loadTasks();
+    void loadTasks();
   }, []);
 
   async function handleClaim(taskId: number) {
@@ -532,8 +512,6 @@ export default function TasksPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#f7faf8] text-[#102a20]">
       <div className="mx-auto w-full max-w-[1320px] px-4 py-6 sm:px-5 sm:py-8 lg:px-8 lg:py-10">
-        {/* HEADER */}
-
         <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
@@ -569,8 +547,6 @@ export default function TasksPage() {
           </Link>
         </header>
 
-        {/* ALERTS */}
-
         {error && (
           <div
             role="alert"
@@ -582,7 +558,7 @@ export default function TasksPage() {
 
             <button
               type="button"
-              onClick={loadTasks}
+              onClick={() => void loadTasks()}
               className="min-h-10 shrink-0 rounded-xl bg-white px-4 py-2 text-xs font-black text-red-700 shadow-sm transition hover:bg-red-50"
             >
               Retry
@@ -603,8 +579,6 @@ export default function TasksPage() {
           </div>
         )}
 
-        {/* LOADING MARKETPLACE */}
-
         {loading && (
           <section className="mt-7 overflow-hidden rounded-[28px] border border-gray-200 bg-white">
             <div className="animate-pulse p-6 sm:p-8">
@@ -622,8 +596,6 @@ export default function TasksPage() {
             </div>
           </section>
         )}
-
-        {/* MARKETPLACE STATUS */}
 
         {!loading && marketplace && marketplace.is_open && (
           <section className="mt-7 overflow-hidden rounded-[28px] border border-emerald-100 bg-white shadow-[0_12px_40px_rgba(16,24,40,0.05)]">
@@ -711,8 +683,6 @@ export default function TasksPage() {
           </section>
         )}
 
-        {/* CLOSED MARKETPLACE */}
-
         {!loading &&
           marketplace &&
           !marketplace.is_open && (
@@ -720,8 +690,6 @@ export default function TasksPage() {
               marketplace={marketplace}
             />
           )}
-
-        {/* FILTERS */}
 
         {!loading &&
           marketplace &&
@@ -770,8 +738,6 @@ export default function TasksPage() {
             </section>
           )}
 
-        {/* TASK GRID */}
-
         <section className="mt-5">
           {loading ? (
             <div className="grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -796,7 +762,7 @@ export default function TasksPage() {
 
               <button
                 type="button"
-                onClick={loadTasks}
+                onClick={() => void loadTasks()}
                 className="mt-5 min-h-11 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black text-white shadow-md shadow-emerald-600/15 transition hover:bg-emerald-700"
               >
                 Try again
@@ -854,17 +820,13 @@ export default function TasksPage() {
                 <TaskCard
                   key={task.id}
                   task={task}
-                  claiming={
-                    claimingTaskId === task.id
-                  }
+                  claiming={claimingTaskId === task.id}
                   onClaim={handleClaim}
                 />
               ))}
             </div>
           )}
         </section>
-
-        {/* FOOTER INFORMATION */}
 
         {!loading &&
           marketplace &&

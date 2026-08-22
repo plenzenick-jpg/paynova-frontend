@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {
-  FormEvent,
+  type FormEvent,
   useEffect,
   useMemo,
   useState,
@@ -22,7 +22,10 @@ import {
   type WithdrawalAccount,
 } from "@/lib/api";
 
-type BalanceType = "MAIN" | "TASK" | "INVESTMENT";
+type BalanceType =
+  | "MAIN"
+  | "TASK"
+  | "INVESTMENT";
 
 const BALANCE_OPTIONS: {
   type: BalanceType;
@@ -59,18 +62,24 @@ export default function WithdrawalPage() {
 }
 
 function WithdrawalContent() {
-  const [wallet, setWallet] = useState<Wallet | null>(null);
+  const [wallet, setWallet] =
+    useState<Wallet | null>(null);
+
   const [account, setAccount] =
     useState<WithdrawalAccount | null>(null);
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
+
+  const [withdrawals, setWithdrawals] =
+    useState<Withdrawal[]>([]);
 
   const [amount, setAmount] = useState("");
   const [balanceType, setBalanceType] =
     useState<BalanceType>("MAIN");
 
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [savingAccount, setSavingAccount] = useState(false);
+  const [submitting, setSubmitting] =
+    useState(false);
+  const [savingAccount, setSavingAccount] =
+    useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -78,24 +87,28 @@ function WithdrawalContent() {
   const [showAccountForm, setShowAccountForm] =
     useState(false);
 
-  const [accountName, setAccountName] = useState("");
-  const [accountNumber, setAccountNumber] = useState("");
-  const [bankName, setBankName] = useState("");
-  const [bankCode, setBankCode] = useState("");
+  const [accountName, setAccountName] =
+    useState("");
+  const [accountNumber, setAccountNumber] =
+    useState("");
+  const [bankName, setBankName] =
+    useState("");
+  const [bankCode, setBankCode] =
+    useState("");
 
   const selectedBalance = useMemo(() => {
     if (!wallet) return 0;
 
     switch (balanceType) {
       case "TASK":
-        return Number(wallet.task_balance ?? 0);
+        return toNumber(wallet.task_balance);
 
       case "INVESTMENT":
-        return Number(wallet.investment_balance ?? 0);
+        return toNumber(wallet.investment_balance);
 
       case "MAIN":
       default:
-        return Number(wallet.main_balance ?? 0);
+        return toNumber(wallet.main_balance);
     }
   }, [wallet, balanceType]);
 
@@ -145,10 +158,21 @@ function WithdrawalContent() {
   function populateAccountForm(
     withdrawalAccount: WithdrawalAccount,
   ) {
-    setAccountName(withdrawalAccount.account_name);
-    setAccountNumber(withdrawalAccount.account_number);
-    setBankName(withdrawalAccount.bank_name);
-    setBankCode(withdrawalAccount.bank_code || "");
+    setAccountName(
+      withdrawalAccount.account_name,
+    );
+
+    setAccountNumber(
+      withdrawalAccount.account_number,
+    );
+
+    setBankName(
+      withdrawalAccount.bank_name,
+    );
+
+    setBankCode(
+      withdrawalAccount.bank_code || "",
+    );
   }
 
   function clearFeedback() {
@@ -185,14 +209,22 @@ function WithdrawalContent() {
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
+
     clearFeedback();
 
-    const cleanAccountName = accountName.trim();
-    const cleanAccountNumber = accountNumber
-      .trim()
-      .replace(/\s/g, "");
-    const cleanBankName = bankName.trim();
-    const cleanBankCode = bankCode.trim();
+    const cleanAccountName =
+      accountName.trim();
+
+    const cleanAccountNumber =
+      accountNumber
+        .trim()
+        .replace(/\s/g, "");
+
+    const cleanBankName =
+      bankName.trim();
+
+    const cleanBankCode =
+      bankCode.trim();
 
     if (
       !cleanAccountName ||
@@ -202,6 +234,7 @@ function WithdrawalContent() {
       setError(
         "Please complete your account name, account number and bank name.",
       );
+
       return;
     }
 
@@ -209,6 +242,7 @@ function WithdrawalContent() {
       setError(
         "Enter a valid 10-digit Nigerian bank account number.",
       );
+
       return;
     }
 
@@ -219,7 +253,8 @@ function WithdrawalContent() {
         account_name: cleanAccountName,
         account_number: cleanAccountNumber,
         bank_name: cleanBankName,
-        bank_code: cleanBankCode || undefined,
+        bank_code:
+          cleanBankCode || undefined,
       };
 
       const savedAccount = account
@@ -227,7 +262,9 @@ function WithdrawalContent() {
         : await createWithdrawalAccount(data);
 
       setAccount(savedAccount);
+
       populateAccountForm(savedAccount);
+
       setShowAccountForm(false);
 
       setSuccess(
@@ -250,13 +287,16 @@ function WithdrawalContent() {
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
+
     clearFeedback();
 
     if (!account) {
       setError(
         "Add a withdrawal account before requesting a withdrawal.",
       );
+
       openAccountForm();
+
       return;
     }
 
@@ -264,6 +304,7 @@ function WithdrawalContent() {
       setError(
         "Your withdrawal account is currently inactive. Update your account details before continuing.",
       );
+
       return;
     }
 
@@ -271,16 +312,23 @@ function WithdrawalContent() {
       setError(
         "Your withdrawal account must be verified before you can withdraw.",
       );
+
       return;
     }
 
     if (!amount.trim()) {
-      setError("Enter the amount you want to withdraw.");
+      setError(
+        "Enter the amount you want to withdraw.",
+      );
+
       return;
     }
 
     if (!Number.isFinite(numericAmount)) {
-      setError("Enter a valid withdrawal amount.");
+      setError(
+        "Enter a valid withdrawal amount.",
+      );
+
       return;
     }
 
@@ -288,6 +336,7 @@ function WithdrawalContent() {
       setError(
         "Withdrawal amount must be greater than ₦0.00.",
       );
+
       return;
     }
 
@@ -299,16 +348,18 @@ function WithdrawalContent() {
           balanceType,
         ).toLowerCase()}.`,
       );
+
       return;
     }
 
     try {
       setSubmitting(true);
 
-      const withdrawal = await createWithdrawal(
-        numericAmount,
-        balanceType,
-      );
+      const withdrawal =
+        await createWithdrawal(
+          numericAmount,
+          balanceType,
+        );
 
       setWithdrawals((current) => [
         withdrawal,
@@ -318,10 +369,14 @@ function WithdrawalContent() {
       setAmount("");
 
       try {
-        const refreshedWallet = await getWallet();
+        const refreshedWallet =
+          await getWallet();
+
         setWallet(refreshedWallet);
       } catch {
-        // Withdrawal succeeded. Ignore refresh failure.
+        // The withdrawal itself succeeded.
+        // A wallet refresh failure should not
+        // make the user think the withdrawal failed.
       }
 
       setSuccess(
@@ -347,7 +402,17 @@ function WithdrawalContent() {
       return;
     }
 
-    if (!/^\d*\.?\d{0,2}$/.test(value)) {
+    /*
+     * Accept:
+     * 1
+     * 100
+     * 100.
+     * 100.5
+     * 100.50
+     *
+     * Maximum of 2 decimal places.
+     */
+    if (!/^\d*(?:\.\d{0,2})?$/.test(value)) {
       return;
     }
 
@@ -356,16 +421,24 @@ function WithdrawalContent() {
   }
 
   function handleMaxAmount() {
-    if (selectedBalance <= 0) return;
+    if (
+      selectedBalance <= 0 ||
+      submitting ||
+      loading
+    ) {
+      return;
+    }
 
-    setAmount(selectedBalance.toFixed(2));
+    setAmount(
+      selectedBalance.toFixed(2),
+    );
+
     clearFeedback();
   }
 
   return (
     <main className="min-h-screen bg-[#f6faf8] text-[#102019]">
       <div className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-
         {/* HEADER */}
         <header>
           <div className="flex items-center justify-between gap-3">
@@ -373,9 +446,13 @@ function WithdrawalContent() {
               href="/wallet"
               className="group inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-gray-500 transition hover:bg-white hover:text-emerald-700 sm:px-3"
             >
-              <span className="text-base transition-transform group-hover:-translate-x-0.5">
+              <span
+                aria-hidden="true"
+                className="text-base transition-transform group-hover:-translate-x-0.5"
+              >
                 ←
               </span>
+
               Wallet
             </Link>
 
@@ -389,7 +466,10 @@ function WithdrawalContent() {
 
           <div className="mt-5 max-w-3xl">
             <div className="mb-2 flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-emerald-500"
+              />
 
               <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-700">
                 PayNova withdrawals
@@ -401,9 +481,9 @@ function WithdrawalContent() {
             </h1>
 
             <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 sm:text-[15px]">
-              Choose where your funds should come from,
-              enter an amount and send your request for
-              processing.
+              Choose where your funds should come
+              from, enter an amount and send your
+              request for processing.
             </p>
           </div>
         </header>
@@ -473,35 +553,49 @@ function WithdrawalContent() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            {BALANCE_OPTIONS.map((option) => (
-              <BalanceSourceCard
-                key={option.type}
-                title={option.title}
-                description={option.description}
-                value={
-                  loading
-                    ? "Loading..."
-                    : formatNaira(
-                        getBalanceValue(
-                          wallet,
-                          option.type,
-                        ),
-                      )
-                }
-                active={balanceType === option.type}
-                onClick={() => {
-                  setBalanceType(option.type);
-                  clearFeedback();
-                }}
-                icon={option.icon}
-              />
-            ))}
+            {BALANCE_OPTIONS.map((option) => {
+              const value = getBalanceValue(
+                wallet,
+                option.type,
+              );
+
+              const hasFunds =
+                value > 0;
+
+              return (
+                <BalanceSourceCard
+                  key={option.type}
+                  title={option.title}
+                  description={option.description}
+                  value={
+                    loading
+                      ? "Loading..."
+                      : formatNaira(value)
+                  }
+                  active={
+                    balanceType === option.type
+                  }
+                  disabled={
+                    loading ||
+                    submitting
+                  }
+                  onClick={() => {
+                    setBalanceType(
+                      option.type,
+                    );
+                    setAmount("");
+                    clearFeedback();
+                  }}
+                  icon={option.icon}
+                  hasFunds={hasFunds}
+                />
+              );
+            })}
           </div>
         </section>
 
         {/* MAIN CONTENT */}
         <section className="mt-5 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
-
           {/* WITHDRAWAL FORM */}
           <div className="rounded-[28px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
             <div className="flex items-start gap-4">
@@ -519,8 +613,8 @@ function WithdrawalContent() {
                 </h2>
 
                 <p className="mt-1 text-sm leading-6 text-gray-500">
-                  Request an amount within your selected
-                  balance.
+                  Request an amount within your
+                  selected balance.
                 </p>
               </div>
             </div>
@@ -534,7 +628,9 @@ function WithdrawalContent() {
                   </p>
 
                   <p className="mt-1 truncate text-sm font-black text-emerald-950">
-                    {formatBalanceType(balanceType)}
+                    {formatBalanceType(
+                      balanceType,
+                    )}
                   </p>
                 </div>
 
@@ -546,7 +642,9 @@ function WithdrawalContent() {
                   <p className="mt-1 text-base font-black text-emerald-900 sm:text-lg">
                     {loading
                       ? "Loading..."
-                      : formatNaira(selectedBalance)}
+                      : formatNaira(
+                          selectedBalance,
+                        )}
                   </p>
                 </div>
               </div>
@@ -579,7 +677,10 @@ function WithdrawalContent() {
               </div>
 
               <div className="relative mt-2">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-gray-400">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-gray-400"
+                >
                   ₦
                 </span>
 
@@ -595,7 +696,11 @@ function WithdrawalContent() {
                       event.target.value,
                     )
                   }
-                  disabled={submitting || loading}
+                  disabled={
+                    submitting ||
+                    loading ||
+                    !withdrawalReady
+                  }
                   className="h-16 w-full rounded-2xl border border-gray-200 bg-gray-50 pl-11 pr-4 text-xl font-black text-gray-950 outline-none transition placeholder:text-gray-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
                 />
               </div>
@@ -604,13 +709,18 @@ function WithdrawalContent() {
                 <p className="text-xs leading-5 text-gray-400">
                   Available to withdraw:{" "}
                   <span className="font-bold text-gray-500">
-                    {formatNaira(selectedBalance)}
+                    {formatNaira(
+                      selectedBalance,
+                    )}
                   </span>
                 </p>
 
                 {amount &&
-                  Number.isFinite(numericAmount) &&
-                  numericAmount > selectedBalance && (
+                  Number.isFinite(
+                    numericAmount,
+                  ) &&
+                  numericAmount >
+                    selectedBalance && (
                     <p className="text-right text-xs font-bold text-red-600">
                       Amount exceeds balance
                     </p>
@@ -623,7 +733,10 @@ function WithdrawalContent() {
                   submitting ||
                   loading ||
                   !withdrawalReady ||
-                  !amount.trim()
+                  !amount.trim() ||
+                  numericAmount <= 0 ||
+                  numericAmount >
+                    selectedBalance
                 }
                 className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 text-sm font-black text-white shadow-lg shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
               >
@@ -635,13 +748,14 @@ function WithdrawalContent() {
                 ) : (
                   <>
                     Request withdrawal
-                    <span aria-hidden="true">→</span>
+                    <span aria-hidden="true">
+                      →
+                    </span>
                   </>
                 )}
               </button>
             </form>
 
-            {/* ACCOUNT REQUIREMENTS */}
             {!account && (
               <AccountNotice
                 type="warning"
@@ -652,15 +766,16 @@ function WithdrawalContent() {
               />
             )}
 
-            {account && !account.is_verified && (
-              <AccountNotice
-                type="pending"
-                title="Account verification required"
-                description="Your bank account has not been verified yet. Withdrawals will become available after verification."
-                action="Review account"
-                onAction={openAccountForm}
-              />
-            )}
+            {account &&
+              !account.is_verified && (
+                <AccountNotice
+                  type="pending"
+                  title="Account verification required"
+                  description="Your bank account has not been verified yet. Withdrawals will become available after verification."
+                  action="Review account"
+                  onAction={openAccountForm}
+                />
+              )}
 
             {account &&
               account.is_verified &&
@@ -697,7 +812,10 @@ function WithdrawalContent() {
           {/* BANK ACCOUNT */}
           <div className="rounded-[28px] bg-[#0b2418] p-5 text-white shadow-xl shadow-emerald-950/10 sm:p-7 lg:p-8">
             <div className="relative">
-              <div className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl" />
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl"
+              />
 
               <div className="relative flex items-start justify-between gap-4">
                 <div>
@@ -710,8 +828,8 @@ function WithdrawalContent() {
                   </h2>
 
                   <p className="mt-1 text-sm leading-6 text-white/45">
-                    Approved withdrawals will be sent to
-                    this account.
+                    Approved withdrawals will be sent
+                    to this account.
                   </p>
                 </div>
 
@@ -965,22 +1083,27 @@ function BalanceSourceCard({
   description,
   value,
   active,
+  disabled,
   onClick,
   icon,
+  hasFunds,
 }: {
   title: string;
   description: string;
   value: string;
   active: boolean;
+  disabled: boolean;
   onClick: () => void;
   icon: string;
+  hasFunds: boolean;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`group min-h-[132px] rounded-[22px] border p-4 text-left transition active:scale-[0.99] sm:p-5 ${
+      disabled={disabled}
+      className={`group min-h-[132px] rounded-[22px] border p-4 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:p-5 ${
         active
           ? "border-emerald-300 bg-emerald-50/80 shadow-sm shadow-emerald-100"
           : "border-gray-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/20"
@@ -1001,7 +1124,9 @@ function BalanceSourceCard({
           className={`mt-1 h-2.5 w-2.5 rounded-full ${
             active
               ? "bg-emerald-500 shadow-sm shadow-emerald-500/40"
-              : "bg-gray-200"
+              : hasFunds
+                ? "bg-gray-300"
+                : "bg-gray-200"
           }`}
         />
       </div>
@@ -1010,11 +1135,9 @@ function BalanceSourceCard({
         {title}
       </p>
 
-      <div className="mt-1 flex items-end justify-between gap-3">
-        <p className="truncate text-lg font-black tracking-tight text-gray-950 sm:text-xl">
-          {value}
-        </p>
-      </div>
+      <p className="mt-1 truncate text-lg font-black tracking-tight text-gray-950 sm:text-xl">
+        {value}
+      </p>
 
       <p className="mt-1 text-[11px] text-gray-400">
         {description}
@@ -1042,26 +1165,40 @@ function AccountNotice({
 }) {
   const styles = {
     warning: {
-      wrapper: "border-amber-200 bg-amber-50",
-      icon: "bg-amber-100 text-amber-700",
-      title: "text-amber-900",
-      text: "text-amber-700",
+      wrapper:
+        "border-amber-200 bg-amber-50",
+      icon:
+        "bg-amber-100 text-amber-700",
+      title:
+        "text-amber-900",
+      text:
+        "text-amber-700",
       button:
         "text-amber-900 hover:bg-amber-100",
     },
     pending: {
-      wrapper: "border-blue-200 bg-blue-50",
-      icon: "bg-blue-100 text-blue-700",
-      title: "text-blue-900",
-      text: "text-blue-700",
-      button: "text-blue-900 hover:bg-blue-100",
+      wrapper:
+        "border-blue-200 bg-blue-50",
+      icon:
+        "bg-blue-100 text-blue-700",
+      title:
+        "text-blue-900",
+      text:
+        "text-blue-700",
+      button:
+        "text-blue-900 hover:bg-blue-100",
     },
     error: {
-      wrapper: "border-red-200 bg-red-50",
-      icon: "bg-red-100 text-red-700",
-      title: "text-red-900",
-      text: "text-red-700",
-      button: "text-red-900 hover:bg-red-100",
+      wrapper:
+        "border-red-200 bg-red-50",
+      icon:
+        "bg-red-100 text-red-700",
+      title:
+        "text-red-900",
+      text:
+        "text-red-700",
+      button:
+        "text-red-900 hover:bg-red-100",
     },
   }[type];
 
@@ -1209,7 +1346,7 @@ function FormField({
         inputMode={inputMode}
         disabled={disabled}
         autoComplete="off"
-        className="mt-2 h-13 w-full min-w-0 rounded-2xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-950 outline-none transition placeholder:text-gray-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-2 h-[52px] w-full min-w-0 rounded-2xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-950 outline-none transition placeholder:text-gray-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
       />
     </label>
   );
@@ -1283,27 +1420,37 @@ function WithdrawalStatus({
 }: {
   status: string;
 }) {
-  const normalized = status.toLowerCase();
+  const normalized =
+    status.toLowerCase();
 
   let classes =
     "border-gray-200 bg-gray-100 text-gray-600";
 
   if (
-    normalized.includes("approved") ||
     normalized.includes("completed") ||
-    normalized.includes("processed")
+    normalized.includes("processed") ||
+    normalized === "success" ||
+    normalized === "successful"
   ) {
     classes =
       "border-emerald-200 bg-emerald-50 text-emerald-700";
   } else if (
     normalized.includes("rejected") ||
-    normalized.includes("failed")
+    normalized.includes("failed") ||
+    normalized.includes("cancelled") ||
+    normalized.includes("canceled")
   ) {
     classes =
       "border-red-200 bg-red-50 text-red-700";
   } else if (
+    normalized.includes("approved")
+  ) {
+    classes =
+      "border-blue-200 bg-blue-50 text-blue-700";
+  } else if (
     normalized.includes("pending") ||
-    normalized.includes("review")
+    normalized.includes("review") ||
+    normalized.includes("processing")
   ) {
     classes =
       "border-amber-200 bg-amber-50 text-amber-700";
@@ -1377,26 +1524,40 @@ function EmptyWithdrawals() {
    HELPERS
 ============================================================ */
 
+function toNumber(value: unknown): number {
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed)
+    ? parsed
+    : 0;
+}
+
 function getBalanceValue(
   wallet: Wallet | null,
   balanceType: BalanceType,
-) {
+): number {
   if (!wallet) return 0;
 
   switch (balanceType) {
     case "TASK":
-      return Number(wallet.task_balance ?? 0);
+      return toNumber(wallet.task_balance);
 
     case "INVESTMENT":
-      return Number(wallet.investment_balance ?? 0);
+      return toNumber(
+        wallet.investment_balance,
+      );
 
     case "MAIN":
     default:
-      return Number(wallet.main_balance ?? 0);
+      return toNumber(wallet.main_balance);
   }
 }
 
-function formatNaira(amount: number) {
+function formatNaira(amount: number): string {
+  if (!Number.isFinite(amount)) {
+    amount = 0;
+  }
+
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
@@ -1405,7 +1566,9 @@ function formatNaira(amount: number) {
   }).format(amount);
 }
 
-function formatBalanceType(balanceType: string) {
+function formatBalanceType(
+  balanceType: string,
+): string {
   if (balanceType === "MAIN") {
     return "Main balance";
   }
@@ -1425,7 +1588,7 @@ function formatBalanceType(balanceType: string) {
     );
 }
 
-function formatStatus(status: string) {
+function formatStatus(status: string): string {
   return status
     .replace(/_/g, " ")
     .replace(/\b\w/g, (letter) =>
@@ -1433,8 +1596,11 @@ function formatStatus(status: string) {
     );
 }
 
-function maskAccountNumber(accountNumber: string) {
-  const clean = accountNumber.replace(/\s/g, "");
+function maskAccountNumber(
+  accountNumber: string,
+): string {
+  const clean =
+    accountNumber.replace(/\s/g, "");
 
   if (clean.length <= 4) {
     return "*".repeat(clean.length);

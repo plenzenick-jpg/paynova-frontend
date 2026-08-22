@@ -6,8 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import {
   getWallet,
   getWalletDashboard,
-  Wallet,
-  WalletDashboard,
+  type Wallet,
+  type WalletDashboard,
 } from "@/lib/api";
 
 interface BalanceCardProps {
@@ -19,12 +19,22 @@ interface BalanceCardProps {
 }
 
 function formatNaira(amount: number): string {
+  if (!Number.isFinite(amount)) {
+    amount = 0;
+  }
+
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(amount);
+}
+
+function toNumber(value: unknown): number {
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 export default function WalletPage() {
@@ -68,45 +78,43 @@ export default function WalletPage() {
       }
     }
 
-    loadWallet();
+    void loadWallet();
 
     return () => {
       mounted = false;
     };
   }, []);
 
-  const mainBalance = Number(wallet?.main_balance ?? 0);
-  const taskBalance = Number(wallet?.task_balance ?? 0);
-  const investmentBalance = Number(
-    wallet?.investment_balance ?? 0,
+  const mainBalance = toNumber(wallet?.main_balance);
+  const taskBalance = toNumber(wallet?.task_balance);
+  const investmentBalance = toNumber(
+    wallet?.investment_balance,
   );
-  const availableBalance = Number(
-    wallet?.available_balance ?? 0,
+  const availableBalance = toNumber(
+    wallet?.available_balance,
   );
+
+  const calculatedTotal =
+    mainBalance +
+    taskBalance +
+    investmentBalance;
 
   const totalBalance = useMemo(() => {
-    if (dashboard?.total_balance !== undefined) {
-      return Number(dashboard.total_balance ?? 0);
-    }
-
-    return (
-      mainBalance +
-      taskBalance +
-      investmentBalance
+    const dashboardTotal = toNumber(
+      dashboard?.total_balance,
     );
-  }, [
-    dashboard?.total_balance,
-    mainBalance,
-    taskBalance,
-    investmentBalance,
-  ]);
 
-  const pendingDeposits = Number(
-    dashboard?.pending_deposits ?? 0,
+    return dashboard?.total_balance !== undefined
+      ? dashboardTotal
+      : calculatedTotal;
+  }, [dashboard?.total_balance, calculatedTotal]);
+
+  const pendingDeposits = toNumber(
+    dashboard?.pending_deposits,
   );
 
-  const pendingWithdrawals = Number(
-    dashboard?.pending_withdrawals ?? 0,
+  const pendingWithdrawals = toNumber(
+    dashboard?.pending_withdrawals,
   );
 
   return (
@@ -117,7 +125,10 @@ export default function WalletPage() {
           <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <div className="min-w-0">
               <div className="mb-2 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-emerald-500"
+                />
 
                 <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
                   PayNova Wallet
@@ -179,12 +190,18 @@ export default function WalletPage() {
           </div>
         )}
 
-        {/* MAIN BALANCE */}
+        {/* TOTAL BALANCE */}
         <section className="overflow-hidden rounded-[28px] bg-[#082014] shadow-xl shadow-emerald-950/10">
           <div className="relative p-5 sm:p-7 lg:p-8">
-            <div className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl"
+            />
 
-            <div className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-green-400/10 blur-3xl" />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-green-400/10 blur-3xl"
+            />
 
             <div className="relative">
               <div className="flex items-start justify-between gap-4">
@@ -199,7 +216,10 @@ export default function WalletPage() {
                 </div>
 
                 <div className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                  />
 
                   <span className="text-[10px] font-black text-white/60">
                     NGN
@@ -287,7 +307,6 @@ export default function WalletPage() {
 
         {/* QUICK ACTIONS + STATUS */}
         <section className="mt-4 grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
-          {/* QUICK ACTIONS */}
           <div className="rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
             <div>
               <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
@@ -334,7 +353,6 @@ export default function WalletPage() {
             </div>
           </div>
 
-          {/* WALLET STATUS */}
           <div className="rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
               Wallet overview
@@ -344,7 +362,7 @@ export default function WalletPage() {
               Account status
             </h2>
 
-            <div className="mt-5 space-y-0">
+            <div className="mt-5">
               <StatusRow
                 label="Wallet"
                 value="Active"
@@ -385,7 +403,7 @@ export default function WalletPage() {
           </div>
         </section>
 
-        {/* WALLET BREAKDOWN */}
+        {/* BREAKDOWN */}
         <section className="mt-4 rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
@@ -400,7 +418,7 @@ export default function WalletPage() {
 
             <Link
               href="/transactions"
-              className="text-xs font-extrabold text-emerald-700 hover:text-emerald-800"
+              className="text-xs font-extrabold text-emerald-700 transition hover:text-emerald-800"
             >
               See activity →
             </Link>
@@ -519,17 +537,14 @@ function StatusRow({
   value: string;
   status: "success" | "warning";
 }) {
-  const classes =
-    status === "success"
-      ? "bg-emerald-50 text-emerald-700"
-      : "bg-amber-50 text-amber-700";
+  const isSuccess = status === "success";
 
   return (
     <div className="flex min-h-14 items-center justify-between gap-3 border-b border-gray-100 last:border-0">
       <div className="flex min-w-0 items-center gap-2.5">
         <span
           className={`h-2 w-2 shrink-0 rounded-full ${
-            status === "success"
+            isSuccess
               ? "bg-emerald-500"
               : "bg-amber-500"
           }`}
@@ -541,7 +556,11 @@ function StatusRow({
       </div>
 
       <span
-        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${classes}`}
+        className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${
+          isSuccess
+            ? "bg-emerald-50 text-emerald-700"
+            : "bg-amber-50 text-amber-700"
+        }`}
       >
         {value}
       </span>
@@ -560,7 +579,10 @@ function BreakdownRow({
 }) {
   const percentage =
     total > 0
-      ? Math.min(100, Math.max(0, (amount / total) * 100))
+      ? Math.min(
+          100,
+          Math.max(0, (amount / total) * 100),
+        )
       : 0;
 
   return (

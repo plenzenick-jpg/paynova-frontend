@@ -18,6 +18,7 @@ import {
   CircleDollarSign,
   Clock3,
   ExternalLink,
+  Send,
 } from "lucide-react";
 
 import {
@@ -67,13 +68,11 @@ export default function DepositPage() {
         setLoading(true);
         setError("");
 
-        const [
-          accountData,
-          depositsData,
-        ] = await Promise.all([
-          getDepositAccount(),
-          getMyDeposits(),
-        ]);
+        const [accountData, depositsData] =
+          await Promise.all([
+            getDepositAccount(),
+            getMyDeposits(),
+          ]);
 
         setAccount(accountData);
         setDeposits(depositsData);
@@ -154,11 +153,10 @@ export default function DepositPage() {
     try {
       setSubmitting(true);
 
-      const deposit =
-        await confirmDeposit(
-          currentDeposit.id,
-          paymentReference.trim(),
-        );
+      const deposit = await confirmDeposit(
+        currentDeposit.id,
+        paymentReference.trim(),
+      );
 
       setCurrentDeposit(deposit);
 
@@ -240,7 +238,7 @@ export default function DepositPage() {
 
   return (
     <main className="min-h-screen bg-[#f4f8f6] text-[#102018]">
-      {/* BACKGROUND DECORATION */}
+      {/* BACKGROUND */}
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
         <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full bg-[#0ca968]/[0.035] blur-3xl" />
         <div className="absolute -right-40 top-40 h-96 w-96 rounded-full bg-[#087f4e]/[0.025] blur-3xl" />
@@ -280,7 +278,7 @@ export default function DepositPage() {
               </p>
             </div>
 
-            {/* PREMIUM SECURITY HEADER CARD */}
+            {/* SECURITY HEADER */}
             <div className="hidden min-w-[260px] overflow-hidden rounded-[24px] border border-[#dbe8e1] bg-white shadow-[0_18px_50px_rgba(16,40,28,0.06)] sm:block">
               <div className="relative p-4">
                 <div className="absolute right-0 top-0 h-20 w-20 rounded-full bg-[#0ca968]/10 blur-2xl" />
@@ -351,17 +349,16 @@ export default function DepositPage() {
           </div>
         )}
 
-        {/* PREMIUM STEPPER */}
+        {/* STEPPER */}
         <DepositStepper step={step} />
 
-        {/* MAIN GRID */}
+        {/* CONTENT */}
         <section className="mt-6 grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(310px,0.65fr)] lg:items-start">
-          {/* MAIN DASHBOARD CARD */}
+          {/* MAIN CARD */}
           <div className="overflow-hidden rounded-[30px] border border-[#dbe7e0] bg-white shadow-[0_20px_65px_rgba(16,40,28,0.065)]">
-            {/* TOP ACCENT */}
             <div className="h-1 w-full bg-gradient-to-r from-[#087f4e] via-[#0ca968] to-[#55d79b]" />
 
-            {/* AMOUNT */}
+            {/* STEP 1 */}
             {step === "amount" && (
               <div className="p-5 sm:p-8 lg:p-9">
                 <SectionHeading
@@ -370,7 +367,6 @@ export default function DepositPage() {
                   description="Choose the amount you want to add to your PayNova wallet."
                 />
 
-                {/* PREMIUM AMOUNT CARD */}
                 <div className="mt-8 rounded-[26px] border border-[#dfe9e3] bg-gradient-to-br from-[#fbfdfc] to-[#f4f9f6] p-5 sm:p-6">
                   <div className="flex items-center justify-between gap-3">
                     <div>
@@ -409,7 +405,6 @@ export default function DepositPage() {
                     />
                   </div>
 
-                  {/* PRESETS */}
                   <div className="mt-5">
                     <div className="mb-2.5 flex items-center justify-between">
                       <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#98a69f]">
@@ -444,7 +439,6 @@ export default function DepositPage() {
                   </div>
                 </div>
 
-                {/* INFO */}
                 <div className="mt-5 flex items-start gap-3 rounded-2xl border border-[#e1ebe5] bg-[#f8faf9] p-4">
                   <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#07894f]" />
 
@@ -454,28 +448,19 @@ export default function DepositPage() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
+                <PrimaryButton
                   onClick={handleCreateDeposit}
                   disabled={submitting}
-                  className="mt-7 flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-[#087f4e] px-5 py-4 text-sm font-black text-white shadow-[0_12px_28px_rgba(8,127,78,0.2)] transition hover:-translate-y-0.5 hover:bg-[#066d43] hover:shadow-[0_16px_35px_rgba(8,127,78,0.24)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-60 sm:max-w-md"
+                  loading={submitting}
+                  loadingText="Creating deposit..."
+                  icon={<ArrowRight className="h-4 w-4" />}
                 >
-                  {submitting ? (
-                    <>
-                      <Spinner />
-                      Creating deposit...
-                    </>
-                  ) : (
-                    <>
-                      Continue to payment
-                      <ArrowRight className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
+                  Continue to payment
+                </PrimaryButton>
               </div>
             )}
 
-            {/* PAYMENT */}
+            {/* STEP 2 */}
             {step === "payment" && (
               <div className="p-5 sm:p-8 lg:p-9">
                 <SectionHeading
@@ -484,11 +469,8 @@ export default function DepositPage() {
                   description="Transfer the exact amount to the PayNova deposit account below."
                 />
 
-                {/* PREMIUM PAYMENT HERO */}
                 <div className="relative mt-7 overflow-hidden rounded-[26px] bg-[#0b2118] p-5 text-white sm:p-6">
                   <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#0ca968]/15 blur-3xl" />
-
-                  <div className="absolute bottom-0 left-1/3 h-24 w-24 rounded-full bg-[#0ca968]/10 blur-3xl" />
 
                   <div className="relative">
                     <div className="flex items-start justify-between gap-4">
@@ -578,30 +560,26 @@ export default function DepositPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
+                <PrimaryButton
                   onClick={() =>
                     setStep("confirmation")
                   }
                   disabled={submitting}
-                  className="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-[#087f4e] px-5 py-4 text-sm font-black text-white shadow-[0_12px_28px_rgba(8,127,78,0.18)] transition hover:-translate-y-0.5 hover:bg-[#066d43] disabled:cursor-not-allowed disabled:opacity-60"
+                  icon={<ArrowRight className="h-4 w-4" />}
                 >
                   I have made the payment
-                  <ArrowRight className="h-4 w-4" />
-                </button>
+                </PrimaryButton>
 
-                <button
-                  type="button"
+                <SecondaryButton
                   onClick={resetDeposit}
                   disabled={submitting}
-                  className="mt-3 flex min-h-11 w-full items-center justify-center rounded-2xl px-5 py-3 text-xs font-bold text-[#7b8982] transition hover:bg-[#f5f8f6] hover:text-[#34483d]"
                 >
                   Cancel deposit
-                </button>
+                </SecondaryButton>
               </div>
             )}
 
-            {/* CONFIRMATION */}
+            {/* STEP 3 */}
             {step === "confirmation" && (
               <div className="p-5 sm:p-8 lg:p-9">
                 <SectionHeading
@@ -610,7 +588,6 @@ export default function DepositPage() {
                   description="Enter the payment reference from your transfer so your deposit can be reviewed."
                 />
 
-                {/* SUMMARY CARD */}
                 <div className="mt-7 rounded-[24px] border border-[#dce8e2] bg-gradient-to-br from-[#f8fbf9] to-[#f1f7f4] p-5 sm:p-6">
                   <div className="flex items-center justify-between gap-4">
                     <div>
@@ -644,7 +621,6 @@ export default function DepositPage() {
                   )}
                 </div>
 
-                {/* REFERENCE INPUT */}
                 <div className="mt-7">
                   <label
                     htmlFor="payment-reference"
@@ -678,46 +654,37 @@ export default function DepositPage() {
                   </p>
                 </div>
 
-                <button
-                  type="button"
+                <PrimaryButton
                   onClick={handleConfirmPayment}
                   disabled={submitting}
-                  className="mt-7 flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-[#087f4e] px-5 py-4 text-sm font-black text-white shadow-[0_12px_28px_rgba(8,127,78,0.18)] transition hover:-translate-y-0.5 hover:bg-[#066d43] disabled:cursor-not-allowed disabled:opacity-60"
+                  loading={submitting}
+                  loadingText="Confirming payment..."
+                  icon={<Check className="h-4 w-4" />}
                 >
-                  {submitting ? (
-                    <>
-                      <Spinner />
-                      Confirming payment...
-                    </>
-                  ) : (
-                    <>
-                      Confirm payment
-                      <Check className="h-4 w-4" />
-                    </>
-                  )}
-                </button>
+                  Confirm payment
+                </PrimaryButton>
 
-                <button
-                  type="button"
+                <SecondaryButton
                   onClick={() =>
                     setStep("payment")
                   }
                   disabled={submitting}
-                  className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl px-5 py-3 text-xs font-bold text-[#7b8982] transition hover:bg-[#f5f8f6] hover:text-[#34483d]"
+                  icon={
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                  }
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
                   Back to payment details
-                </button>
+                </SecondaryButton>
               </div>
             )}
 
-            {/* SUCCESS */}
+            {/* STEP 4 */}
             {step === "success" && (
               <div className="relative overflow-hidden px-5 py-12 text-center sm:px-8 sm:py-16">
                 <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-72 -translate-x-1/2 rounded-full bg-[#0ca968]/[0.06] blur-3xl" />
 
                 <div className="relative">
-                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] bg-[#e6f8ee] shadow-[0_15px_45px_rgba(8,127,78,0.08)]">
+                  <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-[30px] bg-[#e6f8ee]">
                     <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#d7f4e4]">
                       <CheckCircle2 className="h-8 w-8 text-[#07894f]" />
                     </div>
@@ -789,7 +756,7 @@ export default function DepositPage() {
 
           {/* SIDEBAR */}
           <aside className="space-y-5">
-            {/* PREMIUM WALLET SNAPSHOT */}
+            {/* WALLET SNAPSHOT */}
             <div className="relative overflow-hidden rounded-[28px] bg-[#0b2118] p-5 text-white shadow-[0_20px_55px_rgba(16,40,28,0.12)] sm:p-6">
               <div className="absolute -right-16 -top-16 h-44 w-44 rounded-full bg-[#0ca968]/15 blur-3xl" />
 
@@ -839,7 +806,7 @@ export default function DepositPage() {
               </div>
             </div>
 
-            {/* SECURITY CARD */}
+            {/* SECURITY */}
             <div className="rounded-[28px] border border-[#dce8e2] bg-white p-5 shadow-[0_15px_45px_rgba(16,40,28,0.045)] sm:p-6">
               <div className="flex items-center gap-3">
                 <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#e5f8ed]">
@@ -959,7 +926,7 @@ export default function DepositPage() {
               )}
             </div>
 
-            {/* HELP CARD */}
+            {/* SUPPORT */}
             <div className="relative overflow-hidden rounded-[28px] border border-[#ccebd9] bg-[#edfaf3] p-5 sm:p-6">
               <div className="absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#0ca968]/10 blur-2xl" />
 
@@ -1003,7 +970,76 @@ export default function DepositPage() {
 }
 
 /* -------------------------------------------------------------------------- */
-/* STEP INDICATOR */
+/* PRIMARY BUTTON */
+/* -------------------------------------------------------------------------- */
+
+function PrimaryButton({
+  children,
+  onClick,
+  disabled,
+  loading = false,
+  loadingText,
+  icon,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  loading?: boolean;
+  loadingText?: string;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="mt-7 flex min-h-14 w-full items-center justify-center gap-2 rounded-[18px] bg-[#087f4e] px-5 py-4 text-sm font-black text-white shadow-[0_12px_28px_rgba(8,127,78,0.2)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#066d43] hover:shadow-[0_16px_35px_rgba(8,127,78,0.24)] active:translate-y-0 disabled:cursor-not-allowed disabled:opacity-55 sm:min-h-[58px]"
+    >
+      {loading ? (
+        <>
+          <Spinner />
+          {loadingText ?? "Processing..."}
+        </>
+      ) : (
+        <>
+          {children}
+          {icon}
+        </>
+      )}
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* SECONDARY BUTTON */
+/* -------------------------------------------------------------------------- */
+
+function SecondaryButton({
+  children,
+  onClick,
+  disabled,
+  icon,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  icon?: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-[17px] border border-[#dce6e1] bg-white px-5 py-3 text-xs font-black text-[#52635a] transition-all duration-200 hover:border-[#c8d8d0] hover:bg-[#f7faf8] hover:text-[#087f4e] disabled:cursor-not-allowed disabled:opacity-50"
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* STEPPER */
 /* -------------------------------------------------------------------------- */
 
 function DepositStepper({

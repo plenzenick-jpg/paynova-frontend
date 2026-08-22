@@ -211,6 +211,7 @@ function TicketCard({
 
         <div className="flex shrink-0 items-center gap-2 text-xs font-black text-gray-400 transition group-hover:text-[#635bff]">
           <span>View ticket</span>
+
           <span
             aria-hidden="true"
             className="transition duration-200 group-hover:translate-x-1"
@@ -245,12 +246,16 @@ function CreateTicketForm({
     const cleanMessage = message.trim();
 
     if (cleanSubject.length < 3) {
-      setError("Please enter a subject with at least 3 characters.");
+      setError(
+        "Please enter a subject with at least 3 characters.",
+      );
       return;
     }
 
     if (cleanMessage.length < 10) {
-      setError("Please describe your issue with at least 10 characters.");
+      setError(
+        "Please describe your issue with at least 10 characters.",
+      );
       return;
     }
 
@@ -284,7 +289,8 @@ function CreateTicketForm({
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to create your support ticket.",
+          data?.detail ||
+            "Unable to create your support ticket.",
         );
       }
 
@@ -487,7 +493,9 @@ function TicketDetail({
     }
 
     if (isClosed) {
-      setError("This ticket is closed and cannot receive replies.");
+      setError(
+        "This ticket is closed and cannot receive replies.",
+      );
       return;
     }
 
@@ -832,7 +840,8 @@ export default function SupportPage() {
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to load your support tickets.",
+          data?.detail ||
+            "Unable to load your support tickets.",
         );
       }
 
@@ -877,7 +886,8 @@ export default function SupportPage() {
 
       if (!response.ok) {
         throw new Error(
-          data?.detail || "Unable to open this support ticket.",
+          data?.detail ||
+            "Unable to open this support ticket.",
         );
       }
 

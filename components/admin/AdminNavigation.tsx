@@ -64,6 +64,12 @@ const navigation: NavigationItem[] = [
   },
 ];
 
+const settingsItem: NavigationItem = {
+  label: "Settings",
+  href: "/admin/settings",
+  icon: "settings",
+};
+
 function AppIcon({
   name,
   size = 18,
@@ -112,7 +118,13 @@ function AppIcon({
           <path d="M5 7.5A2.5 2.5 0 0 1 7.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 16.5v-9Z" />
           <path d="M5 9h14" />
           <path d="M16 14h5" />
-          <circle cx="16" cy="14" r="0.8" fill="currentColor" stroke="none" />
+          <circle
+            cx="16"
+            cy="14"
+            r="0.8"
+            fill="currentColor"
+            stroke="none"
+          />
         </svg>
       );
 
@@ -203,7 +215,10 @@ function AppIcon({
 function PayNovaMark() {
   return (
     <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-gradient-to-br from-[#635BFF] to-[#4F46E5] shadow-lg shadow-[#635BFF]/20">
-      <div className="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-white/15 blur-md" />
+      <div
+        className="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-white/15 blur-md"
+        aria-hidden="true"
+      />
 
       <svg
         width="21"
@@ -219,12 +234,14 @@ function PayNovaMark() {
           strokeWidth="2.2"
           strokeLinejoin="round"
         />
+
         <path
           d="M7 9.5h7"
           stroke="white"
           strokeWidth="2.2"
           strokeLinecap="round"
         />
+
         <path
           d="M7 13.5h4"
           stroke="white"
@@ -249,6 +266,7 @@ function NavigationLink({
     <Link
       href={item.href}
       onClick={onClick}
+      aria-current={active ? "page" : undefined}
       className={`group relative flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-[13px] font-bold transition-all duration-200 ${
         active
           ? "bg-[#635BFF]/10 text-[#635BFF]"
@@ -278,6 +296,37 @@ function NavigationLink({
   );
 }
 
+function AdminIdentity({
+  firstName,
+  lastName,
+  role,
+}: {
+  firstName: string;
+  lastName: string;
+  role: string;
+}) {
+  const initials =
+    `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+
+  return (
+    <div className="flex min-w-0 items-center gap-3">
+      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white">
+        {initials || "A"}
+      </div>
+
+      <div className="min-w-0">
+        <p className="truncate text-xs font-black text-slate-900">
+          {firstName} {lastName}
+        </p>
+
+        <p className="mt-0.5 truncate text-[9px] font-black uppercase tracking-[0.12em] text-[#635BFF]">
+          {role}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminNavigation() {
   const pathname = usePathname();
   const router = useRouter();
@@ -289,9 +338,7 @@ export default function AdminNavigation() {
 
   const firstName = user?.first_name || "Admin";
   const lastName = user?.last_name || "";
-
-  const initials =
-    `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  const role = user?.role || "ADMIN";
 
   function isActive(href: string) {
     if (href === "/admin") {
@@ -303,8 +350,10 @@ export default function AdminNavigation() {
 
   function handleLogout() {
     clearAuthSession();
+
     setMobileOpen(false);
     setProfileOpen(false);
+
     router.replace("/login");
   }
 
@@ -332,11 +381,28 @@ export default function AdminNavigation() {
     };
   }, [mobileOpen, profileOpen]);
 
+  useEffect(() => {
+    if (!mobileOpen) {
+      document.body.style.overflow = "";
+      return;
+    }
+
+    document.body.style.overflow = "hidden";
+
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileOpen]);
+
   return (
     <>
-      {/* DESKTOP SIDEBAR */}
+      {/* =====================================================
+          DESKTOP SIDEBAR
+      ====================================================== */}
+
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[264px] border-r border-slate-200/80 bg-white lg:flex lg:flex-col">
         {/* BRAND */}
+
         <div className="flex h-[76px] shrink-0 items-center border-b border-slate-100 px-5">
           <Link
             href="/admin"
@@ -345,7 +411,7 @@ export default function AdminNavigation() {
           >
             <PayNovaMark />
 
-            <div>
+            <div className="min-w-0">
               <p className="text-[19px] font-black tracking-[-0.045em] text-slate-950">
                 PayNova
               </p>
@@ -358,7 +424,11 @@ export default function AdminNavigation() {
         </div>
 
         {/* NAVIGATION */}
-        <nav className="flex-1 overflow-y-auto px-4 py-6">
+
+        <nav
+          aria-label="Admin navigation"
+          className="flex-1 overflow-y-auto px-4 py-6"
+        >
           <p className="mb-3 px-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
             Management
           </p>
@@ -380,15 +450,12 @@ export default function AdminNavigation() {
           </p>
 
           <NavigationLink
-            item={{
-              label: "Settings",
-              href: "/settings",
-              icon: "settings",
-            }}
-            active={isActive("/settings")}
+            item={settingsItem}
+            active={isActive(settingsItem.href)}
           />
 
-          {/* SUPPORT */}
+          {/* ADMIN WORKSPACE */}
+
           <div className="relative mt-7 overflow-hidden rounded-[20px] bg-slate-950 p-4 text-white">
             <div
               className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-[#635BFF]/25 blur-2xl"
@@ -397,7 +464,7 @@ export default function AdminNavigation() {
 
             <div className="relative">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#635BFF]/15 text-[#A5A0FF]">
-                <span className="text-xs font-black">?</span>
+                <span className="text-xs font-black">✦</span>
               </div>
 
               <p className="mt-4 text-sm font-black">
@@ -405,38 +472,32 @@ export default function AdminNavigation() {
               </p>
 
               <p className="mt-1 text-[10px] font-medium leading-5 text-white/45">
-                Manage users, balances, deposits, withdrawals and platform
-                activity.
+                Manage users, wallets, deposits, withdrawals,
+                investments and tasks from one place.
               </p>
             </div>
           </div>
         </nav>
 
         {/* ADMIN PROFILE */}
+
         <div className="border-t border-slate-100 p-4">
           <div className="relative">
             <button
               type="button"
               onClick={() => setProfileOpen((open) => !open)}
               aria-expanded={profileOpen}
+              aria-haspopup="menu"
               className="flex w-full items-center gap-3 rounded-[16px] bg-slate-50 p-3 text-left transition hover:bg-slate-100"
             >
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white">
-                {initials}
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-black text-slate-900">
-                  {firstName} {lastName}
-                </p>
-
-                <p className="mt-0.5 truncate text-[9px] font-black uppercase tracking-[0.12em] text-[#635BFF]">
-                  {user?.role || "ADMIN"}
-                </p>
-              </div>
+              <AdminIdentity
+                firstName={firstName}
+                lastName={lastName}
+                role={role}
+              />
 
               <span
-                className={`text-slate-400 transition-transform duration-200 ${
+                className={`ml-auto shrink-0 text-slate-400 transition-transform duration-200 ${
                   profileOpen ? "rotate-90" : ""
                 }`}
               >
@@ -445,14 +506,19 @@ export default function AdminNavigation() {
             </button>
 
             {profileOpen && (
-              <div className="absolute bottom-[calc(100%+10px)] left-0 right-0 overflow-hidden rounded-[18px] border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-950/10">
+              <div
+                role="menu"
+                className="absolute bottom-[calc(100%+10px)] left-0 right-0 overflow-hidden rounded-[18px] border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-950/10"
+              >
                 <Link
-                  href="/settings"
+                  href="/admin/settings"
+                  onClick={() => setProfileOpen(false)}
                   className="flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
                     <AppIcon name="settings" size={15} />
                   </span>
+
                   Account settings
                 </Link>
 
@@ -464,6 +530,7 @@ export default function AdminNavigation() {
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50">
                     <AppIcon name="logout" size={15} />
                   </span>
+
                   Log out
                 </button>
               </div>
@@ -472,7 +539,10 @@ export default function AdminNavigation() {
         </div>
       </aside>
 
-      {/* MOBILE HEADER */}
+      {/* =====================================================
+          MOBILE HEADER
+      ====================================================== */}
+
       <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl lg:hidden">
         <div className="flex h-[68px] items-center justify-between px-4 sm:px-6">
           <Link
@@ -501,7 +571,11 @@ export default function AdminNavigation() {
                 ? "bg-slate-950 text-white"
                 : "bg-slate-100 text-slate-700"
             }`}
-            aria-label={mobileOpen ? "Close navigation" : "Open navigation"}
+            aria-label={
+              mobileOpen
+                ? "Close navigation"
+                : "Open navigation"
+            }
             aria-expanded={mobileOpen}
           >
             <AppIcon
@@ -512,7 +586,10 @@ export default function AdminNavigation() {
         </div>
       </header>
 
-      {/* MOBILE BACKDROP */}
+      {/* =====================================================
+          MOBILE BACKDROP
+      ====================================================== */}
+
       {mobileOpen && (
         <button
           type="button"
@@ -522,13 +599,21 @@ export default function AdminNavigation() {
         />
       )}
 
-      {/* MOBILE DRAWER */}
+      {/* =====================================================
+          MOBILE DRAWER
+      ====================================================== */}
+
       <aside
+        aria-label="Mobile admin navigation"
+        aria-hidden={!mobileOpen}
         className={`fixed inset-y-0 right-0 z-[60] flex w-[min(88vw,370px)] flex-col bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden ${
-          mobileOpen ? "translate-x-0" : "translate-x-full"
+          mobileOpen
+            ? "translate-x-0"
+            : "translate-x-full"
         }`}
       >
         {/* DRAWER HEADER */}
+
         <div className="flex h-[76px] shrink-0 items-center justify-between border-b border-slate-100 px-5">
           <Link
             href="/admin"
@@ -558,29 +643,24 @@ export default function AdminNavigation() {
           </button>
         </div>
 
-        {/* ADMIN PROFILE */}
+        {/* MOBILE ADMIN PROFILE */}
+
         <div className="border-b border-slate-100 p-5">
           <div className="rounded-[18px] bg-slate-50 p-3.5">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white">
-                {initials}
-              </div>
-
-              <div className="min-w-0">
-                <p className="truncate text-sm font-black text-slate-900">
-                  {firstName} {lastName}
-                </p>
-
-                <p className="mt-1 truncate text-[9px] font-black uppercase tracking-[0.13em] text-[#635BFF]">
-                  {user?.role || "ADMIN"}
-                </p>
-              </div>
-            </div>
+            <AdminIdentity
+              firstName={firstName}
+              lastName={lastName}
+              role={role}
+            />
           </div>
         </div>
 
         {/* MOBILE NAVIGATION */}
-        <nav className="flex-1 overflow-y-auto px-4 py-5">
+
+        <nav
+          aria-label="Mobile admin navigation"
+          className="flex-1 overflow-y-auto px-4 py-5"
+        >
           <p className="mb-3 px-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
             Management
           </p>
@@ -603,12 +683,8 @@ export default function AdminNavigation() {
           </p>
 
           <NavigationLink
-            item={{
-              label: "Settings",
-              href: "/settings",
-              icon: "settings",
-            }}
-            active={isActive("/settings")}
+            item={settingsItem}
+            active={isActive(settingsItem.href)}
             onClick={() => setMobileOpen(false)}
           />
 
@@ -626,6 +702,7 @@ export default function AdminNavigation() {
         </nav>
 
         {/* DRAWER FOOTER */}
+
         <div className="border-t border-slate-100 p-4">
           <p className="text-center text-[9px] font-medium text-slate-400">
             PayNova administration
@@ -633,7 +710,10 @@ export default function AdminNavigation() {
         </div>
       </aside>
 
-      {/* DESKTOP CONTENT SPACER */}
+      {/* =====================================================
+          DESKTOP CONTENT SPACER
+      ====================================================== */}
+
       <div className="hidden w-[264px] shrink-0 lg:block" />
     </>
   );

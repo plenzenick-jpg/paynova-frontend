@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { getToken } from "@/lib/auth";
 
+/* ============================================================
+   TYPES
+============================================================ */
+
 type UserProfile = {
   id: number;
   email: string;
@@ -30,8 +34,12 @@ type SettingsSection = {
   id: SettingsSectionId;
   title: string;
   description: string;
-  icon: string;
+  icon: React.ReactNode;
 };
+
+/* ============================================================
+   CONSTANTS
+============================================================ */
 
 const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   emailNotifications: true,
@@ -40,38 +48,99 @@ const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   taskNotifications: true,
 };
 
-const NOTIFICATION_STORAGE_KEY = "paynova_notification_preferences";
-
 const settingsSections: SettingsSection[] = [
   {
     id: "profile",
     title: "Profile",
-    description:
-      "Manage your personal information and account details.",
-    icon: "◉",
+    description: "Manage your personal information and account details.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M20 21a8 8 0 0 0-16 0" />
+        <circle cx="12" cy="7" r="4" />
+      </svg>
+    ),
   },
   {
     id: "security",
     title: "Security",
-    description:
-      "Protect your account and manage your password.",
-    icon: "⌾",
+    description: "Protect your account and manage your password.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <rect x="4" y="10" width="16" height="10" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+        <path d="M12 14v2" />
+      </svg>
+    ),
   },
   {
     id: "notifications",
     title: "Notifications",
-    description:
-      "Choose how PayNova keeps you informed.",
-    icon: "♢",
+    description: "Choose how PayNova keeps you informed.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </svg>
+    ),
   },
   {
     id: "account",
     title: "Account",
-    description:
-      "View your account status and account information.",
-    icon: "▣",
+    description: "View your account status and information.",
+    icon: (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 10v6" />
+        <circle cx="12" cy="7" r=".7" fill="currentColor" />
+      </svg>
+    ),
   },
 ];
+
+/* ============================================================
+   API
+============================================================ */
+
+async function apiRequest<T>(
+  url: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const token = getToken();
+
+  if (!token) {
+    throw new Error("Your session has expired. Please log in again.");
+  }
+
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {}),
+    },
+    cache: "no-store",
+  });
+
+  const data = await response.json().catch(() => null);
+
+  if (response.status === 401) {
+    throw new Error("Your session has expired. Please log in again.");
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data?.detail ||
+        data?.message ||
+        "Something went wrong. Please try again.",
+    );
+  }
+
+  return data as T;
+}
+
+/* ============================================================
+   HELPERS
+============================================================ */
 
 function getInitials(profile: UserProfile) {
   const first = profile.first_name?.trim()?.[0] || "";
@@ -80,43 +149,94 @@ function getInitials(profile: UserProfile) {
   return `${first}${last}`.toUpperCase() || "PN";
 }
 
-function getNotificationPreferences(): NotificationPreferences {
-  if (typeof window === "undefined") {
-    return DEFAULT_NOTIFICATION_PREFERENCES;
-  }
-
-  try {
-    const stored = window.localStorage.getItem(
-      NOTIFICATION_STORAGE_KEY,
-    );
-
-    if (!stored) {
-      return DEFAULT_NOTIFICATION_PREFERENCES;
-    }
-
-    const parsed = JSON.parse(stored);
-
-    return {
-      ...DEFAULT_NOTIFICATION_PREFERENCES,
-      ...parsed,
-    };
-  } catch {
-    return DEFAULT_NOTIFICATION_PREFERENCES;
-  }
+function getDisplayRole(role: string) {
+  return role
+    .replace(/[_-]/g, " ")
+    .replace(/\b\w/g, (char) => char.toUpperCase());
 }
 
-function saveNotificationPreferences(
-  preferences: NotificationPreferences,
-) {
-  if (typeof window === "undefined") {
-    return;
-  }
+/* ============================================================
+   MESSAGE
+============================================================ */
 
-  window.localStorage.setItem(
-    NOTIFICATION_STORAGE_KEY,
-    JSON.stringify(preferences),
+function MessageBox({
+  type,
+  message,
+}: {
+  type: "success" | "error";
+  message: string;
+}) {
+  const success = type === "success";
+
+  return (
+    <div
+      role="alert"
+      className={[
+        "rounded-2xl border px-4 py-3.5",
+        success
+          ? "border-emerald-200 bg-emerald-50"
+          : "border-red-200 bg-red-50",
+      ].join(" ")}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={[
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black",
+            success
+              ? "bg-emerald-100 text-emerald-700"
+              : "bg-red-100 text-red-700",
+          ].join(" ")}
+        >
+          {success ? "✓" : "!"}
+        </div>
+
+        <p
+          className={[
+            "pt-1 text-sm font-bold leading-5",
+            success ? "text-emerald-700" : "text-red-700",
+          ].join(" ")}
+        >
+          {message}
+        </p>
+      </div>
+    </div>
   );
 }
+
+/* ============================================================
+   STATUS BADGE
+============================================================ */
+
+function StatusBadge({
+  children,
+  tone,
+}: {
+  children: React.ReactNode;
+  tone: "green" | "orange" | "red" | "purple";
+}) {
+  const styles = {
+    green: "border-emerald-100 bg-emerald-50 text-emerald-700",
+    orange: "border-orange-100 bg-orange-50 text-orange-700",
+    red: "border-red-100 bg-red-50 text-red-700",
+    purple: "border-[#635BFF]/10 bg-[#635BFF]/10 text-[#635BFF]",
+  };
+
+  return (
+    <span
+      className={[
+        "inline-flex items-center rounded-full border px-3 py-1.5",
+        "text-[10px] font-black uppercase tracking-[0.12em]",
+        styles[tone],
+      ].join(" ")}
+    >
+      {children}
+    </span>
+  );
+}
+
+/* ============================================================
+   SETTINGS CARD
+============================================================ */
 
 function SettingsCard({
   section,
@@ -133,23 +253,24 @@ function SettingsCard({
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={[
-        "group w-full rounded-2xl border p-4 text-left transition-all duration-200",
+        "group w-full rounded-2xl border p-4 text-left",
+        "transition-all duration-200",
         "focus:outline-none focus:ring-4 focus:ring-[#635BFF]/10",
         active
-          ? "border-[#635BFF]/25 bg-[#635BFF]/[0.055] shadow-[0_8px_30px_rgba(99,91,255,0.08)]"
-          : "border-gray-200 bg-white hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-[0_8px_25px_rgba(15,23,42,0.06)]",
+          ? "border-[#635BFF]/20 bg-[#635BFF]/[0.055] shadow-[0_12px_30px_rgba(99,91,255,0.08)]"
+          : "border-gray-200 bg-white hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-[0_12px_30px_rgba(15,23,42,0.06)]",
       ].join(" ")}
     >
       <div className="flex items-center gap-3.5">
         <div
           className={[
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-lg font-black transition-all",
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition-all",
             active
-              ? "bg-[#635BFF] text-white shadow-[0_8px_18px_rgba(99,91,255,0.24)]"
+              ? "bg-[#635BFF] text-white shadow-[0_8px_20px_rgba(99,91,255,0.22)]"
               : "bg-gray-100 text-gray-500 group-hover:bg-[#635BFF]/10 group-hover:text-[#635BFF]",
           ].join(" ")}
         >
-          {section.icon}
+          <span className="h-5 w-5">{section.icon}</span>
         </div>
 
         <div className="min-w-0 flex-1">
@@ -162,21 +283,28 @@ function SettingsCard({
           </p>
         </div>
 
-        <span
-          aria-hidden="true"
+        <svg
           className={[
-            "shrink-0 text-lg transition-all",
+            "h-4 w-4 shrink-0 transition-all",
             active
-              ? "translate-x-0 text-[#635BFF]"
+              ? "text-[#635BFF]"
               : "text-gray-300 group-hover:translate-x-0.5 group-hover:text-gray-500",
           ].join(" ")}
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
         >
-          →
-        </span>
+          <path d="m9 18 6-6-6-6" />
+        </svg>
       </div>
     </button>
   );
 }
+
+/* ============================================================
+   TOGGLE
+============================================================ */
 
 function Toggle({
   enabled,
@@ -198,7 +326,8 @@ function Toggle({
       disabled={disabled}
       onClick={() => onChange(!enabled)}
       className={[
-        "relative h-7 w-12 shrink-0 rounded-full transition-all duration-200",
+        "relative h-7 w-12 shrink-0 rounded-full",
+        "transition-all duration-200",
         "focus:outline-none focus:ring-4 focus:ring-[#635BFF]/10",
         disabled
           ? "cursor-not-allowed opacity-50"
@@ -208,7 +337,9 @@ function Toggle({
     >
       <span
         className={[
-          "absolute top-1 h-5 w-5 rounded-full bg-white shadow-[0_2px_7px_rgba(15,23,42,0.16)] transition-all duration-200",
+          "absolute top-1 h-5 w-5 rounded-full bg-white",
+          "shadow-[0_2px_8px_rgba(15,23,42,0.18)]",
+          "transition-all duration-200",
           enabled ? "left-6" : "left-1",
         ].join(" ")}
       />
@@ -216,62 +347,9 @@ function Toggle({
   );
 }
 
-function StatusBadge({
-  children,
-  tone,
-}: {
-  children: React.ReactNode;
-  tone: "green" | "orange" | "red" | "purple";
-}) {
-  const styles = {
-    green:
-      "bg-emerald-50 text-emerald-700 border-emerald-100",
-    orange:
-      "bg-orange-50 text-orange-700 border-orange-100",
-    red: "bg-red-50 text-red-700 border-red-100",
-    purple:
-      "bg-[#635BFF]/10 text-[#635BFF] border-[#635BFF]/10",
-  };
-
-  return (
-    <span
-      className={[
-        "inline-flex items-center rounded-full border px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.12em]",
-        styles[tone],
-      ].join(" ")}
-    >
-      {children}
-    </span>
-  );
-}
-
-function MessageBox({
-  type,
-  message,
-}: {
-  type: "success" | "error";
-  message: string;
-}) {
-  return (
-    <div
-      role="alert"
-      className={[
-        "rounded-2xl border px-4 py-3.5 text-sm font-bold",
-        type === "success"
-          ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-          : "border-red-200 bg-red-50 text-red-700",
-      ].join(" ")}
-    >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 text-base">
-          {type === "success" ? "✓" : "!"}
-        </span>
-
-        <span>{message}</span>
-      </div>
-    </div>
-  );
-}
+/* ============================================================
+   PROFILE
+============================================================ */
 
 function ProfileSection({
   profile,
@@ -280,31 +358,27 @@ function ProfileSection({
   profile: UserProfile;
   onSaved: (profile: UserProfile) => void;
 }) {
-  const [firstName, setFirstName] = useState(
-    profile.first_name,
-  );
-  const [lastName, setLastName] = useState(
-    profile.last_name,
-  );
+  const [firstName, setFirstName] = useState(profile.first_name);
+  const [lastName, setLastName] = useState(profile.last_name);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-
-  const hasChanges =
-    firstName.trim() !== profile.first_name ||
-    lastName.trim() !== profile.last_name;
 
   useEffect(() => {
     setFirstName(profile.first_name);
     setLastName(profile.last_name);
   }, [profile.first_name, profile.last_name]);
 
+  const cleanFirstName = firstName.trim();
+  const cleanLastName = lastName.trim();
+
+  const hasChanges =
+    cleanFirstName !== profile.first_name ||
+    cleanLastName !== profile.last_name;
+
   async function saveProfile() {
     setMessage("");
     setError("");
-
-    const cleanFirstName = firstName.trim();
-    const cleanLastName = lastName.trim();
 
     if (!cleanFirstName || !cleanLastName) {
       setError("First name and last name are required.");
@@ -312,16 +386,12 @@ function ProfileSection({
     }
 
     if (cleanFirstName.length < 2) {
-      setError(
-        "First name must contain at least 2 characters.",
-      );
+      setError("First name must contain at least 2 characters.");
       return;
     }
 
     if (cleanLastName.length < 2) {
-      setError(
-        "Last name must contain at least 2 characters.",
-      );
+      setError("Last name must contain at least 2 characters.");
       return;
     }
 
@@ -333,44 +403,16 @@ function ProfileSection({
     try {
       setSaving(true);
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Authentication session not found.",
-        );
-      }
-
-      const response = await fetch("/api/profile", {
+      const updated = await apiRequest<UserProfile>("/api/profile", {
         method: "PUT",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
         body: JSON.stringify({
           first_name: cleanFirstName,
           last_name: cleanLastName,
         }),
       });
 
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail || "Unable to update your profile.",
-        );
-      }
-
-      const updatedProfile: UserProfile = {
-        ...profile,
-        first_name: cleanFirstName,
-        last_name: cleanLastName,
-      };
-
-      onSaved(updatedProfile);
-      setMessage(
-        "Your profile has been updated successfully.",
-      );
+      onSaved(updated);
+      setMessage("Your profile has been updated successfully.");
     } catch (err) {
       setError(
         err instanceof Error
@@ -384,105 +426,66 @@ function ProfileSection({
 
   return (
     <div className="space-y-7">
-      <div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-              Profile
-            </p>
-
-            <h2 className="mt-2 text-2xl font-black tracking-tight text-gray-950 sm:text-3xl">
-              Personal information
-            </h2>
-
-            <p className="mt-1 max-w-xl text-sm font-medium leading-6 text-gray-400">
-              Keep your PayNova account information accurate
-              and up to date.
-            </p>
-          </div>
-
-          <div className="hidden h-12 w-12 items-center justify-center rounded-2xl bg-[#635BFF]/10 text-sm font-black text-[#635BFF] sm:flex">
+      <SectionHeader
+        eyebrow="Profile"
+        title="Personal information"
+        description="Keep your PayNova account information accurate and up to date."
+        trailing={
+          <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#635BFF]/10 text-sm font-black text-[#635BFF]">
             {getInitials(profile)}
           </div>
-        </div>
-      </div>
+        }
+      />
 
-      {message && (
-        <MessageBox type="success" message={message} />
-      )}
-
+      {message && <MessageBox type="success" message={message} />}
       {error && <MessageBox type="error" message={error} />}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-            First name
-          </span>
+        <InputField
+          label="First name"
+          value={firstName}
+          onChange={(value) => {
+            setFirstName(value);
+            setMessage("");
+            setError("");
+          }}
+          maxLength={50}
+          autoComplete="given-name"
+        />
 
-          <input
-            value={firstName}
-            onChange={(event) => {
-              setFirstName(event.target.value);
-              setMessage("");
-              setError("");
-            }}
-            autoComplete="given-name"
-            maxLength={50}
-            className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-          />
-        </label>
-
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-            Last name
-          </span>
-
-          <input
-            value={lastName}
-            onChange={(event) => {
-              setLastName(event.target.value);
-              setMessage("");
-              setError("");
-            }}
-            autoComplete="family-name"
-            maxLength={50}
-            className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
-          />
-        </label>
+        <InputField
+          label="Last name"
+          value={lastName}
+          onChange={(value) => {
+            setLastName(value);
+            setMessage("");
+            setError("");
+          }}
+          maxLength={50}
+          autoComplete="family-name"
+        />
       </div>
 
       <div>
-        <label className="block">
-          <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-            Email address
+        <FieldLabel>Email address</FieldLabel>
+
+        <div className="relative">
+          <input
+            value={profile.email}
+            disabled
+            className="mt-2 w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 px-4 py-3.5 pr-28 text-sm font-semibold text-gray-500"
+          />
+
+          <span className="absolute right-3 top-1/2 mt-1 -translate-y-1/2">
+            <StatusBadge tone={profile.is_verified ? "green" : "orange"}>
+              {profile.is_verified ? "Verified" : "Pending"}
+            </StatusBadge>
           </span>
-
-          <div className="relative">
-            <input
-              value={profile.email}
-              disabled
-              className="mt-2 w-full cursor-not-allowed rounded-xl border border-gray-200 bg-gray-100 px-4 py-3.5 pr-24 text-sm font-semibold text-gray-500"
-            />
-
-            <span className="absolute right-3 top-1/2 mt-1 -translate-y-1/2">
-              <StatusBadge
-                tone={
-                  profile.is_verified
-                    ? "green"
-                    : "orange"
-                }
-              >
-                {profile.is_verified
-                  ? "Verified"
-                  : "Pending"}
-              </StatusBadge>
-            </span>
-          </div>
-        </label>
+        </div>
 
         <p className="mt-2 text-xs font-medium leading-5 text-gray-400">
-          Your email is used for authentication, receipts,
-          and important PayNova account notifications.
+          Your email is used for authentication, receipts, and important
+          PayNova account notifications.
         </p>
       </div>
 
@@ -500,16 +503,8 @@ function ProfileSection({
             </p>
           </div>
 
-          <StatusBadge
-            tone={
-              profile.is_verified
-                ? "green"
-                : "orange"
-            }
-          >
-            {profile.is_verified
-              ? "Verified"
-              : "Unverified"}
+          <StatusBadge tone={profile.is_verified ? "green" : "orange"}>
+            {profile.is_verified ? "Verified" : "Unverified"}
           </StatusBadge>
         </div>
       </div>
@@ -525,7 +520,7 @@ function ProfileSection({
           type="button"
           onClick={saveProfile}
           disabled={saving || !hasChanges}
-          className="rounded-xl bg-[#635BFF] px-5 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(99,91,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+          className="w-full rounded-xl bg-[#635BFF] px-5 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(99,91,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {saving ? "Saving..." : "Save changes"}
         </button>
@@ -533,6 +528,82 @@ function ProfileSection({
     </div>
   );
 }
+
+/* ============================================================
+   REUSABLE FIELD
+============================================================ */
+
+function FieldLabel({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="text-xs font-black uppercase tracking-wider text-gray-500">
+      {children}
+    </span>
+  );
+}
+
+function InputField({
+  label,
+  value,
+  onChange,
+  maxLength,
+  autoComplete,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  maxLength?: number;
+  autoComplete?: string;
+}) {
+  return (
+    <label className="block">
+      <FieldLabel>{label}</FieldLabel>
+
+      <input
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        maxLength={maxLength}
+        autoComplete={autoComplete}
+        className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
+      />
+    </label>
+  );
+}
+
+function SectionHeader({
+  eyebrow,
+  title,
+  description,
+  trailing,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  trailing?: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
+          {eyebrow}
+        </p>
+
+        <h2 className="mt-2 text-2xl font-black tracking-tight text-gray-950 sm:text-3xl">
+          {title}
+        </h2>
+
+        <p className="mt-1 max-w-xl text-sm font-medium leading-6 text-gray-400">
+          {description}
+        </p>
+      </div>
+
+      {trailing}
+    </div>
+  );
+}
+
+/* ============================================================
+   PASSWORD FIELD
+============================================================ */
 
 function PasswordField({
   label,
@@ -551,17 +622,13 @@ function PasswordField({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-black uppercase tracking-wider text-gray-500">
-        {label}
-      </span>
+      <FieldLabel>{label}</FieldLabel>
 
       <div className="relative">
         <input
           type={showPassword ? "text" : "password"}
           value={value}
-          onChange={(event) =>
-            onChange(event.target.value)
-          }
+          onChange={(e) => onChange(e.target.value)}
           autoComplete={autoComplete}
           className="mt-2 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 py-3.5 pr-20 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
         />
@@ -569,7 +636,8 @@ function PasswordField({
         <button
           type="button"
           onClick={onToggleVisibility}
-          className="absolute right-3 top-1/2 mt-1 -translate-y-1/2 rounded-lg px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-gray-400 transition hover:bg-gray-100 hover:text-[#635BFF] focus:outline-none focus:ring-2 focus:ring-[#635BFF]/20"
+          aria-label={`${showPassword ? "Hide" : "Show"} ${label}`}
+          className="absolute right-3 top-1/2 mt-1 -translate-y-1/2 rounded-lg px-2 py-1.5 text-[10px] font-black uppercase tracking-wider text-gray-400 transition hover:bg-gray-100 hover:text-[#635BFF]"
         >
           {showPassword ? "Hide" : "Show"}
         </button>
@@ -578,11 +646,11 @@ function PasswordField({
   );
 }
 
-function PasswordStrength({
-  password,
-}: {
-  password: string;
-}) {
+/* ============================================================
+   PASSWORD STRENGTH
+============================================================ */
+
+function PasswordStrength({ password }: { password: string }) {
   const score = useMemo(() => {
     if (!password) return 0;
 
@@ -601,19 +669,12 @@ function PasswordStrength({
     return 3;
   }, [password]);
 
-  const labels = {
-    0: "Enter a password",
-    1: "Weak password",
-    2: "Good password",
-    3: "Strong password",
-  };
+  const labels = ["Enter a password", "Weak", "Good", "Strong"];
 
   return (
     <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-xs font-black text-gray-700">
-          Password strength
-        </p>
+        <p className="text-xs font-black text-gray-700">Password strength</p>
 
         <p
           className={[
@@ -627,7 +688,7 @@ function PasswordStrength({
                   : "text-gray-400",
           ].join(" ")}
         >
-          {labels[score as 0 | 1 | 2 | 3]}
+          {labels[score]}
         </p>
       </div>
 
@@ -652,45 +713,37 @@ function PasswordStrength({
   );
 }
 
+/* ============================================================
+   SECURITY
+============================================================ */
+
 function SecuritySection() {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  const [showCurrent, setShowCurrent] = useState(false);
+  const [showNew, setShowNew] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
-  const [currentPassword, setCurrentPassword] =
-    useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
-
-  const [showCurrentPassword, setShowCurrentPassword] =
-    useState(false);
-  const [showNewPassword, setShowNewPassword] =
-    useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] =
-    useState(false);
-
   const passwordsMatch =
-    confirmPassword.length > 0 &&
-    newPassword === confirmPassword;
+    confirmPassword.length > 0 && newPassword === confirmPassword;
 
   async function changePassword() {
     setMessage("");
     setError("");
 
-    if (
-      !currentPassword ||
-      !newPassword ||
-      !confirmPassword
-    ) {
+    if (!currentPassword || !newPassword || !confirmPassword) {
       setError("Please complete all password fields.");
       return;
     }
 
     if (newPassword.length < 8) {
-      setError(
-        "Your new password must contain at least 8 characters.",
-      );
+      setError("Your new password must contain at least 8 characters.");
       return;
     }
 
@@ -709,47 +762,18 @@ function SecuritySection() {
     try {
       setSaving(true);
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Authentication session not found.",
-        );
-      }
-
-      const response = await fetch(
-        "/api/auth/change-password",
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            current_password: currentPassword,
-            new_password: newPassword,
-          }),
-        },
-      );
-
-      const data = await response.json().catch(
-        () => null,
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail ||
-            "Unable to change your password.",
-        );
-      }
+      await apiRequest("/api/auth/change-password", {
+        method: "POST",
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+        }),
+      });
 
       setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
-
-      setMessage(
-        "Your password has been changed successfully.",
-      );
+      setMessage("Your password has been changed successfully.");
     } catch (err) {
       setError(
         err instanceof Error
@@ -763,25 +787,13 @@ function SecuritySection() {
 
   return (
     <div className="space-y-7">
-      <div>
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-          Security
-        </p>
+      <SectionHeader
+        eyebrow="Security"
+        title="Protect your account"
+        description="Keep your PayNova account secure with a strong and unique password."
+      />
 
-        <h2 className="mt-2 text-2xl font-black tracking-tight text-gray-950 sm:text-3xl">
-          Protect your account
-        </h2>
-
-        <p className="mt-1 max-w-xl text-sm font-medium leading-6 text-gray-400">
-          Keep your PayNova account secure by using a strong,
-          unique password.
-        </p>
-      </div>
-
-      {message && (
-        <MessageBox type="success" message={message} />
-      )}
-
+      {message && <MessageBox type="success" message={message} />}
       {error && <MessageBox type="error" message={error} />}
 
       <div className="space-y-5">
@@ -793,10 +805,8 @@ function SecuritySection() {
             setError("");
           }}
           autoComplete="current-password"
-          showPassword={showCurrentPassword}
-          onToggleVisibility={() =>
-            setShowCurrentPassword((value) => !value)
-          }
+          showPassword={showCurrent}
+          onToggleVisibility={() => setShowCurrent((value) => !value)}
         />
 
         <PasswordField
@@ -807,10 +817,8 @@ function SecuritySection() {
             setError("");
           }}
           autoComplete="new-password"
-          showPassword={showNewPassword}
-          onToggleVisibility={() =>
-            setShowNewPassword((value) => !value)
-          }
+          showPassword={showNew}
+          onToggleVisibility={() => setShowNew((value) => !value)}
         />
 
         <PasswordStrength password={newPassword} />
@@ -823,19 +831,15 @@ function SecuritySection() {
             setError("");
           }}
           autoComplete="new-password"
-          showPassword={showConfirmPassword}
-          onToggleVisibility={() =>
-            setShowConfirmPassword((value) => !value)
-          }
+          showPassword={showConfirm}
+          onToggleVisibility={() => setShowConfirm((value) => !value)}
         />
 
         {confirmPassword && (
           <p
             className={[
               "text-xs font-bold",
-              passwordsMatch
-                ? "text-emerald-600"
-                : "text-red-600",
+              passwordsMatch ? "text-emerald-600" : "text-red-600",
             ].join(" ")}
           >
             {passwordsMatch
@@ -857,9 +861,9 @@ function SecuritySection() {
             </p>
 
             <p className="mt-1 text-xs font-medium leading-5 text-blue-700">
-              Use at least 8 characters with uppercase and
-              lowercase letters, numbers, and symbols. Avoid
-              reusing your PayNova password on other services.
+              Use at least 8 characters with uppercase and lowercase letters,
+              numbers, and symbols. Never reuse your PayNova password on
+              another service.
             </p>
           </div>
         </div>
@@ -870,7 +874,7 @@ function SecuritySection() {
           type="button"
           onClick={changePassword}
           disabled={saving}
-          className="w-full rounded-xl bg-[#635BFF] px-5 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(99,91,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto"
+          className="w-full rounded-xl bg-[#635BFF] px-5 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(99,91,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {saving ? "Updating..." : "Update password"}
         </button>
@@ -878,6 +882,10 @@ function SecuritySection() {
     </div>
   );
 }
+
+/* ============================================================
+   NOTIFICATION ROW
+============================================================ */
 
 function NotificationRow({
   title,
@@ -898,9 +906,7 @@ function NotificationRow({
     <div className="flex items-center justify-between gap-5 p-5 transition hover:bg-gray-50/70">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-black text-gray-900">
-            {title}
-          </p>
+          <p className="text-sm font-black text-gray-900">{title}</p>
 
           {required && (
             <span className="rounded-full bg-gray-100 px-2 py-1 text-[9px] font-black uppercase tracking-wider text-gray-500">
@@ -924,85 +930,144 @@ function NotificationRow({
   );
 }
 
+/* ============================================================
+   NOTIFICATIONS
+============================================================ */
+
 function NotificationsSection() {
   const [preferences, setPreferences] =
     useState<NotificationPreferences>(
       DEFAULT_NOTIFICATION_PREFERENCES,
     );
 
-  const [savedMessage, setSavedMessage] =
-    useState("");
+  const [savedPreferences, setSavedPreferences] =
+    useState<NotificationPreferences>(
+      DEFAULT_NOTIFICATION_PREFERENCES,
+    );
+
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+
+  const hasChanges =
+    JSON.stringify(preferences) !== JSON.stringify(savedPreferences);
+
+  async function loadPreferences() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await apiRequest<NotificationPreferences>(
+        "/api/notifications/preferences",
+      );
+
+      const normalized = {
+        ...DEFAULT_NOTIFICATION_PREFERENCES,
+        ...data,
+        securityAlerts: true,
+      };
+
+      setPreferences(normalized);
+      setSavedPreferences(normalized);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load notification preferences.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
 
   useEffect(() => {
-    setPreferences(getNotificationPreferences());
+    void loadPreferences();
   }, []);
 
   function updatePreference(
     key: keyof NotificationPreferences,
     value: boolean,
   ) {
-    setPreferences((current) => {
-      const updated = {
-        ...current,
-        [key]: value,
-      };
+    if (key === "securityAlerts") return;
 
-      saveNotificationPreferences(updated);
+    setPreferences((current) => ({
+      ...current,
+      [key]: value,
+    }));
 
-      return updated;
-    });
-
-    setSavedMessage(
-      "Notification preference saved.",
-    );
-
-    window.setTimeout(() => {
-      setSavedMessage("");
-    }, 2200);
+    setMessage("");
+    setError("");
   }
 
   async function savePreferences() {
-    setSaving(true);
+    try {
+      setSaving(true);
+      setError("");
+      setMessage("");
 
-    saveNotificationPreferences(preferences);
+      const payload = {
+        ...preferences,
+        securityAlerts: true,
+      };
 
-    await new Promise((resolve) =>
-      setTimeout(resolve, 350),
+      const data = await apiRequest<NotificationPreferences>(
+        "/api/notifications/preferences",
+        {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        },
+      );
+
+      const normalized = {
+        ...DEFAULT_NOTIFICATION_PREFERENCES,
+        ...data,
+        securityAlerts: true,
+      };
+
+      setPreferences(normalized);
+      setSavedPreferences(normalized);
+      setMessage("Your notification preferences have been saved.");
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to save notification preferences.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="space-y-5">
+        <div className="h-3 w-28 animate-pulse rounded-full bg-gray-100" />
+        <div className="h-9 w-64 animate-pulse rounded-xl bg-gray-100" />
+        <div className="h-5 w-full max-w-xl animate-pulse rounded-lg bg-gray-100" />
+
+        <div className="mt-7 overflow-hidden rounded-2xl border border-gray-100">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-28 animate-pulse border-b border-gray-100 bg-gray-50 last:border-0"
+            />
+          ))}
+        </div>
+      </div>
     );
-
-    setSaving(false);
-    setSavedMessage(
-      "Your notification preferences are saved.",
-    );
-
-    window.setTimeout(() => {
-      setSavedMessage("");
-    }, 2500);
   }
 
   return (
     <div className="space-y-7">
-      <div>
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-          Notifications
-        </p>
+      <SectionHeader
+        eyebrow="Notifications"
+        title="Notification preferences"
+        description="Choose which PayNova updates you want to receive."
+      />
 
-        <h2 className="mt-2 text-2xl font-black tracking-tight text-gray-950 sm:text-3xl">
-          Notification preferences
-        </h2>
-
-        <p className="mt-1 max-w-xl text-sm font-medium leading-6 text-gray-400">
-          Choose which PayNova updates you want to receive.
-        </p>
-      </div>
-
-      {savedMessage && (
-        <MessageBox
-          type="success"
-          message={savedMessage}
-        />
-      )}
+      {message && <MessageBox type="success" message={message} />}
+      {error && <MessageBox type="error" message={error} />}
 
       <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
         <NotificationRow
@@ -1010,10 +1075,7 @@ function NotificationsSection() {
           description="Receive important PayNova updates, account messages, and service communications through email."
           enabled={preferences.emailNotifications}
           onChange={(value) =>
-            updatePreference(
-              "emailNotifications",
-              value,
-            )
+            updatePreference("emailNotifications", value)
           }
         />
 
@@ -1024,10 +1086,7 @@ function NotificationsSection() {
           description="Get notified when deposits, withdrawals, payments, or other wallet transactions change."
           enabled={preferences.transactionAlerts}
           onChange={(value) =>
-            updatePreference(
-              "transactionAlerts",
-              value,
-            )
+            updatePreference("transactionAlerts", value)
           }
         />
 
@@ -1036,13 +1095,8 @@ function NotificationsSection() {
         <NotificationRow
           title="Security alerts"
           description="Receive important alerts about password changes, authentication, and other security events."
-          enabled={preferences.securityAlerts}
-          onChange={() =>
-            updatePreference(
-              "securityAlerts",
-              true,
-            )
-          }
+          enabled
+          onChange={() => undefined}
           disabled
           required
         />
@@ -1054,10 +1108,7 @@ function NotificationsSection() {
           description="Receive updates about task submissions, verification results, rewards, and task activity."
           enabled={preferences.taskNotifications}
           onChange={(value) =>
-            updatePreference(
-              "taskNotifications",
-              value,
-            )
+            updatePreference("taskNotifications", value)
           }
         />
       </div>
@@ -1074,19 +1125,25 @@ function NotificationsSection() {
             </p>
 
             <p className="mt-1 text-xs font-medium leading-5 text-amber-700">
-              PayNova may send critical security messages when
-              necessary to protect your account.
+              Critical security messages cannot be disabled because they help
+              protect your account.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="flex justify-end border-t border-gray-100 pt-5">
+      <div className="flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs font-medium text-gray-400">
+          {hasChanges
+            ? "You have unsaved notification changes."
+            : "Your notification preferences are up to date."}
+        </p>
+
         <button
           type="button"
           onClick={savePreferences}
-          disabled={saving}
-          className="w-full rounded-xl bg-[#635BFF] px-5 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(99,91,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0 sm:w-auto"
+          disabled={saving || !hasChanges}
+          className="w-full rounded-xl bg-[#635BFF] px-5 py-3.5 text-sm font-black text-white shadow-[0_8px_20px_rgba(99,91,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
         >
           {saving ? "Saving..." : "Save preferences"}
         </button>
@@ -1095,11 +1152,11 @@ function NotificationsSection() {
   );
 }
 
-function AccountSection({
-  profile,
-}: {
-  profile: UserProfile;
-}) {
+/* ============================================================
+   ACCOUNT
+============================================================ */
+
+function AccountSection({ profile }: { profile: UserProfile }) {
   function contactSupport() {
     window.location.href =
       "mailto:support@paynova.com?subject=PayNova%20Account%20Support";
@@ -1107,43 +1164,25 @@ function AccountSection({
 
   return (
     <div className="space-y-7">
-      <div>
-        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-          Account
-        </p>
-
-        <h2 className="mt-2 text-2xl font-black tracking-tight text-gray-950 sm:text-3xl">
-          Account information
-        </h2>
-
-        <p className="mt-1 max-w-xl text-sm font-medium leading-6 text-gray-400">
-          Review the current status and basic information
-          associated with your PayNova account.
-        </p>
-      </div>
+      <SectionHeader
+        eyebrow="Account"
+        title="Account information"
+        description="Review your current PayNova account status and information."
+      />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5 transition hover:border-gray-300 hover:bg-white">
-          <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-            Account ID
-          </p>
+        <AccountInfoCard
+          label="Account ID"
+          value={`#${profile.id}`}
+          breakAll
+        />
 
-          <p className="mt-2 break-all text-xl font-black tracking-tight text-gray-950">
-            #{profile.id}
-          </p>
-        </div>
+        <AccountInfoCard
+          label="Account type"
+          value={getDisplayRole(profile.role)}
+        />
 
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5 transition hover:border-gray-300 hover:bg-white">
-          <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
-            Account type
-          </p>
-
-          <p className="mt-2 text-xl font-black capitalize tracking-tight text-gray-950">
-            {profile.role}
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5 transition hover:border-gray-300 hover:bg-white">
+        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
           <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
             Account status
           </p>
@@ -1152,53 +1191,38 @@ function AccountSection({
             <span
               className={[
                 "h-2.5 w-2.5 rounded-full",
-                profile.is_active
-                  ? "bg-emerald-500 shadow-[0_0_0_4px_rgba(16,185,129,0.12)]"
-                  : "bg-red-500",
+                profile.is_active ? "bg-emerald-500" : "bg-red-500",
               ].join(" ")}
             />
 
-            <span className="text-xl font-black tracking-tight text-gray-950">
-              {profile.is_active
-                ? "Active"
-                : "Inactive"}
+            <span className="text-xl font-black text-gray-950">
+              {profile.is_active ? "Active" : "Inactive"}
             </span>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5 transition hover:border-gray-300 hover:bg-white">
+        <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
           <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
             Verification
           </p>
 
           <div className="mt-2">
-            <StatusBadge
-              tone={
-                profile.is_verified
-                  ? "green"
-                  : "orange"
-              }
-            >
-              {profile.is_verified
-                ? "Verified"
-                : "Pending"}
+            <StatusBadge tone={profile.is_verified ? "green" : "orange"}>
+              {profile.is_verified ? "Verified" : "Pending"}
             </StatusBadge>
           </div>
         </div>
       </div>
 
       <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-        <p className="text-sm font-black text-gray-900">
-          Account email
-        </p>
+        <p className="text-sm font-black text-gray-900">Account email</p>
 
         <p className="mt-2 break-all text-sm font-semibold text-gray-600">
           {profile.email}
         </p>
 
         <p className="mt-2 text-xs font-medium leading-5 text-gray-400">
-          This is the primary email associated with your
-          PayNova account.
+          This is the primary email associated with your PayNova account.
         </p>
       </div>
 
@@ -1214,16 +1238,14 @@ function AccountSection({
             </p>
 
             <p className="mt-1 text-xs font-medium leading-5 text-red-700">
-              Contact PayNova support if you need to permanently
-              close your account. Account closure should only be
-              performed after your balance and pending
-              transactions have been resolved.
+              Contact PayNova support if you need to permanently close your
+              account.
             </p>
 
             <button
               type="button"
               onClick={contactSupport}
-              className="mt-4 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-black text-red-600 transition hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-500/10"
+              className="mt-4 rounded-xl border border-red-200 bg-white px-4 py-2.5 text-xs font-black text-red-600 transition hover:bg-red-100"
             >
               Contact support
             </button>
@@ -1234,34 +1256,65 @@ function AccountSection({
   );
 }
 
+function AccountInfoCard({
+  label,
+  value,
+  breakAll = false,
+}: {
+  label: string;
+  value: string;
+  breakAll?: boolean;
+}) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-gray-50 p-5">
+      <p className="text-[10px] font-black uppercase tracking-wider text-gray-400">
+        {label}
+      </p>
+
+      <p
+        className={[
+          "mt-2 text-xl font-black text-gray-950",
+          breakAll ? "break-all" : "",
+        ].join(" ")}
+      >
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================
+   LOADING
+============================================================ */
+
 function SettingsSkeleton() {
   return (
     <div className="min-h-screen bg-gray-50 px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px]">
-        <div className="animate-pulse">
-          <div className="h-3 w-28 rounded-full bg-gray-200" />
-          <div className="mt-3 h-10 w-48 rounded-xl bg-gray-200" />
-          <div className="mt-3 h-5 w-full max-w-2xl rounded-lg bg-gray-100" />
+      <div className="mx-auto max-w-[1400px] animate-pulse">
+        <div className="h-3 w-28 rounded-full bg-gray-200" />
+        <div className="mt-3 h-10 w-48 rounded-xl bg-gray-200" />
+        <div className="mt-3 h-5 w-full max-w-2xl rounded-lg bg-gray-100" />
 
-          <div className="mt-8 grid gap-6 lg:grid-cols-[310px_minmax(0,1fr)]">
-            <div className="space-y-3">
-              {Array.from({ length: 4 }).map(
-                (_, index) => (
-                  <div
-                    key={index}
-                    className="h-[94px] rounded-2xl bg-gray-100"
-                  />
-                ),
-              )}
-            </div>
-
-            <div className="min-h-[550px] rounded-2xl bg-gray-100" />
+        <div className="mt-8 grid gap-6 lg:grid-cols-[310px_minmax(0,1fr)]">
+          <div className="space-y-3">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                key={index}
+                className="h-[94px] rounded-2xl bg-gray-100"
+              />
+            ))}
           </div>
+
+          <div className="min-h-[550px] rounded-2xl bg-gray-100" />
         </div>
       </div>
     </div>
   );
 }
+
+/* ============================================================
+   ERROR
+============================================================ */
 
 function SettingsError({
   message,
@@ -1278,19 +1331,18 @@ function SettingsError({
             !
           </div>
 
-          <h1 className="mt-5 text-xl font-black tracking-tight text-gray-950">
+          <h1 className="mt-5 text-xl font-black text-gray-950">
             Settings unavailable
           </h1>
 
           <p className="mt-2 max-w-lg text-sm font-medium leading-6 text-gray-500">
-            {message ||
-              "We couldn't load your account settings. Please try again."}
+            {message || "We couldn't load your account settings."}
           </p>
 
           <button
             type="button"
             onClick={onRetry}
-            className="mt-6 rounded-xl bg-[#635BFF] px-5 py-3 text-sm font-black text-white transition hover:bg-[#5148e8] focus:outline-none focus:ring-4 focus:ring-[#635BFF]/10"
+            className="mt-6 rounded-xl bg-[#635BFF] px-5 py-3 text-sm font-black text-white transition hover:bg-[#5148e8]"
           >
             Try again
           </button>
@@ -1300,13 +1352,14 @@ function SettingsError({
   );
 }
 
-export default function SettingsPage() {
-  const [profile, setProfile] =
-    useState<UserProfile | null>(null);
+/* ============================================================
+   PAGE
+============================================================ */
 
+export default function SettingsPage() {
+  const [profile, setProfile] = useState<UserProfile | null>(null);
   const [activeSection, setActiveSection] =
     useState<SettingsSectionId>("profile");
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -1315,41 +1368,9 @@ export default function SettingsPage() {
       setLoading(true);
       setError("");
 
-      const token = getToken();
+      const data = await apiRequest<UserProfile>("/api/profile");
 
-      if (!token) {
-        throw new Error(
-          "Authentication session not found.",
-        );
-      }
-
-      const response = await fetch("/api/profile", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      });
-
-      const data = await response.json().catch(
-        () => null,
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail ||
-            "Unable to load your profile.",
-        );
-      }
-
-      if (!data || typeof data !== "object") {
-        throw new Error(
-          "Invalid profile response.",
-        );
-      }
-
-      setProfile(data as UserProfile);
+      setProfile(data);
     } catch (err) {
       setError(
         err instanceof Error
@@ -1370,16 +1391,12 @@ export default function SettingsPage() {
   }
 
   if (error || !profile) {
-    return (
-      <SettingsError
-        message={error}
-        onRetry={loadProfile}
-      />
-    );
+    return <SettingsError message={error} onRetry={loadProfile} />;
   }
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-gray-50">
+      {/* HEADER */}
       <header className="border-b border-gray-200 bg-white">
         <div className="px-4 py-7 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-[1400px]">
@@ -1394,8 +1411,8 @@ export default function SettingsPage() {
                 </h1>
 
                 <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-gray-500">
-                  Manage your PayNova profile, security,
-                  notifications, and account preferences.
+                  Manage your PayNova profile, security, notifications, and
+                  account preferences.
                 </p>
               </div>
 
@@ -1406,8 +1423,7 @@ export default function SettingsPage() {
 
                 <div className="min-w-0">
                   <p className="truncate text-sm font-black text-gray-900">
-                    {profile.first_name}{" "}
-                    {profile.last_name}
+                    {profile.first_name} {profile.last_name}
                   </p>
 
                   <p className="max-w-[180px] truncate text-xs font-medium text-gray-400">
@@ -1420,21 +1436,20 @@ export default function SettingsPage() {
         </div>
       </header>
 
+      {/* CONTENT */}
       <div className="px-4 py-5 sm:px-6 sm:py-7 lg:px-8">
         <div className="mx-auto max-w-[1400px]">
+          {/* MOBILE NAV */}
           <div className="mb-5 overflow-x-auto pb-1 lg:hidden">
             <div className="flex min-w-max gap-2">
               {settingsSections.map((section) => {
-                const active =
-                  activeSection === section.id;
+                const active = activeSection === section.id;
 
                 return (
                   <button
                     key={section.id}
                     type="button"
-                    onClick={() =>
-                      setActiveSection(section.id)
-                    }
+                    onClick={() => setActiveSection(section.id)}
                     className={[
                       "rounded-xl border px-4 py-2.5 text-xs font-black transition",
                       active
@@ -1450,32 +1465,25 @@ export default function SettingsPage() {
           </div>
 
           <div className="grid gap-6 lg:grid-cols-[310px_minmax(0,1fr)]">
+            {/* DESKTOP SIDEBAR */}
             <aside className="hidden space-y-3 lg:block">
               {settingsSections.map((section) => (
                 <SettingsCard
                   key={section.id}
                   section={section}
-                  active={
-                    activeSection === section.id
-                  }
-                  onClick={() =>
-                    setActiveSection(section.id)
-                  }
+                  active={activeSection === section.id}
+                  onClick={() => setActiveSection(section.id)}
                 />
               ))}
             </aside>
 
+            {/* MAIN PANEL */}
             <main className="min-w-0 rounded-2xl border border-gray-200 bg-white p-5 shadow-[0_8px_30px_rgba(15,23,42,0.035)] sm:p-7 lg:p-8">
               {activeSection === "profile" && (
-                <ProfileSection
-                  profile={profile}
-                  onSaved={setProfile}
-                />
+                <ProfileSection profile={profile} onSaved={setProfile} />
               )}
 
-              {activeSection === "security" && (
-                <SecuritySection />
-              )}
+              {activeSection === "security" && <SecuritySection />}
 
               {activeSection === "notifications" && (
                 <NotificationsSection />

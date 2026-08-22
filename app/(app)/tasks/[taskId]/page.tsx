@@ -11,8 +11,7 @@ import {
 } from "@/lib/api";
 
 function formatNaira(value: string | number) {
-  const amount =
-    typeof value === "number" ? value : Number(value);
+  const amount = typeof value === "number" ? value : Number(value);
 
   if (!Number.isFinite(amount)) {
     return "₦0.00";
@@ -127,12 +126,53 @@ function DetailItem({
   );
 }
 
+function LoadingState() {
+  return (
+    <main className="min-h-screen bg-[#f7faf8] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <div className="mx-auto max-w-6xl">
+        <div className="h-4 w-36 animate-pulse rounded-full bg-gray-200" />
+
+        <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="overflow-hidden rounded-[30px] border border-gray-100 bg-white">
+            <div className="animate-pulse p-6 sm:p-8 lg:p-10">
+              <div className="flex gap-2">
+                <div className="h-7 w-24 rounded-full bg-gray-100" />
+                <div className="h-7 w-20 rounded-full bg-gray-100" />
+                <div className="h-7 w-24 rounded-full bg-gray-100" />
+              </div>
+
+              <div className="mt-6 h-12 w-4/5 rounded-xl bg-gray-100" />
+
+              <div className="mt-4 space-y-2">
+                <div className="h-4 w-full rounded bg-gray-100" />
+                <div className="h-4 w-5/6 rounded bg-gray-100" />
+              </div>
+
+              <div className="mt-8 h-36 rounded-[26px] bg-gray-100" />
+
+              <div className="mt-10 h-5 w-40 rounded bg-gray-100" />
+              <div className="mt-4 h-40 rounded-2xl bg-gray-100" />
+
+              <div className="mt-8 h-5 w-36 rounded bg-gray-100" />
+              <div className="mt-4 h-16 rounded-2xl bg-gray-100" />
+            </div>
+          </div>
+
+          <div className="h-[540px] animate-pulse rounded-[30px] border border-gray-100 bg-white" />
+        </div>
+      </div>
+    </main>
+  );
+}
+
 function ErrorState({
   message,
   onBack,
+  onRetry,
 }: {
   message: string;
   onBack: () => void;
+  onRetry?: () => void;
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f7faf8] px-4 py-10">
@@ -146,21 +186,33 @@ function ErrorState({
         </p>
 
         <h1 className="mt-2 text-2xl font-black tracking-[-0.04em] text-[#12372a]">
-          This task is no longer available
+          We couldn't open this task
         </h1>
 
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray-500">
           {message ||
-            "The task may have been completed, removed, or is no longer available to you."}
+            "This task may have been completed, removed, or is no longer available to you."}
         </p>
 
-        <button
-          type="button"
-          onClick={onBack}
-          className="mt-7 inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-6 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 active:scale-[0.98]"
-        >
-          Back to task marketplace
-        </button>
+        <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="min-h-11 flex-1 rounded-xl border border-gray-200 bg-white px-5 py-3 text-xs font-black text-gray-700 transition hover:border-emerald-200 hover:text-emerald-700 active:scale-[0.98]"
+            >
+              Try again
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onBack}
+            className="min-h-11 flex-1 rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 active:scale-[0.98]"
+          >
+            Back to marketplace
+          </button>
+        </div>
       </div>
     </main>
   );
@@ -176,9 +228,11 @@ function ClaimSuccess({
   onTasks: () => void;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f7faf8] px-4 py-10 text-[#12372a]">
-      <div className="w-full max-w-2xl rounded-[32px] border border-emerald-100 bg-white p-7 text-center shadow-[0_24px_80px_rgba(15,23,42,0.07)] sm:p-10">
-        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-emerald-50 text-3xl font-black text-emerald-600">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#f7faf8] px-4 py-10 text-[#12372a]">
+      <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-72 -translate-x-1/2 rounded-full bg-emerald-200/30 blur-3xl" />
+
+      <div className="relative w-full max-w-2xl rounded-[32px] border border-emerald-100 bg-white p-7 text-center shadow-[0_24px_80px_rgba(15,23,42,0.07)] sm:p-10">
+        <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[26px] bg-emerald-50 text-3xl font-black text-emerald-600 ring-8 ring-emerald-50/50">
           ✓
         </div>
 
@@ -187,20 +241,16 @@ function ClaimSuccess({
         </p>
 
         <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] sm:text-4xl">
-          Your task is now reserved
+          Your task is reserved
         </h1>
 
         <p className="mx-auto mt-3 max-w-lg text-sm leading-6 text-gray-500">
-          The task has been reserved for you. Complete the required
-          steps within your claim period and submit your proof for
-          verification.
+          The task is now held for you. Complete the required steps
+          within your claim period and submit your proof for review.
         </p>
 
         <div className="mt-7 grid gap-3 sm:grid-cols-2">
-          <DetailItem
-            label="Claim ID"
-            value={`#${claim.id}`}
-          />
+          <DetailItem label="Claim ID" value={`#${claim.id}`} />
 
           <DetailItem
             label="Task reward"
@@ -235,18 +285,24 @@ function ClaimSuccess({
 
               <p className="mt-1 text-[11px] leading-5 text-emerald-700/80">
                 Complete the task, submit the required proof, and wait
-                for verification. Your reward is credited after the
-                submission successfully passes review.
+                for verification. Your reward will be credited after
+                successful review.
               </p>
             </div>
           </div>
         </div>
 
         <div className="mt-4 rounded-2xl border border-amber-100 bg-amber-50 p-4 text-left">
-          <p className="text-[11px] font-semibold leading-5 text-amber-700">
-            Remember: your claim has a time limit. Make sure you
-            complete the task before the claim expires.
-          </p>
+          <div className="flex gap-3">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-black text-amber-600">
+              !
+            </span>
+
+            <p className="text-[11px] font-semibold leading-5 text-amber-700">
+              Your claim has a time limit. Start the task as soon as
+              possible so it does not expire.
+            </p>
+          </div>
         </div>
 
         <div className="mt-7 flex flex-col gap-3 sm:flex-row">
@@ -276,7 +332,10 @@ export default function TaskDetailsPage() {
   const router = useRouter();
   const params = useParams();
 
-  const taskId = Number(params.taskId);
+  const rawTaskId = params.taskId;
+  const taskId = Number(
+    Array.isArray(rawTaskId) ? rawTaskId[0] : rawTaskId,
+  );
 
   const [task, setTask] = useState<Task | null>(null);
 
@@ -291,16 +350,44 @@ export default function TaskDetailsPage() {
 
   const [claim, setClaim] = useState<TaskClaim | null>(null);
 
-  useEffect(() => {
+  async function loadTask() {
     if (!Number.isInteger(taskId) || taskId <= 0) {
       setError("The task link is invalid.");
       setLoading(false);
       return;
     }
 
+    try {
+      setLoading(true);
+      setError("");
+
+      const data = await getTask(taskId);
+
+      setTask(data);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load this task.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
     let mounted = true;
 
-    async function loadTask() {
+    async function fetchTask() {
+      if (!Number.isInteger(taskId) || taskId <= 0) {
+        if (mounted) {
+          setError("The task link is invalid.");
+          setLoading(false);
+        }
+
+        return;
+      }
+
       try {
         setLoading(true);
         setError("");
@@ -325,7 +412,7 @@ export default function TaskDetailsPage() {
       }
     }
 
-    loadTask();
+    fetchTask();
 
     return () => {
       mounted = false;
@@ -333,7 +420,7 @@ export default function TaskDetailsPage() {
   }, [taskId]);
 
   async function handleClaim() {
-    if (!task || claiming) {
+    if (!task || claiming || !task.is_active) {
       return;
     }
 
@@ -357,18 +444,7 @@ export default function TaskDetailsPage() {
   }
 
   if (loading) {
-    return (
-      <main className="min-h-screen bg-[#f7faf8] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-6xl">
-          <div className="h-4 w-32 animate-pulse rounded-lg bg-white" />
-
-          <div className="mt-7 grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-            <div className="h-[720px] animate-pulse rounded-[30px] bg-white" />
-            <div className="h-[500px] animate-pulse rounded-[30px] bg-white" />
-          </div>
-        </div>
-      </main>
-    );
+    return <LoadingState />;
   }
 
   if (error || !task) {
@@ -376,6 +452,7 @@ export default function TaskDetailsPage() {
       <ErrorState
         message={error || "This task could not be found."}
         onBack={() => router.push("/tasks")}
+        onRetry={loadTask}
       />
     );
   }
@@ -390,27 +467,42 @@ export default function TaskDetailsPage() {
     );
   }
 
-  const taskIsAvailable = task.is_active;
+  const taskIsAvailable =
+    task.is_active &&
+    (task.max_completions === null ||
+      task.completion_count < task.max_completions);
+
+  const completionPercentage =
+    task.max_completions !== null &&
+    task.max_completions > 0
+      ? Math.min(
+          (task.completion_count / task.max_completions) * 100,
+          100,
+        )
+      : 0;
 
   return (
-    <main className="min-h-screen bg-[#f7faf8] px-4 py-6 text-[#12372a] sm:px-6 lg:px-8 lg:py-8">
+    <main className="min-h-screen overflow-x-hidden bg-[#f7faf8] px-4 py-6 text-[#12372a] sm:px-6 lg:px-8 lg:py-8">
       <div className="mx-auto max-w-6xl">
-        {/* BACK */}
+        {/* BACK NAVIGATION */}
 
         <button
           type="button"
           onClick={() => router.push("/tasks")}
-          className="mb-6 inline-flex min-h-10 items-center gap-2 text-xs font-black text-gray-500 transition hover:text-emerald-700"
+          className="mb-6 inline-flex min-h-10 items-center gap-2 rounded-lg text-xs font-black text-gray-500 transition hover:text-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-500/10"
         >
-          <span aria-hidden="true">←</span>
+          <span className="text-base" aria-hidden="true">
+            ←
+          </span>
+
           Back to task marketplace
         </button>
 
-        {/* MARKETPLACE HOURS NOTICE */}
+        {/* MARKETPLACE HOURS */}
 
         <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-emerald-100 bg-emerald-50 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex min-w-0 items-center gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-black text-emerald-600">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-sm font-black text-emerald-600 shadow-sm">
               ◷
             </span>
 
@@ -429,7 +521,7 @@ export default function TaskDetailsPage() {
             </div>
           </div>
 
-          <span className="shrink-0 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-emerald-700">
+          <span className="w-fit shrink-0 rounded-full border border-emerald-100 bg-white px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-emerald-700">
             Africa/Lagos
           </span>
         </div>
@@ -437,7 +529,9 @@ export default function TaskDetailsPage() {
         <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
           {/* MAIN TASK */}
 
-          <section className="min-w-0 overflow-hidden rounded-[30px] border border-gray-200 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.05)]">
+          <section className="min-w-0 overflow-hidden rounded-[30px] border border-gray-200/80 bg-white shadow-[0_20px_60px_rgba(15,23,42,0.05)]">
+            <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400" />
+
             <div className="p-6 sm:p-8 lg:p-10">
               {/* BADGES */}
 
@@ -460,7 +554,7 @@ export default function TaskDetailsPage() {
 
                 {taskIsAvailable ? (
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-emerald-700">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_0_3px_rgba(16,185,129,0.12)]" />
                     Available
                   </span>
                 ) : (
@@ -476,24 +570,24 @@ export default function TaskDetailsPage() {
                 {task.title}
               </h1>
 
-              {/* DESCRIPTION */}
-
               <p className="mt-4 max-w-3xl break-words text-sm leading-7 text-gray-500">
                 {task.description}
               </p>
 
-              {/* REWARD CARD */}
+              {/* REWARD */}
 
-              <div className="relative mt-8 overflow-hidden rounded-[26px] bg-[#12372a] p-6 text-white sm:p-7">
+              <div className="relative mt-8 overflow-hidden rounded-[26px] bg-[#12372a] p-6 text-white shadow-[0_18px_45px_rgba(18,55,42,0.18)] sm:p-7">
                 <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-emerald-400/15 blur-3xl" />
 
+                <div className="pointer-events-none absolute -bottom-20 left-1/3 h-40 w-40 rounded-full bg-teal-400/10 blur-3xl" />
+
                 <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/45">
                       Task reward
                     </p>
 
-                    <p className="mt-2 text-3xl font-black tracking-[-0.045em] sm:text-4xl">
+                    <p className="mt-2 break-words text-3xl font-black tracking-[-0.045em] sm:text-4xl">
                       {formatNaira(task.reward)}
                     </p>
 
@@ -502,7 +596,7 @@ export default function TaskDetailsPage() {
                     </p>
                   </div>
 
-                  <div className="rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-4">
+                  <div className="w-fit shrink-0 rounded-2xl border border-white/10 bg-white/[0.07] px-5 py-4">
                     <p className="text-[9px] font-black uppercase tracking-wider text-white/40">
                       Time to complete
                     </p>
@@ -535,7 +629,7 @@ export default function TaskDetailsPage() {
                 </div>
               </div>
 
-              {/* TASK DESTINATION */}
+              {/* DESTINATION */}
 
               {task.task_url && (
                 <div className="mt-8">
@@ -552,13 +646,13 @@ export default function TaskDetailsPage() {
                     href={task.task_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-3 flex min-h-12 min-w-0 items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-bold text-gray-700 transition hover:border-emerald-200 hover:text-emerald-700"
+                    className="group mt-3 flex min-h-12 min-w-0 items-center justify-between gap-4 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-bold text-gray-700 transition hover:border-emerald-200 hover:text-emerald-700"
                   >
                     <span className="min-w-0 truncate">
                       {task.task_url}
                     </span>
 
-                    <span className="shrink-0 font-black">
+                    <span className="shrink-0 font-black transition-transform group-hover:translate-x-0.5">
                       Open ↗
                     </span>
                   </a>
@@ -576,9 +670,9 @@ export default function TaskDetailsPage() {
                   How your task is reviewed
                 </h2>
 
-                <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-5">
+                <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-black text-gray-800">
                         {formatCategory(
                           task.verification_type,
@@ -623,7 +717,7 @@ export default function TaskDetailsPage() {
 
               <div className="mt-8 rounded-2xl border border-blue-100 bg-blue-50 p-4">
                 <div className="flex gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-black text-blue-600">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-xs font-black text-blue-600 shadow-sm">
                     i
                   </span>
 
@@ -633,9 +727,9 @@ export default function TaskDetailsPage() {
                     </p>
 
                     <p className="mt-1 text-[11px] leading-5 text-blue-700/75">
-                      Only claim this task when you are ready to complete
-                      it. Once claimed, the task is reserved for you and
-                      the countdown begins immediately.
+                      Only reserve this task when you are ready to
+                      begin. Your claim timer starts immediately after
+                      the reservation is confirmed.
                     </p>
                   </div>
                 </div>
@@ -645,17 +739,21 @@ export default function TaskDetailsPage() {
 
           {/* SIDEBAR */}
 
-          <aside className="h-fit rounded-[30px] border border-gray-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.05)] lg:sticky lg:top-6">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-600">
-              Task summary
-            </p>
+          <aside className="h-fit rounded-[30px] border border-gray-200/80 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.05)] lg:sticky lg:top-6">
+            <div className="flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
 
-            <h2 className="mt-2 text-xl font-black tracking-[-0.03em] text-[#12372a]">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-600">
+                Task summary
+              </p>
+            </div>
+
+            <h2 className="mt-3 text-xl font-black tracking-[-0.03em] text-[#12372a]">
               Ready to earn?
             </h2>
 
             <p className="mt-2 text-xs leading-5 text-gray-400">
-              Review the task carefully before reserving your spot.
+              Review everything carefully before reserving your task.
             </p>
 
             <div className="mt-6 grid gap-3">
@@ -703,22 +801,28 @@ export default function TaskDetailsPage() {
                   </p>
                 </div>
 
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200">
+                <div
+                  className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200"
+                  aria-label={`${Math.round(
+                    completionPercentage,
+                  )}% of task capacity used`}
+                >
                   <div
-                    className="h-full rounded-full bg-emerald-500 transition-all"
+                    className="h-full rounded-full bg-emerald-500 transition-all duration-500"
                     style={{
-                      width: `${Math.min(
-                        (task.completion_count /
-                          Math.max(
-                            task.max_completions,
-                            1,
-                          )) *
-                          100,
-                        100,
-                      )}%`,
+                      width: `${completionPercentage}%`,
                     }}
                   />
                 </div>
+
+                <p className="mt-2 text-[9px] font-semibold text-gray-400">
+                  {Math.max(
+                    task.max_completions -
+                      task.completion_count,
+                    0,
+                  )}{" "}
+                  spots remaining
+                </p>
               </div>
             )}
 
@@ -748,11 +852,15 @@ export default function TaskDetailsPage() {
                 setShowConfirmation(true);
               }}
               disabled={!taskIsAvailable || claiming}
-              className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 active:scale-[0.98] focus:outline-none focus:ring-4 focus:ring-emerald-600/15 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:shadow-none"
+              className="mt-6 flex min-h-12 w-full items-center justify-center rounded-xl bg-emerald-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-600/15 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-gray-300 disabled:shadow-none"
             >
               {taskIsAvailable
                 ? "Reserve this task →"
-                : "Task unavailable"}
+                : task.max_completions !== null &&
+                    task.completion_count >=
+                      task.max_completions
+                  ? "Task fully claimed"
+                  : "Task unavailable"}
             </button>
 
             <div className="mt-4 rounded-xl bg-[#f8faf9] p-3">
@@ -762,12 +870,12 @@ export default function TaskDetailsPage() {
                 </span>
 
                 <p className="text-[10px] leading-5 text-gray-500">
-                  Tasks are available between{" "}
+                  Marketplace hours are{" "}
                   <span className="font-black text-gray-700">
-                    9:00 AM and 6:00 PM
+                    9:00 AM – 6:00 PM
                   </span>{" "}
-                  Nigeria time. Your claim has its own completion
-                  deadline.
+                  Nigeria time. Your individual claim has its own
+                  completion deadline.
                 </p>
               </div>
             </div>
@@ -779,12 +887,14 @@ export default function TaskDetailsPage() {
 
       {showConfirmation && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07130e]/55 px-4 py-6 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#07130e]/60 px-3 py-3 backdrop-blur-sm sm:items-center sm:px-4 sm:py-6"
           role="dialog"
           aria-modal="true"
           aria-labelledby="claim-dialog-title"
         >
           <div className="w-full max-w-md overflow-hidden rounded-[30px] bg-white shadow-[0_30px_100px_rgba(0,0,0,0.22)]">
+            <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-emerald-400 to-teal-400" />
+
             <div className="p-6 sm:p-7">
               <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-emerald-50 text-lg font-black text-emerald-600">
                 ✓
@@ -843,34 +953,33 @@ export default function TaskDetailsPage() {
 
               <div className="mt-4 rounded-2xl border border-amber-100 bg-amber-50 p-4">
                 <div className="flex gap-3">
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs text-amber-600">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white text-xs font-black text-amber-600">
                     !
                   </span>
 
                   <p className="text-[11px] font-semibold leading-5 text-amber-700">
-                    Only confirm if you are ready to start. Once
-                    reserved, the claim timer begins and the task is
-                    held for you until the claim expires.
+                    Only confirm if you are ready to start. Your claim
+                    timer begins immediately after reservation.
                   </p>
                 </div>
               </div>
 
               <div className="mt-4 rounded-2xl border border-emerald-100 bg-emerald-50 p-4">
                 <p className="text-[11px] font-semibold leading-5 text-emerald-700">
-                  Rewards are not paid immediately after claiming.
-                  Complete the task and submit the required proof for
-                  verification first.
+                  Claiming does not immediately pay the reward. Complete
+                  the task and submit the required proof for verification
+                  first.
                 </p>
               </div>
 
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+              <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row">
                 <button
                   type="button"
                   disabled={claiming}
                   onClick={() =>
                     setShowConfirmation(false)
                   }
-                  className="min-h-12 flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-black text-gray-700 transition hover:bg-gray-50 disabled:opacity-50"
+                  className="min-h-12 flex-1 rounded-xl border border-gray-200 bg-white px-4 py-3 text-xs font-black text-gray-700 transition hover:bg-gray-50 focus:outline-none focus:ring-4 focus:ring-gray-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Not yet
                 </button>
@@ -879,11 +988,16 @@ export default function TaskDetailsPage() {
                   type="button"
                   disabled={claiming}
                   onClick={handleClaim}
-                  className="min-h-12 flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 disabled:cursor-wait disabled:opacity-50"
+                  className="min-h-12 flex-1 rounded-xl bg-emerald-600 px-4 py-3 text-xs font-black text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-600/15 disabled:cursor-wait disabled:opacity-50"
                 >
-                  {claiming
-                    ? "Reserving..."
-                    : "Yes, reserve task"}
+                  {claiming ? (
+                    <span className="inline-flex items-center justify-center gap-2">
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      Reserving...
+                    </span>
+                  ) : (
+                    "Yes, reserve task"
+                  )}
                 </button>
               </div>
             </div>

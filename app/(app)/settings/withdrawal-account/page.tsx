@@ -1,11 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  FormEvent,
-  useEffect,
-  useState,
-} from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 import {
   createWithdrawalAccount,
@@ -47,9 +43,7 @@ function getAccountForm(account: WithdrawalAccount): FormState {
 }
 
 function maskAccountNumber(accountNumber: string): string {
-  if (!accountNumber) {
-    return "Not provided";
-  }
+  if (!accountNumber) return "Not provided";
 
   if (accountNumber.length <= 4) {
     return "*".repeat(accountNumber.length);
@@ -96,35 +90,19 @@ function validateForm(form: FormState): string | null {
 }
 
 export default function WithdrawalAccountPage() {
-  const [account, setAccount] =
-    useState<WithdrawalAccount | null>(null);
+  const [account, setAccount] = useState<WithdrawalAccount | null>(null);
+  const [form, setForm] = useState<FormState>(emptyForm);
 
-  const [form, setForm] =
-    useState<FormState>(emptyForm);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [editing, setEditing] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showAccountNumber, setShowAccountNumber] = useState(false);
 
-  const [saving, setSaving] =
-    useState(false);
-
-  const [deleting, setDeleting] =
-    useState(false);
-
-  const [editing, setEditing] =
-    useState(false);
-
-  const [showDeleteConfirm, setShowDeleteConfirm] =
-    useState(false);
-
-  const [showAccountNumber, setShowAccountNumber] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
-
-  const [success, setSuccess] =
-    useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   useEffect(() => {
     void loadAccount();
@@ -155,10 +133,7 @@ export default function WithdrawalAccountPage() {
     }
   }
 
-  function updateField(
-    field: keyof FormState,
-    value: string,
-  ) {
+  function updateField(field: keyof FormState, value: string) {
     let nextValue = value;
 
     if (field === "account_number") {
@@ -178,14 +153,10 @@ export default function WithdrawalAccountPage() {
     setSuccess("");
   }
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    if (saving) {
-      return;
-    }
+    if (saving) return;
 
     setError("");
     setSuccess("");
@@ -204,8 +175,7 @@ export default function WithdrawalAccountPage() {
         account_name: form.account_name.trim(),
         account_number: form.account_number.trim(),
         bank_name: form.bank_name.trim(),
-        bank_code:
-          form.bank_code.trim() || undefined,
+        bank_code: form.bank_code.trim() || undefined,
       };
 
       let saved: WithdrawalAccount;
@@ -238,9 +208,7 @@ export default function WithdrawalAccountPage() {
   }
 
   async function handleDelete() {
-    if (deleting) {
-      return;
-    }
+    if (deleting) return;
 
     try {
       setDeleting(true);
@@ -270,9 +238,7 @@ export default function WithdrawalAccountPage() {
   }
 
   function beginEditing() {
-    if (!account) {
-      return;
-    }
+    if (!account) return;
 
     setForm(getAccountForm(account));
     setEditing(true);
@@ -283,12 +249,7 @@ export default function WithdrawalAccountPage() {
   }
 
   function cancelEdit() {
-    setForm(
-      account
-        ? getAccountForm(account)
-        : emptyForm,
-    );
-
+    setForm(account ? getAccountForm(account) : emptyForm);
     setEditing(false);
     setShowAccountNumber(false);
     setError("");
@@ -314,8 +275,8 @@ export default function WithdrawalAccountPage() {
               </h1>
 
               <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-[#667085]">
-                Manage the bank account where your approved
-                PayNova withdrawals will be sent.
+                Manage the bank account where your approved PayNova
+                withdrawals will be sent.
               </p>
             </div>
 
@@ -442,9 +403,7 @@ function Alert({
         {isError ? "!" : "✓"}
       </div>
 
-      <p className="flex-1 text-sm font-bold leading-6">
-        {message}
-      </p>
+      <p className="flex-1 text-sm font-bold leading-6">{message}</p>
 
       <button
         type="button"
@@ -593,10 +552,7 @@ function AccountView({
             </div>
           </div>
 
-          <DetailCard
-            label="Bank"
-            value={account.bank_name}
-          />
+          <DetailCard label="Bank" value={account.bank_name} />
 
           <DetailCard
             label="Bank code"
@@ -680,9 +636,7 @@ function AccountForm({
     field: keyof FormState,
     value: string,
   ) => void;
-  onSubmit: (
-    event: FormEvent<HTMLFormElement>,
-  ) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel?: () => void;
 }) {
   return (
@@ -714,10 +668,7 @@ function AccountForm({
       </div>
 
       <div className="p-6 sm:p-8">
-        <form
-          onSubmit={onSubmit}
-          noValidate
-        >
+        <form onSubmit={onSubmit} noValidate>
           <div className="grid gap-5 sm:grid-cols-2">
             <Input
               id="account_name"
@@ -725,9 +676,7 @@ function AccountForm({
               value={form.account_name}
               placeholder="e.g. John Doe"
               autoComplete="name"
-              onChange={(value) =>
-                onChange("account_name", value)
-              }
+              onChange={(value) => onChange("account_name", value)}
             />
 
             <Input
@@ -739,9 +688,7 @@ function AccountForm({
               autoComplete="off"
               maxLength={10}
               hint={`${form.account_number.length}/10 digits`}
-              onChange={(value) =>
-                onChange("account_number", value)
-              }
+              onChange={(value) => onChange("account_number", value)}
             />
 
             <Input
@@ -750,9 +697,7 @@ function AccountForm({
               value={form.bank_name}
               placeholder="e.g. Access Bank"
               autoComplete="organization"
-              onChange={(value) =>
-                onChange("bank_name", value)
-              }
+              onChange={(value) => onChange("bank_name", value)}
             />
 
             <Input
@@ -764,9 +709,7 @@ function AccountForm({
               autoComplete="off"
               maxLength={20}
               hint="Only enter this if required"
-              onChange={(value) =>
-                onChange("bank_code", value)
-              }
+              onChange={(value) => onChange("bank_code", value)}
             />
           </div>
 
@@ -873,9 +816,7 @@ function Input({
         inputMode={inputMode}
         autoComplete={autoComplete}
         maxLength={maxLength}
-        onChange={(event) =>
-          onChange(event.target.value)
-        }
+        onChange={(event) => onChange(event.target.value)}
         className="mt-2 h-14 w-full rounded-2xl border border-[#e4e7ec] bg-[#fbfcfe] px-4 text-sm font-semibold text-[#101828] outline-none transition duration-200 placeholder:text-[#98a2b3] hover:border-[#d0d5dd] focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
       />
     </div>
@@ -1018,9 +959,7 @@ function DeleteConfirmation({
                 />
               )}
 
-              {deleting
-                ? "Disabling..."
-                : "Disable account"}
+              {deleting ? "Disabling..." : "Disable account"}
             </button>
           </div>
         </div>

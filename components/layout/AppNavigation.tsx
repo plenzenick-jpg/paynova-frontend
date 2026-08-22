@@ -20,8 +20,7 @@ type IconName =
   | "referrals"
   | "menu"
   | "close"
-  | "logout"
-  | "chevron";
+  | "logout";
 
 type NavigationItem = {
   label: string;
@@ -244,13 +243,6 @@ function AppIcon({
         </svg>
       );
 
-    case "chevron":
-      return (
-        <svg {...common}>
-          <path d="m9 18 6-6-6-6" />
-        </svg>
-      );
-
     default:
       return null;
   }
@@ -261,6 +253,26 @@ function PayNovaMark() {
     <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-[13px] bg-gradient-to-br from-green-400 via-green-500 to-green-700 shadow-lg shadow-green-600/20">
       <div className="absolute h-[21px] w-[21px] rounded-[7px] border-[2.5px] border-white" />
       <div className="absolute h-[2.5px] w-3.5 rounded-full bg-white" />
+    </div>
+  );
+}
+
+function UserAvatar({
+  initials,
+  size = "default",
+}: {
+  initials: string;
+  size?: "default" | "small";
+}) {
+  return (
+    <div
+      className={`flex shrink-0 items-center justify-center rounded-full bg-slate-950 font-black text-white ${
+        size === "small"
+          ? "h-9 w-9 text-[10px]"
+          : "h-10 w-10 text-xs"
+      }`}
+    >
+      {initials}
     </div>
   );
 }
@@ -299,7 +311,9 @@ function NavigationLink({
         <AppIcon name={item.icon} size={17} />
       </span>
 
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
+      <span className="min-w-0 flex-1 truncate">
+        {item.label}
+      </span>
 
       {active && (
         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-green-600" />
@@ -308,30 +322,11 @@ function NavigationLink({
   );
 }
 
-function UserAvatar({
-  initials,
-  size = "default",
-}: {
-  initials: string;
-  size?: "default" | "small";
-}) {
-  return (
-    <div
-      className={`flex shrink-0 items-center justify-center rounded-full bg-slate-950 font-black text-white ${
-        size === "small" ? "h-9 w-9 text-[10px]" : "h-10 w-10 text-xs"
-      }`}
-    >
-      {initials}
-    </div>
-  );
-}
-
 export default function AppNavigation() {
   const pathname = usePathname();
   const router = useRouter();
 
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [user, setUser] = useState<ReturnType<typeof getStoredUser>>(null);
 
   useEffect(() => {
@@ -355,24 +350,21 @@ export default function AppNavigation() {
   function handleLogout() {
     clearAuthSession();
     setMobileOpen(false);
-    setProfileOpen(false);
     router.replace("/login");
   }
 
   useEffect(() => {
     setMobileOpen(false);
-    setProfileOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    if (!mobileOpen && !profileOpen) {
+    if (!mobileOpen) {
       return;
     }
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setMobileOpen(false);
-        setProfileOpen(false);
       }
     }
 
@@ -381,7 +373,7 @@ export default function AppNavigation() {
     return () => {
       window.removeEventListener("keydown", handleEscape);
     };
-  }, [mobileOpen, profileOpen]);
+  }, [mobileOpen]);
 
   useEffect(() => {
     if (!mobileOpen) {
@@ -389,6 +381,7 @@ export default function AppNavigation() {
     }
 
     const originalOverflow = document.body.style.overflow;
+
     document.body.style.overflow = "hidden";
 
     return () => {
@@ -425,7 +418,7 @@ export default function AppNavigation() {
           </Link>
         </div>
 
-        {/* NAVIGATION */}
+        {/* DESKTOP NAVIGATION */}
 
         <nav className="flex-1 overflow-y-auto px-4 py-6">
           <p className="mb-3 px-3 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
@@ -456,88 +449,17 @@ export default function AppNavigation() {
                 active={isActive(item.href)}
               />
             ))}
+
+            <NavigationLink
+              item={{
+                label: "Notifications",
+                href: "/notifications",
+                icon: "notifications",
+              }}
+              active={isActive("/notifications")}
+            />
           </div>
         </nav>
-
-        {/* USER AREA */}
-
-        <div className="border-t border-slate-100 p-4">
-          <div className="relative">
-            <button
-              type="button"
-              onClick={() => setProfileOpen((open) => !open)}
-              aria-expanded={profileOpen}
-              aria-haspopup="menu"
-              className="flex w-full items-center gap-3 rounded-[16px] bg-slate-50 p-3 text-left transition hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500"
-            >
-              <UserAvatar initials={initials} />
-
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-black text-slate-900">
-                  {firstName} {lastName}
-                </p>
-
-                <p className="mt-0.5 truncate text-[10px] font-medium text-slate-400">
-                  {user?.email || "PayNova account"}
-                </p>
-              </div>
-
-              <span
-                className={`transition-transform duration-200 ${
-                  profileOpen ? "rotate-90" : ""
-                }`}
-              >
-                <AppIcon name="chevron" size={15} />
-              </span>
-            </button>
-
-            {profileOpen && (
-              <div
-                role="menu"
-                className="absolute bottom-[calc(100%+10px)] left-0 right-0 overflow-hidden rounded-[18px] border border-slate-200 bg-white p-2 shadow-2xl shadow-slate-950/10"
-              >
-                <Link
-                  href="/settings"
-                  role="menuitem"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                    <AppIcon name="settings" size={15} />
-                  </span>
-
-                  Account settings
-                </Link>
-
-                <Link
-                  href="/notifications"
-                  role="menuitem"
-                  className="flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100">
-                    <AppIcon name="notifications" size={15} />
-                  </span>
-
-                  Notifications
-                </Link>
-
-                <div className="my-1 border-t border-slate-100" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={handleLogout}
-                  className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-bold text-red-600 transition hover:bg-red-50"
-                >
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50">
-                    <AppIcon name="logout" size={15} />
-                  </span>
-
-                  Log out
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
       </aside>
 
       {/* =====================================================
@@ -576,9 +498,12 @@ export default function AppNavigation() {
               type="button"
               onClick={() => setMobileOpen((open) => !open)}
               aria-label={
-                mobileOpen ? "Close navigation" : "Open navigation"
+                mobileOpen
+                  ? "Close navigation"
+                  : "Open navigation"
               }
               aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
               className={`flex h-10 w-10 items-center justify-center rounded-xl transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-green-500 ${
                 mobileOpen
                   ? "bg-green-600 text-white"
@@ -593,93 +518,95 @@ export default function AppNavigation() {
           </div>
         </div>
 
-        {/* MOBILE MENU */}
+        {/* MOBILE NAVIGATION */}
 
-        {mobileOpen && (
-          <div className="absolute inset-x-0 top-[68px] max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-slate-100 bg-white px-4 pb-6 pt-3 shadow-2xl shadow-slate-950/10">
-            <div className="mb-4 rounded-[18px] bg-slate-50 p-3">
-              <div className="flex items-center gap-3">
-                <UserAvatar initials={initials} size="small" />
+        <div
+          id="mobile-navigation"
+          className={`absolute inset-x-0 top-[68px] max-h-[calc(100dvh-68px)] overflow-y-auto border-t border-slate-100 bg-white px-4 pb-6 pt-3 shadow-2xl shadow-slate-950/10 transition-all duration-200 ${
+            mobileOpen
+              ? "visible translate-y-0 opacity-100"
+              : "invisible -translate-y-2 opacity-0"
+          }`}
+        >
+          {/* ACCOUNT */}
 
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-black text-slate-900">
-                    {firstName} {lastName}
-                  </p>
+          <div className="mb-4 rounded-[18px] bg-slate-50 p-3.5">
+            <div className="flex items-center gap-3">
+              <UserAvatar
+                initials={initials}
+                size="small"
+              />
 
-                  <p className="truncate text-[10px] text-slate-400">
-                    {user?.email || "PayNova account"}
-                  </p>
-                </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-black text-slate-900">
+                  {firstName} {lastName}
+                </p>
+
+                <p className="truncate text-[10px] text-slate-400">
+                  {user?.email || "PayNova account"}
+                </p>
               </div>
             </div>
-
-            <p className="mb-2 px-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
-              Workspace
-            </p>
-
-            <nav className="space-y-1">
-              {primaryNavigation.map((item) => (
-                <NavigationLink
-                  key={item.href}
-                  item={item}
-                  active={isActive(item.href)}
-                  onClick={() => setMobileOpen(false)}
-                />
-              ))}
-            </nav>
-
-            <div className="my-4 border-t border-slate-100" />
-
-            <p className="mb-2 px-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
-              Account
-            </p>
-
-            <nav className="space-y-1">
-              {accountNavigation.map((item) => (
-                <NavigationLink
-                  key={item.href}
-                  item={item}
-                  active={isActive(item.href)}
-                  onClick={() => setMobileOpen(false)}
-                />
-              ))}
-
-              <Link
-                href="/notifications"
-                onClick={() => setMobileOpen(false)}
-                className={`flex items-center gap-3 rounded-[14px] px-3 py-2.5 text-[13px] font-bold transition ${
-                  isActive("/notifications")
-                    ? "bg-green-50 text-green-700"
-                    : "text-slate-500 hover:bg-slate-50 hover:text-slate-950"
-                }`}
-              >
-                <span
-                  className={`flex h-9 w-9 items-center justify-center rounded-[11px] ${
-                    isActive("/notifications")
-                      ? "bg-green-600 text-white"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  <AppIcon name="notifications" size={17} />
-                </span>
-
-                Notifications
-              </Link>
-
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="mt-2 flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-[13px] font-bold text-red-600 transition hover:bg-red-50"
-              >
-                <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-red-50">
-                  <AppIcon name="logout" size={17} />
-                </span>
-
-                Log out
-              </button>
-            </nav>
           </div>
-        )}
+
+          {/* WORKSPACE */}
+
+          <p className="mb-2 px-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
+            Workspace
+          </p>
+
+          <nav className="space-y-1">
+            {primaryNavigation.map((item) => (
+              <NavigationLink
+                key={item.href}
+                item={item}
+                active={isActive(item.href)}
+                onClick={() => setMobileOpen(false)}
+              />
+            ))}
+          </nav>
+
+          <div className="my-4 border-t border-slate-100" />
+
+          {/* ACCOUNT NAVIGATION */}
+
+          <p className="mb-2 px-2 text-[9px] font-black uppercase tracking-[0.2em] text-slate-400">
+            Account
+          </p>
+
+          <nav className="space-y-1">
+            {accountNavigation.map((item) => (
+              <NavigationLink
+                key={item.href}
+                item={item}
+                active={isActive(item.href)}
+                onClick={() => setMobileOpen(false)}
+              />
+            ))}
+
+            <NavigationLink
+              item={{
+                label: "Notifications",
+                href: "/notifications",
+                icon: "notifications",
+              }}
+              active={isActive("/notifications")}
+              onClick={() => setMobileOpen(false)}
+            />
+
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="mt-2 flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left text-[13px] font-bold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-red-50">
+                <AppIcon name="logout" size={17} />
+              </span>
+
+              Log out
+            </button>
+          </nav>
+        </div>
       </header>
 
       {/* =====================================================
@@ -712,7 +639,9 @@ export default function AppNavigation() {
                   <AppIcon name={item.icon} size={17} />
                 </span>
 
-                <span>{item.shortLabel || item.label}</span>
+                <span>
+                  {item.shortLabel || item.label}
+                </span>
               </Link>
             );
           })}
