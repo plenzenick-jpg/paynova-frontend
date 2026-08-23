@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import {
+  ArrowDownLeft,
   ArrowRight,
   CalendarDays,
   Check,
@@ -35,10 +36,9 @@ import {
 
 type PlanTier = {
   label: string;
-  badgeClass: string;
-  accentClass: string;
-  iconClass: string;
-  numberClass: string;
+  accent: string;
+  soft: string;
+  icon: string;
 };
 
 type NoticeType = "error" | "success";
@@ -168,56 +168,36 @@ function getPlanTier(index: number): PlanTier {
   const tiers: PlanTier[] = [
     {
       label: "Starter",
-      badgeClass:
-        "border-slate-200 bg-slate-50 text-slate-600",
-      accentClass:
-        "from-slate-400 via-slate-500 to-slate-600",
-      iconClass:
-        "bg-slate-100 text-slate-600",
-      numberClass: "text-slate-950",
+      accent: "from-violet-400 to-purple-500",
+      soft: "bg-violet-500/10 text-violet-300",
+      icon: "bg-violet-500/10 text-violet-300",
     },
     {
       label: "Popular",
-      badgeClass:
-        "border-emerald-200 bg-emerald-50 text-emerald-700",
-      accentClass:
-        "from-emerald-500 via-emerald-600 to-teal-600",
-      iconClass:
-        "bg-emerald-50 text-emerald-600",
-      numberClass: "text-emerald-700",
+      accent: "from-fuchsia-400 to-violet-500",
+      soft: "bg-fuchsia-500/10 text-fuchsia-300",
+      icon: "bg-fuchsia-500/10 text-fuchsia-300",
     },
     {
       label: "Premium",
-      badgeClass:
-        "border-amber-200 bg-amber-50 text-amber-700",
-      accentClass:
-        "from-amber-400 via-orange-400 to-orange-500",
-      iconClass:
-        "bg-amber-50 text-amber-600",
-      numberClass: "text-amber-700",
+      accent: "from-amber-400 to-orange-500",
+      soft: "bg-amber-500/10 text-amber-300",
+      icon: "bg-amber-500/10 text-amber-300",
     },
     {
       label: "Exclusive",
-      badgeClass:
-        "border-teal-200 bg-teal-50 text-teal-700",
-      accentClass:
-        "from-teal-500 via-emerald-500 to-emerald-600",
-      iconClass:
-        "bg-teal-50 text-teal-600",
-      numberClass: "text-teal-700",
+      accent: "from-cyan-400 to-blue-500",
+      soft: "bg-cyan-500/10 text-cyan-300",
+      icon: "bg-cyan-500/10 text-cyan-300",
     },
   ];
 
   return (
     tiers[index] ?? {
       label: "Investment",
-      badgeClass:
-        "border-emerald-200 bg-emerald-50 text-emerald-700",
-      accentClass:
-        "from-emerald-500 via-emerald-600 to-teal-600",
-      iconClass:
-        "bg-emerald-50 text-emerald-600",
-      numberClass: "text-emerald-700",
+      accent: "from-violet-400 to-purple-500",
+      soft: "bg-violet-500/10 text-violet-300",
+      icon: "bg-violet-500/10 text-violet-300",
     }
   );
 }
@@ -239,8 +219,8 @@ function getStatusConfig(status: string) {
     return {
       label: "Active",
       className:
-        "border-emerald-200 bg-emerald-50 text-emerald-700",
-      dot: "bg-emerald-500",
+        "border-emerald-400/15 bg-emerald-400/10 text-emerald-300",
+      dot: "bg-emerald-400",
     };
   }
 
@@ -248,8 +228,8 @@ function getStatusConfig(status: string) {
     return {
       label: "Completed",
       className:
-        "border-blue-200 bg-blue-50 text-blue-700",
-      dot: "bg-blue-500",
+        "border-blue-400/15 bg-blue-400/10 text-blue-300",
+      dot: "bg-blue-400",
     };
   }
 
@@ -257,16 +237,16 @@ function getStatusConfig(status: string) {
     return {
       label: "Cancelled",
       className:
-        "border-red-200 bg-red-50 text-red-700",
-      dot: "bg-red-500",
+        "border-red-400/15 bg-red-400/10 text-red-300",
+      dot: "bg-red-400",
     };
   }
 
   return {
     label: status || "Pending",
     className:
-      "border-amber-200 bg-amber-50 text-amber-700",
-    dot: "bg-amber-500",
+      "border-amber-400/15 bg-amber-400/10 text-amber-300",
+    dot: "bg-amber-400",
   };
 }
 
@@ -283,7 +263,7 @@ function InvestmentStatus({
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.08em] ${config.className}`}
+      className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] ${config.className}`}
     >
       <span
         className={`h-1.5 w-1.5 rounded-full ${config.dot}`}
@@ -308,17 +288,17 @@ function Notice({
   return (
     <div
       role={isError ? "alert" : "status"}
-      className={`mb-7 flex items-start gap-3 rounded-[22px] border p-4 shadow-sm ${
+      className={`mb-7 flex items-start gap-3 rounded-[22px] border p-4 ${
         isError
-          ? "border-red-100 bg-red-50"
-          : "border-emerald-100 bg-emerald-50"
+          ? "border-red-500/15 bg-red-500/[0.06]"
+          : "border-emerald-500/15 bg-emerald-500/[0.06]"
       }`}
     >
       <div
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white ${
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
           isError
-            ? "text-red-600"
-            : "text-emerald-600"
+            ? "bg-red-500/10 text-red-300"
+            : "bg-emerald-500/10 text-emerald-300"
         }`}
       >
         {isError ? (
@@ -331,9 +311,7 @@ function Notice({
       <div className="min-w-0 flex-1">
         <p
           className={`text-sm font-black ${
-            isError
-              ? "text-red-900"
-              : "text-emerald-900"
+            isError ? "text-red-200" : "text-emerald-200"
           }`}
         >
           {isError
@@ -343,9 +321,7 @@ function Notice({
 
         <p
           className={`mt-1 break-words text-xs leading-5 ${
-            isError
-              ? "text-red-700"
-              : "text-emerald-700"
+            isError ? "text-red-300/80" : "text-emerald-300/80"
           }`}
         >
           {message}
@@ -357,7 +333,7 @@ function Notice({
           type="button"
           onClick={onRetry}
           disabled={retrying}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 py-2 text-[10px] font-black text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-[10px] font-black text-slate-300 transition hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <RefreshCw
             className={`h-3.5 w-3.5 ${
@@ -389,28 +365,26 @@ function SummaryCard({
   positive?: boolean;
 }) {
   return (
-    <div className="group rounded-[22px] border border-slate-100 bg-white/80 p-4 shadow-sm transition duration-300 hover:-translate-y-0.5 hover:border-emerald-100 hover:shadow-md sm:p-5">
+    <div className="group rounded-[22px] border border-white/[0.07] bg-white/[0.035] p-4 transition duration-300 hover:-translate-y-0.5 hover:border-violet-400/20 hover:bg-white/[0.055] sm:p-5">
       <div className="flex items-center gap-2.5">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 transition group-hover:bg-emerald-100">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300 transition group-hover:bg-violet-500/15">
           {icon}
         </div>
 
-        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">
+        <p className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-500">
           {label}
         </p>
       </div>
 
       <p
         className={`mt-3 truncate text-xl font-black tracking-tight sm:text-[22px] ${
-          positive
-            ? "text-emerald-600"
-            : "text-slate-950"
+          positive ? "text-emerald-300" : "text-white"
         }`}
       >
         {value}
       </p>
 
-      <p className="mt-1 text-[10px] font-medium text-slate-400">
+      <p className="mt-1 text-[10px] font-medium text-slate-500">
         {description}
       </p>
     </div>
@@ -423,43 +397,31 @@ function SummaryCard({
 
 function PlanSkeleton() {
   return (
-    <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_12px_40px_rgba(15,23,42,0.04)]">
-      <div className="h-1.5 animate-pulse bg-slate-100" />
+    <div className="overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#11131d]">
+      <div className="h-1.5 animate-pulse bg-white/[0.06]" />
 
       <div className="animate-pulse p-5 sm:p-6">
-        <div className="flex items-center justify-between">
-          <div className="h-6 w-20 rounded-full bg-slate-100" />
-          <div className="h-4 w-16 rounded bg-slate-100" />
-        </div>
+        <div className="h-6 w-20 rounded-full bg-white/[0.06]" />
 
         <div className="mt-6 flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-slate-100" />
+          <div className="h-11 w-11 rounded-2xl bg-white/[0.06]" />
+
           <div>
-            <div className="h-5 w-28 rounded bg-slate-100" />
-            <div className="mt-2 h-2.5 w-20 rounded bg-slate-100" />
+            <div className="h-5 w-28 rounded bg-white/[0.06]" />
+            <div className="mt-2 h-2.5 w-20 rounded bg-white/[0.06]" />
           </div>
         </div>
 
         <div className="mt-5 space-y-2">
-          <div className="h-3 w-full rounded bg-slate-100" />
-          <div className="h-3 w-4/5 rounded bg-slate-100" />
+          <div className="h-3 w-full rounded bg-white/[0.06]" />
+          <div className="h-3 w-4/5 rounded bg-white/[0.06]" />
         </div>
 
-        <div className="mt-6 h-24 rounded-[22px] bg-slate-100" />
+        <div className="mt-6 h-24 rounded-[22px] bg-white/[0.06]" />
 
-        <div className="mt-5 grid grid-cols-2 gap-4">
-          <div>
-            <div className="h-3 w-20 rounded bg-slate-100" />
-            <div className="mt-2 h-5 w-24 rounded bg-slate-100" />
-          </div>
+        <div className="mt-5 h-16 rounded-2xl bg-white/[0.06]" />
 
-          <div>
-            <div className="ml-auto h-3 w-14 rounded bg-slate-100" />
-            <div className="mt-2 ml-auto h-5 w-16 rounded bg-slate-100" />
-          </div>
-        </div>
-
-        <div className="mt-6 h-12 rounded-2xl bg-slate-100" />
+        <div className="mt-5 h-12 rounded-2xl bg-white/[0.06]" />
       </div>
     </div>
   );
@@ -477,19 +439,19 @@ function InvestmentHistoryCard({
   const progress = getProgress(investment);
 
   return (
-    <article className="overflow-hidden rounded-[24px] border border-slate-200 bg-white p-4 shadow-[0_8px_30px_rgba(15,23,42,0.035)] transition duration-300 hover:border-emerald-200 hover:shadow-[0_14px_40px_rgba(15,23,42,0.065)] sm:p-5">
+    <article className="overflow-hidden rounded-[24px] border border-white/[0.07] bg-white/[0.025] p-4 transition duration-300 hover:border-violet-400/15 hover:bg-white/[0.04] sm:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-600">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-violet-300">
             <TrendingUp className="h-5 w-5" />
           </div>
 
           <div className="min-w-0">
-            <p className="truncate text-sm font-black text-slate-900">
+            <p className="truncate text-sm font-black text-white">
               Investment #{investment.id}
             </p>
 
-            <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-400">
+            <div className="mt-1 flex items-center gap-1.5 text-[10px] text-slate-500">
               <CalendarDays className="h-3.5 w-3.5 shrink-0" />
 
               <span className="truncate">
@@ -503,44 +465,44 @@ function InvestmentHistoryCard({
       </div>
 
       <div className="mt-5 grid grid-cols-2 gap-3">
-        <div className="rounded-2xl bg-slate-50 p-3.5">
-          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">
+        <div className="rounded-2xl bg-white/[0.035] p-3.5">
+          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">
             Investment
           </p>
 
-          <p className="mt-1.5 text-sm font-black text-slate-900">
+          <p className="mt-1.5 text-sm font-black text-white">
             {formatNaira(investment.amount)}
           </p>
         </div>
 
-        <div className="rounded-2xl bg-emerald-50 p-3.5">
-          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-emerald-600">
+        <div className="rounded-2xl bg-emerald-400/[0.07] p-3.5">
+          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-emerald-400">
             Daily profit
           </p>
 
-          <p className="mt-1.5 text-sm font-black text-emerald-700">
+          <p className="mt-1.5 text-sm font-black text-emerald-300">
             +{formatNaira(investment.daily_profit)}
           </p>
         </div>
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-3 rounded-2xl border border-slate-100 bg-white p-3.5">
+      <div className="mt-3 grid grid-cols-2 gap-3 rounded-2xl border border-white/[0.06] bg-black/10 p-3.5">
         <div>
-          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">
+          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">
             Total profit
           </p>
 
-          <p className="mt-1.5 text-sm font-black text-slate-900">
+          <p className="mt-1.5 text-sm font-black text-white">
             {formatNaira(investment.total_profit)}
           </p>
         </div>
 
         <div className="text-right">
-          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">
+          <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">
             Progress
           </p>
 
-          <p className="mt-1.5 text-sm font-black text-slate-900">
+          <p className="mt-1.5 text-sm font-black text-white">
             {progress}%
           </p>
         </div>
@@ -548,18 +510,18 @@ function InvestmentHistoryCard({
 
       <div className="mt-4">
         <div className="mb-2 flex items-center justify-between text-[10px]">
-          <span className="font-medium text-slate-400">
+          <span className="font-medium text-slate-500">
             {investment.days_completed} of {investment.cycle_days} days
           </span>
 
-          <span className="font-black text-slate-600">
+          <span className="font-black text-slate-300">
             {progress}%
           </span>
         </div>
 
-        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-2 overflow-hidden rounded-full bg-white/[0.06]">
           <div
-            className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-700"
+            className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-all duration-700"
             style={{ width: `${progress}%` }}
           />
         </div>
@@ -589,21 +551,20 @@ function InvestmentPlanCard({
 
   return (
     <article
-      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[30px] border bg-white transition duration-300 ${
+      className={`group relative flex min-w-0 flex-col overflow-hidden rounded-[30px] border bg-[#11131d] transition duration-300 ${
         index === 1
-          ? "border-emerald-200 shadow-[0_18px_55px_rgba(5,150,105,0.10)]"
-          : "border-slate-200 shadow-[0_12px_40px_rgba(15,23,42,0.045)]"
-      } hover:-translate-y-1 hover:border-emerald-200 hover:shadow-[0_24px_65px_rgba(15,23,42,0.09)]`}
+          ? "border-violet-400/20 shadow-[0_20px_70px_rgba(139,92,246,0.10)]"
+          : "border-white/[0.07]"
+      } hover:-translate-y-1 hover:border-violet-400/25 hover:shadow-[0_24px_70px_rgba(0,0,0,0.28)]`}
     >
-      {/* Top accent */}
       <div
-        className={`h-1.5 w-full bg-gradient-to-r ${tier.accentClass}`}
+        className={`h-1.5 w-full bg-gradient-to-r ${tier.accent}`}
       />
 
       {index === 1 && (
         <div className="absolute right-4 top-4 z-10">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-950 px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] text-white shadow-sm">
-            <Sparkles className="h-3 w-3 text-emerald-400" />
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/20 bg-violet-500/10 px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] text-violet-300">
+            <Sparkles className="h-3 w-3" />
             Most popular
           </span>
         </div>
@@ -613,12 +574,12 @@ function InvestmentPlanCard({
         {/* Header */}
         <div className="flex items-center justify-between gap-3">
           <span
-            className={`rounded-full border px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] ${tier.badgeClass}`}
+            className={`rounded-full border border-white/[0.06] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] ${tier.soft}`}
           >
             {tier.label}
           </span>
 
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-400">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-500">
             <Clock3 className="h-3.5 w-3.5" />
             {plan.cycle_days} days
           </span>
@@ -627,50 +588,50 @@ function InvestmentPlanCard({
         {/* Name */}
         <div className="mt-5 flex items-center gap-3">
           <div
-            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tier.iconClass}`}
+            className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${tier.icon}`}
           >
             <TrendingUp className="h-[19px] w-[19px]" />
           </div>
 
           <div className="min-w-0">
-            <h3 className="truncate text-xl font-black tracking-[-0.025em] text-slate-950">
+            <h3 className="truncate text-xl font-black tracking-[-0.025em] text-white">
               {plan.name}
             </h3>
 
-            <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.11em] text-slate-400">
+            <p className="mt-1 text-[9px] font-bold uppercase tracking-[0.11em] text-slate-500">
               {plan.cycle_days}-day cycle
             </p>
           </div>
         </div>
 
         {/* Description */}
-        <p className="mt-4 min-h-[42px] text-xs leading-5 text-slate-500">
+        <p className="mt-4 min-h-[42px] text-xs leading-5 text-slate-400">
           {plan.description ||
             "A structured investment plan with a defined amount and cycle."}
         </p>
 
-        {/* Main investment figure */}
-        <div className="relative mt-6 overflow-hidden rounded-[24px] border border-emerald-100 bg-gradient-to-br from-emerald-50 via-[#f7fbf9] to-teal-50 p-4">
-          <div className="absolute -right-10 -top-10 h-24 w-24 rounded-full bg-emerald-100/60 blur-2xl" />
+        {/* Main figure */}
+        <div className="relative mt-6 overflow-hidden rounded-[24px] border border-violet-400/10 bg-gradient-to-br from-violet-500/[0.10] via-white/[0.025] to-fuchsia-500/[0.06] p-4">
+          <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-violet-500/15 blur-3xl" />
 
           <div className="relative">
             <div className="flex items-center gap-2">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-white shadow-sm">
-                <WalletCards className="h-4 w-4 text-emerald-600" />
+              <div className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.06] bg-white/[0.05]">
+                <WalletCards className="h-4 w-4 text-violet-300" />
               </div>
 
-              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">
+              <p className="text-[9px] font-black uppercase tracking-[0.12em] text-slate-500">
                 Minimum investment
               </p>
             </div>
 
-            <p className="mt-3 break-words text-[22px] font-black tracking-[-0.03em] text-slate-950">
+            <p className="mt-3 break-words text-[22px] font-black tracking-[-0.03em] text-white">
               {formatNaira(plan.minimum_amount)}
             </p>
 
             {plan.maximum_amount !== null &&
               plan.maximum_amount !== undefined && (
-                <p className="mt-1 text-[10px] font-medium text-slate-400">
+                <p className="mt-1 text-[10px] font-medium text-slate-500">
                   Up to {formatNaira(plan.maximum_amount)}
                 </p>
               )}
@@ -678,41 +639,39 @@ function InvestmentPlanCard({
         </div>
 
         {/* Metrics */}
-        <div className="mt-5 grid grid-cols-2 divide-x divide-slate-100 rounded-2xl border border-slate-100 bg-white">
+        <div className="mt-5 grid grid-cols-2 divide-x divide-white/[0.06] rounded-2xl border border-white/[0.06] bg-white/[0.025]">
           <div className="p-3.5">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-slate-400">
+            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-slate-500">
               Daily profit
             </p>
 
-            <p
-              className={`mt-1.5 text-sm font-black ${tier.numberClass}`}
-            >
+            <p className="mt-1.5 text-sm font-black text-emerald-300">
               +{formatNaira(plan.daily_profit)}
             </p>
           </div>
 
           <div className="p-3.5 text-right">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-slate-400">
+            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-slate-500">
               Cycle
             </p>
 
-            <p className="mt-1.5 text-sm font-black text-slate-900">
+            <p className="mt-1.5 text-sm font-black text-white">
               {plan.cycle_days} days
             </p>
           </div>
         </div>
 
         {/* Withdrawal */}
-        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl bg-slate-50 px-3.5 py-3">
+        <div className="mt-4 flex items-center justify-between gap-3 rounded-2xl border border-white/[0.05] bg-white/[0.025] px-3.5 py-3">
           <div className="flex min-w-0 items-center gap-1.5">
-            <Info className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+            <Info className="h-3.5 w-3.5 shrink-0 text-slate-500" />
 
-            <span className="truncate text-[10px] font-medium text-slate-400">
+            <span className="truncate text-[10px] font-medium text-slate-500">
               Minimum withdrawal
             </span>
           </div>
 
-          <span className="shrink-0 text-[10px] font-black text-slate-700">
+          <span className="shrink-0 text-[10px] font-black text-slate-300">
             {formatNaira(plan.minimum_withdrawal)}
           </span>
         </div>
@@ -722,7 +681,7 @@ function InvestmentPlanCard({
           type="button"
           disabled={isStarting || hasActiveInvestment}
           onClick={() => onStart(plan.id)}
-          className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 text-sm font-black text-white shadow-[0_10px_28px_rgba(5,150,105,0.18)] transition duration-200 hover:-translate-y-0.5 hover:from-emerald-700 hover:to-teal-700 focus:outline-none focus:ring-4 focus:ring-emerald-500/15 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:bg-none disabled:text-slate-400 disabled:shadow-none"
+          className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-4 text-sm font-black text-white shadow-[0_12px_30px_rgba(124,58,237,0.22)] transition duration-200 hover:-translate-y-0.5 hover:from-violet-500 hover:to-fuchsia-500 focus:outline-none focus:ring-4 focus:ring-violet-500/15 disabled:cursor-not-allowed disabled:bg-white/[0.06] disabled:bg-none disabled:text-slate-500 disabled:shadow-none"
         >
           {isStarting ? (
             <>
@@ -743,7 +702,7 @@ function InvestmentPlanCard({
         </button>
 
         {hasActiveInvestment && (
-          <p className="mt-2.5 text-center text-[9px] font-medium leading-4 text-slate-400">
+          <p className="mt-2.5 text-center text-[9px] font-medium leading-4 text-slate-500">
             You already have an active investment.
           </p>
         )}
@@ -775,50 +734,6 @@ export default function InvestmentsPage() {
   /* LOAD DATA */
   /* ---------------------------------------------------------------------- */
 
-  async function loadPlans(showLoader = true) {
-    try {
-      if (showLoader) {
-        setPlansLoading(true);
-      }
-
-      const response = await getInvestmentPlans();
-
-      setPlans(normalizeInvestmentPlans(response));
-    } catch (err) {
-      console.error(
-        "Failed to load investment plans:",
-        err,
-      );
-
-      setPlans([]);
-
-      throw err;
-    } finally {
-      setPlansLoading(false);
-    }
-  }
-
-  async function loadInvestments() {
-    try {
-      setInvestmentsLoading(true);
-
-      const response = await getMyInvestments();
-
-      setInvestments(normalizeInvestments(response));
-    } catch (err) {
-      console.error(
-        "Failed to load investments:",
-        err,
-      );
-
-      setInvestments([]);
-
-      throw err;
-    } finally {
-      setInvestmentsLoading(false);
-    }
-  }
-
   useEffect(() => {
     let mounted = true;
 
@@ -835,6 +750,7 @@ export default function InvestmentsPage() {
         if (!mounted) return;
 
         setPlans(normalizeInvestmentPlans(plansResponse));
+
         setInvestments(
           normalizeInvestments(investmentsResponse),
         );
@@ -885,7 +801,10 @@ export default function InvestmentsPage() {
         ]);
 
       setPlans(normalizeInvestmentPlans(plansResponse));
-      setInvestments(normalizeInvestments(investmentsResponse));
+
+      setInvestments(
+        normalizeInvestments(investmentsResponse),
+      );
     } catch (err) {
       console.error(
         "Failed to retry investments:",
@@ -997,53 +916,97 @@ export default function InvestmentsPage() {
   /* ---------------------------------------------------------------------- */
 
   return (
-    <main className="min-h-screen w-full bg-[#f5f8f6] text-slate-950">
-      <div className="mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+    <main className="relative min-h-screen overflow-hidden bg-[#080910] text-white">
+      {/* ------------------------------------------------------------------ */}
+      {/* V2 BACKGROUND */}
+      {/* ------------------------------------------------------------------ */}
+
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div
+          className="absolute inset-0 opacity-[0.035]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "42px 42px",
+          }}
+        />
+
+        <div className="absolute -left-40 top-20 h-[420px] w-[420px] rounded-full bg-violet-600/10 blur-[130px]" />
+
+        <div className="absolute -right-40 top-[35%] h-[480px] w-[480px] rounded-full bg-fuchsia-600/[0.07] blur-[140px]" />
+
+        <div className="absolute bottom-0 left-[35%] h-[400px] w-[400px] rounded-full bg-indigo-600/[0.06] blur-[130px]" />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+        {/* ---------------------------------------------------------------- */}
+        {/* TOP BAR */}
+        {/* ---------------------------------------------------------------- */}
+
+        <div className="mb-6 flex items-center justify-between">
+          <Link
+            href="/dashboard"
+            className="group inline-flex items-center gap-2 text-xs font-black text-slate-400 transition hover:text-white"
+          >
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.035] transition group-hover:border-violet-400/20 group-hover:bg-violet-500/10">
+              <ArrowDownLeft className="h-4 w-4 rotate-45 text-violet-300" />
+            </div>
+
+            Dashboard
+          </Link>
+
+          <div className="hidden items-center gap-2 sm:flex">
+            <div className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]" />
+
+            <span className="text-[9px] font-black uppercase tracking-[0.16em] text-slate-500">
+              PayNova V2
+            </span>
+          </div>
+        </div>
+
         {/* ---------------------------------------------------------------- */}
         {/* HERO */}
         {/* ---------------------------------------------------------------- */}
 
-        <header className="relative mb-8 overflow-hidden rounded-[32px] border border-[#dce9e2] bg-white shadow-[0_20px_70px_rgba(16,40,28,0.06)]">
-          {/* Decorative background */}
-          <div className="pointer-events-none absolute -right-24 -top-28 h-80 w-80 rounded-full bg-emerald-100/60 blur-3xl" />
+        <header className="relative mb-8 overflow-hidden rounded-[32px] border border-white/[0.07] bg-[#10121b] shadow-[0_30px_100px_rgba(0,0,0,0.25)]">
+          <div className="pointer-events-none absolute -right-20 -top-28 h-80 w-80 rounded-full bg-violet-500/15 blur-[90px]" />
 
-          <div className="pointer-events-none absolute -bottom-36 left-1/3 h-72 w-72 rounded-full bg-teal-100/50 blur-3xl" />
-
-          <div className="pointer-events-none absolute right-[30%] top-1/2 h-40 w-40 rounded-full bg-lime-50/50 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-32 left-1/3 h-72 w-72 rounded-full bg-fuchsia-500/[0.08] blur-[100px]" />
 
           <div className="relative p-5 sm:p-7 lg:p-9">
             <div className="flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between">
               <div className="max-w-3xl">
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-emerald-600" />
+                <div className="inline-flex items-center gap-2 rounded-full border border-violet-400/15 bg-violet-500/10 px-3 py-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-violet-300" />
 
-                  <span className="text-[9px] font-black uppercase tracking-[0.18em] text-emerald-700">
+                  <span className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
                     PayNova Investments
                   </span>
                 </div>
 
-                <h1 className="mt-4 text-3xl font-black tracking-[-0.055em] text-slate-950 sm:text-4xl lg:text-[48px] lg:leading-[1.05]">
+                <h1 className="mt-4 text-3xl font-black tracking-[-0.055em] text-white sm:text-4xl lg:text-[48px] lg:leading-[1.05]">
                   Put your funds to work.
                 </h1>
 
-                <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-500 sm:text-[15px]">
-                  Explore structured investment plans,
-                  review the terms of each option and
-                  keep track of your investment cycle
-                  from one simple place.
+                <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-400 sm:text-[15px]">
+                  Choose a structured investment plan,
+                  understand its cycle and monitor your
+                  progress from one simple place.
                 </p>
 
                 <div className="mt-5 flex flex-wrap items-center gap-2.5">
-                  <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm">
-                    <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    <span className="text-[10px] font-bold text-slate-600">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.035] px-3 py-2">
+                    <ShieldCheck className="h-3.5 w-3.5 text-violet-300" />
+
+                    <span className="text-[10px] font-bold text-slate-400">
                       Clear plan terms
                     </span>
                   </div>
 
-                  <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 shadow-sm">
-                    <Clock3 className="h-3.5 w-3.5 text-emerald-600" />
-                    <span className="text-[10px] font-bold text-slate-600">
+                  <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.07] bg-white/[0.035] px-3 py-2">
+                    <Clock3 className="h-3.5 w-3.5 text-violet-300" />
+
+                    <span className="text-[10px] font-bold text-slate-400">
                       Defined cycles
                     </span>
                   </div>
@@ -1051,10 +1014,11 @@ export default function InvestmentsPage() {
               </div>
 
               <Link
-                href="/dashboard"
-                className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white px-5 py-3 text-xs font-black text-slate-700 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-500/10 sm:w-fit"
+                href="/transactions"
+                className="group inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-2xl border border-white/[0.08] bg-white/[0.035] px-5 py-3 text-xs font-black text-slate-300 transition duration-200 hover:-translate-y-0.5 hover:border-violet-400/20 hover:bg-violet-500/10 hover:text-white sm:w-fit"
               >
-                Dashboard
+                View transactions
+
                 <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -1118,36 +1082,38 @@ export default function InvestmentsPage() {
           <section className="mb-11">
             <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-100 bg-emerald-50 px-3 py-1.5">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/15 bg-emerald-400/10 px-3 py-1.5">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.7)]" />
 
-                  <span className="text-[9px] font-black uppercase tracking-[0.17em] text-emerald-700">
+                  <span className="text-[9px] font-black uppercase tracking-[0.17em] text-emerald-300">
                     Investment in progress
                   </span>
                 </div>
 
-                <h2 className="mt-3 text-2xl font-black tracking-[-0.045em] text-slate-950 sm:text-3xl">
+                <h2 className="mt-3 text-2xl font-black tracking-[-0.045em] text-white sm:text-3xl">
                   Your active investment
                 </h2>
 
-                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                  Monitor your current cycle and
-                  investment progress below.
+                <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+                  Monitor your current cycle and investment
+                  progress below.
                 </p>
               </div>
 
-              <div className="hidden items-center gap-2 rounded-2xl border border-emerald-100 bg-white px-4 py-3 shadow-sm sm:flex">
-                <ShieldCheck className="h-4 w-4 text-emerald-600" />
+              <div className="hidden items-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 py-3 sm:flex">
+                <ShieldCheck className="h-4 w-4 text-violet-300" />
 
-                <span className="text-xs font-bold text-slate-600">
+                <span className="text-xs font-bold text-slate-400">
                   Investment overview
                 </span>
               </div>
             </div>
 
-            <ActiveInvestmentCircle
-              investment={activeInvestment}
-            />
+            <div className="overflow-hidden rounded-[30px] border border-white/[0.07] bg-[#10121b] p-1">
+              <ActiveInvestmentCircle
+                investment={activeInvestment}
+              />
+            </div>
           </section>
         )}
 
@@ -1155,28 +1121,28 @@ export default function InvestmentsPage() {
         {/* PLANS */}
         {/* ---------------------------------------------------------------- */}
 
-        <section>
+        <section id="investment-plans">
           <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-600">
+              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
                 Explore options
               </p>
 
-              <h2 className="mt-2 text-2xl font-black tracking-[-0.045em] text-slate-950 sm:text-3xl">
+              <h2 className="mt-2 text-2xl font-black tracking-[-0.045em] text-white sm:text-3xl">
                 Choose an investment plan
               </h2>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Compare minimum amounts, cycle
-                durations and listed profit details
-                before choosing a plan.
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">
+                Compare minimum amounts, cycle durations
+                and listed profit details before choosing
+                a plan.
               </p>
             </div>
 
-            <div className="hidden items-center gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:flex">
-              <Clock3 className="h-4 w-4 text-emerald-600" />
+            <div className="hidden items-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 py-3 shadow-sm sm:flex">
+              <Clock3 className="h-4 w-4 text-violet-300" />
 
-              <span className="text-xs font-bold text-slate-600">
+              <span className="text-xs font-bold text-slate-400">
                 Defined investment cycles
               </span>
             </div>
@@ -1189,26 +1155,25 @@ export default function InvestmentsPage() {
               ))}
             </div>
           ) : plans.length === 0 ? (
-            <div className="overflow-hidden rounded-[30px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-[0_12px_40px_rgba(15,23,42,0.035)]">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50">
-                <TrendingUp className="h-6 w-6 text-emerald-600" />
+            <div className="overflow-hidden rounded-[30px] border border-dashed border-white/10 bg-[#10121b] px-6 py-16 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/10">
+                <TrendingUp className="h-6 w-6 text-violet-300" />
               </div>
 
-              <h3 className="mt-5 text-base font-black text-slate-950">
+              <h3 className="mt-5 text-base font-black text-white">
                 No plans available right now
               </h3>
 
               <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500">
-                There are currently no active
-                investment plans available. Check
-                again shortly.
+                There are currently no active investment
+                plans available. Check again shortly.
               </p>
 
               <button
                 type="button"
                 onClick={handleRetry}
                 disabled={retrying}
-                className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3 text-xs font-black text-white shadow-[0_10px_25px_rgba(5,150,105,0.18)] transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-violet-600 to-fuchsia-600 px-5 py-3 text-xs font-black text-white shadow-[0_10px_25px_rgba(124,58,237,0.18)] transition hover:from-violet-500 hover:to-fuchsia-500 disabled:cursor-not-allowed disabled:opacity-60"
               >
                 <RefreshCw
                   className={`h-4 w-4 ${
@@ -1226,12 +1191,8 @@ export default function InvestmentsPage() {
                   key={plan.id}
                   plan={plan}
                   index={index}
-                  hasActiveInvestment={
-                    hasActiveInvestment
-                  }
-                  isStarting={
-                    startingPlanId === plan.id
-                  }
+                  hasActiveInvestment={hasActiveInvestment}
+                  isStarting={startingPlanId === plan.id}
                   onStart={handleStartInvestment}
                 />
               ))}
@@ -1243,28 +1204,28 @@ export default function InvestmentsPage() {
         {/* HISTORY */}
         {/* ---------------------------------------------------------------- */}
 
-        <section className="mt-11 overflow-hidden rounded-[30px] border border-slate-200 bg-white shadow-[0_14px_45px_rgba(15,23,42,0.045)]">
-          <div className="border-b border-slate-100 p-5 sm:p-6 lg:p-7">
+        <section className="mt-11 overflow-hidden rounded-[30px] border border-white/[0.07] bg-[#10121b]">
+          <div className="border-b border-white/[0.06] p-5 sm:p-6 lg:p-7">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-emerald-600">
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
                   Your activity
                 </p>
 
-                <h2 className="mt-2 text-2xl font-black tracking-[-0.045em] text-slate-950">
+                <h2 className="mt-2 text-2xl font-black tracking-[-0.045em] text-white">
                   Investment history
                 </h2>
 
-                <p className="mt-1.5 text-sm leading-6 text-slate-500">
-                  A complete view of your investment
-                  activity and cycle progress.
+                <p className="mt-1.5 text-sm leading-6 text-slate-400">
+                  A complete view of your investment activity
+                  and cycle progress.
                 </p>
               </div>
 
-              <div className="inline-flex w-fit items-center gap-2 rounded-2xl bg-slate-50 px-3.5 py-2.5">
-                <TrendingUp className="h-3.5 w-3.5 text-emerald-600" />
+              <div className="inline-flex w-fit items-center gap-2 rounded-2xl bg-white/[0.035] px-3.5 py-2.5">
+                <TrendingUp className="h-3.5 w-3.5 text-violet-300" />
 
-                <span className="text-xs font-black text-slate-600">
+                <span className="text-xs font-black text-slate-400">
                   {investments.length} investment
                   {investments.length === 1 ? "" : "s"}
                 </span>
@@ -1278,29 +1239,28 @@ export default function InvestmentsPage() {
                 {[1, 2, 3].map((item) => (
                   <div
                     key={item}
-                    className="h-40 animate-pulse rounded-2xl bg-slate-50"
+                    className="h-40 animate-pulse rounded-2xl bg-white/[0.035]"
                   />
                 ))}
               </div>
             ) : investments.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-300 px-6 py-14 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50">
-                  <TrendingUp className="h-5 w-5 text-emerald-600" />
+              <div className="rounded-2xl border border-dashed border-white/10 px-6 py-14 text-center">
+                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/10">
+                  <TrendingUp className="h-5 w-5 text-violet-300" />
                 </div>
 
-                <h3 className="mt-4 text-sm font-black text-slate-950">
+                <h3 className="mt-4 text-sm font-black text-white">
                   No investment activity yet
                 </h3>
 
                 <p className="mx-auto mt-2 max-w-sm text-xs leading-5 text-slate-500">
-                  Once you start an investment,
-                  your activity and progress will
-                  appear here.
+                  Once you start an investment, your
+                  activity and progress will appear here.
                 </p>
 
                 <a
                   href="#investment-plans"
-                  className="mt-5 inline-flex items-center gap-1.5 text-xs font-black text-emerald-700 hover:text-emerald-800"
+                  className="mt-5 inline-flex items-center gap-1.5 text-xs font-black text-violet-300 hover:text-violet-200"
                 >
                   Explore plans
                   <ArrowRight className="h-3.5 w-3.5" />
@@ -1321,7 +1281,7 @@ export default function InvestmentsPage() {
                 {/* Desktop */}
                 <div className="hidden overflow-x-auto lg:block">
                   <div className="min-w-[920px]">
-                    <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr_1.1fr_0.8fr] gap-4 rounded-2xl bg-slate-50 px-4 py-3 text-[8px] font-black uppercase tracking-[0.14em] text-slate-400">
+                    <div className="grid grid-cols-[1.3fr_1fr_1fr_1fr_1.1fr_0.8fr] gap-4 rounded-2xl bg-white/[0.035] px-4 py-3 text-[8px] font-black uppercase tracking-[0.14em] text-slate-500">
                       <span>Investment</span>
                       <span>Amount</span>
                       <span>Daily profit</span>
@@ -1338,21 +1298,21 @@ export default function InvestmentsPage() {
                         return (
                           <div
                             key={investment.id}
-                            className="grid grid-cols-[1.3fr_1fr_1fr_1fr_1.1fr_0.8fr] items-center gap-4 border-b border-slate-100 px-4 py-5 transition last:border-b-0 hover:bg-slate-50/60"
+                            className="grid grid-cols-[1.3fr_1fr_1fr_1fr_1.1fr_0.8fr] items-center gap-4 border-b border-white/[0.05] px-4 py-5 transition last:border-b-0 hover:bg-white/[0.025]"
                           >
                             <div className="min-w-0">
                               <div className="flex items-center gap-2.5">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50">
-                                  <TrendingUp className="h-4 w-4 text-emerald-600" />
+                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/10">
+                                  <TrendingUp className="h-4 w-4 text-violet-300" />
                                 </div>
 
-                                <p className="truncate text-xs font-black text-slate-800">
+                                <p className="truncate text-xs font-black text-slate-200">
                                   Investment #
                                   {investment.id}
                                 </p>
                               </div>
 
-                              <p className="mt-1 pl-11 text-[10px] font-medium text-slate-400">
+                              <p className="mt-1 pl-11 text-[10px] font-medium text-slate-500">
                                 Started{" "}
                                 {formatDate(
                                   investment.started_at,
@@ -1360,20 +1320,20 @@ export default function InvestmentsPage() {
                               </p>
                             </div>
 
-                            <p className="text-xs font-black text-slate-900">
+                            <p className="text-xs font-black text-white">
                               {formatNaira(
                                 investment.amount,
                               )}
                             </p>
 
-                            <p className="text-xs font-black text-emerald-600">
+                            <p className="text-xs font-black text-emerald-300">
                               +
                               {formatNaira(
                                 investment.daily_profit,
                               )}
                             </p>
 
-                            <p className="text-xs font-black text-slate-900">
+                            <p className="text-xs font-black text-white">
                               {formatNaira(
                                 investment.total_profit,
                               )}
@@ -1381,7 +1341,7 @@ export default function InvestmentsPage() {
 
                             <div>
                               <div className="flex items-center justify-between text-[9px]">
-                                <span className="font-medium text-slate-400">
+                                <span className="font-medium text-slate-500">
                                   {
                                     investment.days_completed
                                   }
@@ -1391,14 +1351,14 @@ export default function InvestmentsPage() {
                                   }
                                 </span>
 
-                                <span className="font-black text-slate-600">
+                                <span className="font-black text-slate-300">
                                   {progress}%
                                 </span>
                               </div>
 
-                              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
                                 <div
-                                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-700"
+                                  className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-all duration-700"
                                   style={{
                                     width: `${progress}%`,
                                   }}
@@ -1407,9 +1367,7 @@ export default function InvestmentsPage() {
                             </div>
 
                             <InvestmentStatus
-                              status={
-                                investment.status
-                              }
+                              status={investment.status}
                             />
                           </div>
                         );
@@ -1423,35 +1381,35 @@ export default function InvestmentsPage() {
         </section>
 
         {/* ---------------------------------------------------------------- */}
-        {/* INFORMATION / TRUST */}
+        {/* INFORMATION */}
         {/* ---------------------------------------------------------------- */}
 
-        <section className="mt-6 overflow-hidden rounded-[28px] border border-emerald-100 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-5 sm:p-6">
+        <section className="mt-6 overflow-hidden rounded-[28px] border border-violet-400/10 bg-gradient-to-br from-violet-500/[0.08] via-[#10121b] to-fuchsia-500/[0.05] p-5 sm:p-6">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white shadow-sm">
-                <ShieldCheck className="h-5 w-5 text-emerald-600" />
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-white/[0.07] bg-white/[0.04]">
+                <ShieldCheck className="h-5 w-5 text-violet-300" />
               </div>
 
               <div>
-                <p className="text-sm font-black text-slate-900">
+                <p className="text-sm font-black text-white">
                   Review before you invest
                 </p>
 
-                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-500">
-                  Check the investment amount, cycle
-                  duration, listed profit details and
-                  withdrawal requirements before
-                  starting a plan.
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
+                  Check the investment amount, cycle duration,
+                  listed profit details and withdrawal
+                  requirements before starting a plan.
                 </p>
               </div>
             </div>
 
             <Link
               href="/transactions"
-              className="group inline-flex w-fit items-center gap-1.5 text-xs font-black text-emerald-700 transition hover:text-emerald-800"
+              className="group inline-flex w-fit items-center gap-1.5 text-xs font-black text-violet-300 transition hover:text-violet-200"
             >
               View transactions
+
               <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
@@ -1483,9 +1441,10 @@ export default function InvestmentsPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-white hover:text-emerald-600"
+              className="group inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 transition hover:bg-white/[0.04] hover:text-white"
             >
               {item.label}
+
               <ChevronRight className="h-3 w-3 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
             </Link>
           ))}

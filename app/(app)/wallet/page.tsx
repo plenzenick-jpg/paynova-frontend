@@ -2,6 +2,18 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import {
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  ChevronRight,
+  CircleCheck,
+  Clock3,
+  History,
+  Landmark,
+  PiggyBank,
+  Wallet as WalletIcon,
+  XCircle,
+} from "lucide-react";
 
 import {
   getWallet,
@@ -10,31 +22,33 @@ import {
   type WalletDashboard,
 } from "@/lib/api";
 
-interface BalanceCardProps {
-  label: string;
-  value: string;
-  description: string;
-  icon: string;
-  accent?: "green" | "blue" | "amber";
-}
-
-function formatNaira(amount: number): string {
-  if (!Number.isFinite(amount)) {
-    amount = 0;
-  }
+function formatNaira(value: unknown): string {
+  const amount = Number(value);
 
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  }).format(amount);
+  }).format(Number.isFinite(amount) ? amount : 0);
 }
 
 function toNumber(value: unknown): number {
-  const parsed = Number(value);
+  const amount = Number(value);
 
-  return Number.isFinite(parsed) ? parsed : 0;
+  return Number.isFinite(amount) ? amount : 0;
+}
+
+function LoadingBlock({
+  className = "",
+}: {
+  className?: string;
+}) {
+  return (
+    <div
+      className={`animate-pulse rounded-xl bg-gray-100 ${className}`}
+    />
+  );
 }
 
 export default function WalletPage() {
@@ -45,10 +59,34 @@ export default function WalletPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  async function loadWallet() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const [walletData, dashboardData] =
+        await Promise.all([
+          getWallet(),
+          getWalletDashboard(),
+        ]);
+
+      setWallet(walletData);
+      setDashboard(dashboardData);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load your wallet.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     let mounted = true;
 
-    async function loadWallet() {
+    async function load() {
       try {
         setLoading(true);
         setError("");
@@ -78,18 +116,25 @@ export default function WalletPage() {
       }
     }
 
-    void loadWallet();
+    void load();
 
     return () => {
       mounted = false;
     };
   }, []);
 
-  const mainBalance = toNumber(wallet?.main_balance);
-  const taskBalance = toNumber(wallet?.task_balance);
+  const mainBalance = toNumber(
+    wallet?.main_balance,
+  );
+
+  const taskBalance = toNumber(
+    wallet?.task_balance,
+  );
+
   const investmentBalance = toNumber(
     wallet?.investment_balance,
   );
+
   const availableBalance = toNumber(
     wallet?.available_balance,
   );
@@ -100,14 +145,18 @@ export default function WalletPage() {
     investmentBalance;
 
   const totalBalance = useMemo(() => {
-    const dashboardTotal = toNumber(
-      dashboard?.total_balance,
-    );
+    if (
+      dashboard?.total_balance !== undefined &&
+      dashboard?.total_balance !== null
+    ) {
+      return toNumber(dashboard.total_balance);
+    }
 
-    return dashboard?.total_balance !== undefined
-      ? dashboardTotal
-      : calculatedTotal;
-  }, [dashboard?.total_balance, calculatedTotal]);
+    return calculatedTotal;
+  }, [
+    dashboard?.total_balance,
+    calculatedTotal,
+  ]);
 
   const pendingDeposits = toNumber(
     dashboard?.pending_deposits,
@@ -118,313 +167,351 @@ export default function WalletPage() {
   );
 
   return (
-    <main className="min-h-screen bg-[#f6faf7] text-[#102018]">
-      <div className="mx-auto w-full max-w-[1280px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* HEADER */}
-        <header className="mb-6 sm:mb-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <div className="mb-2 flex items-center gap-2">
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-emerald-500"
-                />
+    <main className="min-h-screen bg-[#f5f7fa] text-[#111827]">
+      <div className="mx-auto w-full max-w-[1180px] px-4 pb-28 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-9">
 
-                <p className="text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
+        {/* =====================================================
+            PAGE HEADER
+        ====================================================== */}
+
+        <header className="mb-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <div className="mb-2 flex items-center gap-2">
+                <span className="h-2 w-2 rounded-full bg-[#2563eb]" />
+
+                <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#2563eb]">
                   PayNova Wallet
-                </p>
+                </span>
               </div>
 
-              <h1 className="text-[30px] font-black tracking-[-0.055em] text-[#0c2417] sm:text-4xl">
-                Your money,{" "}
-                <span className="text-emerald-600">
-                  in one place.
-                </span>
+              <h1 className="text-[28px] font-black tracking-[-0.05em] text-[#111827] sm:text-[34px]">
+                Your wallet
               </h1>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 sm:text-[15px]">
-                Manage your balance, move money and keep
-                track of your PayNova funds.
+              <p className="mt-1.5 max-w-xl text-sm leading-6 text-gray-500">
+                Manage your PayNova funds, deposits,
+                withdrawals and wallet activity.
               </p>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:flex">
+            <div className="grid grid-cols-2 gap-2 sm:flex">
               <Link
                 href="/deposit"
-                className="flex min-h-11 items-center justify-center rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white shadow-lg shadow-emerald-600/15 transition hover:bg-emerald-700 active:scale-[0.98] sm:px-5"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0b1f3a] px-4 text-xs font-extrabold text-white shadow-lg shadow-[#0b1f3a]/10 transition hover:bg-[#102b50] active:scale-[0.98]"
               >
-                + Deposit
+                <ArrowDownToLine
+                  size={15}
+                  strokeWidth={2.3}
+                />
+                Deposit
               </Link>
 
               <Link
-                href="/withdrawals"
-                className="flex min-h-11 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-xs font-extrabold text-gray-800 transition hover:border-emerald-200 hover:bg-emerald-50 active:scale-[0.98] sm:px-5"
+                href="/withdrawal"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 text-xs font-extrabold text-[#0b1f3a] transition hover:border-blue-200 hover:bg-blue-50 active:scale-[0.98]"
               >
+                <ArrowUpFromLine
+                  size={15}
+                  strokeWidth={2.3}
+                />
                 Withdraw
               </Link>
             </div>
           </div>
         </header>
 
-        {/* ERROR */}
+        {/* =====================================================
+            ERROR
+        ====================================================== */}
+
         {error && (
           <div
             role="alert"
-            className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 sm:p-5"
+            className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4"
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-red-100 font-black">
-                !
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                <XCircle size={18} />
               </div>
 
-              <div className="min-w-0">
-                <p className="font-extrabold">
-                  We couldn't load your wallet
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-extrabold text-red-800">
+                  Unable to load wallet
                 </p>
 
                 <p className="mt-1 break-words text-xs leading-5 text-red-600">
                   {error}
                 </p>
+
+                <button
+                  type="button"
+                  onClick={loadWallet}
+                  className="mt-3 text-xs font-extrabold text-red-700 underline underline-offset-2"
+                >
+                  Try again
+                </button>
               </div>
             </div>
           </div>
         )}
 
-        {/* TOTAL BALANCE */}
-        <section className="overflow-hidden rounded-[28px] bg-[#082014] shadow-xl shadow-emerald-950/10">
+        {/* =====================================================
+            MAIN BALANCE
+        ====================================================== */}
+
+        <section className="relative overflow-hidden rounded-[28px] bg-[#0b1f3a] shadow-[0_20px_50px_rgba(11,31,58,0.16)]">
+          {/* Decorative shapes */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-20 -top-28 h-72 w-72 rounded-full border border-white/[0.06]"
+          />
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-8 -top-16 h-48 w-48 rounded-full bg-blue-500/[0.12] blur-3xl"
+          />
+
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-blue-400/[0.08] blur-3xl"
+          />
+
           <div className="relative p-5 sm:p-7 lg:p-8">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -right-24 -top-28 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl"
-            />
-
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -bottom-32 left-1/3 h-64 w-64 rounded-full bg-green-400/10 blur-3xl"
-            />
-
-            <div className="relative">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <p className="text-[10px] font-extrabold uppercase tracking-[0.17em] text-emerald-300/70">
-                    Total balance
-                  </p>
-
-                  <p className="mt-1 text-xs text-white/40">
-                    Across your PayNova wallets
-                  </p>
-                </div>
-
-                <div className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+            <div className="flex items-start justify-between gap-5">
+              <div>
+                <div className="flex items-center gap-2">
+                  <WalletIcon
+                    size={15}
+                    className="text-blue-300"
                   />
 
-                  <span className="text-[10px] font-black text-white/60">
-                    NGN
-                  </span>
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.17em] text-blue-200/70">
+                    Total wallet balance
+                  </p>
                 </div>
-              </div>
 
-              {loading ? (
-                <div className="mt-6 h-12 w-56 animate-pulse rounded-xl bg-white/10 sm:h-14" />
-              ) : (
-                <p className="mt-6 break-words text-[34px] font-black tracking-[-0.055em] text-white sm:text-5xl">
-                  {formatNaira(totalBalance)}
+                <p className="mt-1 text-xs text-white/40">
+                  Across your PayNova balances
                 </p>
-              )}
-
-              <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
-                <Link
-                  href="/deposit"
-                  className="flex min-h-11 items-center justify-center rounded-xl bg-emerald-500 px-5 text-xs font-extrabold text-[#062012] transition hover:bg-emerald-400 active:scale-[0.98]"
-                >
-                  Add money
-                </Link>
-
-                <Link
-                  href="/transactions"
-                  className="flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/5 px-5 text-xs font-extrabold text-white transition hover:bg-white/10 active:scale-[0.98]"
-                >
-                  View transactions
-                </Link>
               </div>
+
+              <div className="flex h-9 items-center gap-2 rounded-full border border-white/10 bg-white/[0.06] px-3">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-300" />
+
+                <span className="text-[10px] font-black tracking-wide text-white/60">
+                  NGN
+                </span>
+              </div>
+            </div>
+
+            {loading ? (
+              <LoadingBlock className="mt-6 h-12 w-64 bg-white/10 sm:h-14" />
+            ) : (
+              <p className="mt-6 break-words text-[34px] font-black tracking-[-0.055em] text-white sm:text-[48px]">
+                {formatNaira(totalBalance)}
+              </p>
+            )}
+
+            <div className="mt-7 flex flex-col gap-2.5 sm:flex-row">
+              <Link
+                href="/deposit"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-5 text-xs font-extrabold text-[#0b1f3a] transition hover:bg-blue-50 active:scale-[0.98]"
+              >
+                <ArrowDownToLine size={15} />
+                Add money
+              </Link>
+
+              <Link
+                href="/transactions"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.06] px-5 text-xs font-extrabold text-white transition hover:bg-white/10 active:scale-[0.98]"
+              >
+                <History size={15} />
+                Transactions
+              </Link>
             </div>
           </div>
         </section>
 
-        {/* BALANCE CARDS */}
+        {/* =====================================================
+            BALANCE BREAKDOWN CARDS
+        ====================================================== */}
+
         <section className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <BalanceCard
+          <WalletBalanceCard
             label="Main balance"
-            value={
-              loading
-                ? "Loading..."
-                : formatNaira(mainBalance)
-            }
+            value={mainBalance}
             description="Primary wallet funds"
-            icon="₦"
-            accent="green"
+            icon={<WalletIcon size={18} />}
+            tone="navy"
+            loading={loading}
           />
 
-          <BalanceCard
+          <WalletBalanceCard
             label="Task earnings"
-            value={
-              loading
-                ? "Loading..."
-                : formatNaira(taskBalance)
-            }
+            value={taskBalance}
             description="Money earned from tasks"
-            icon="✓"
-            accent="green"
+            icon={<CircleCheck size={18} />}
+            tone="green"
+            loading={loading}
           />
 
-          <BalanceCard
-            label="Investments"
-            value={
-              loading
-                ? "Loading..."
-                : formatNaira(investmentBalance)
-            }
-            description="Funds linked to investments"
-            icon="↗"
-            accent="blue"
+          <WalletBalanceCard
+            label="Investment balance"
+            value={investmentBalance}
+            description="Funds connected to investments"
+            icon={<TrendingIcon />}
+            tone="blue"
+            loading={loading}
           />
 
-          <BalanceCard
-            label="Available"
-            value={
-              loading
-                ? "Loading..."
-                : formatNaira(availableBalance)
-            }
+          <WalletBalanceCard
+            label="Available balance"
+            value={availableBalance}
             description="Currently available to use"
-            icon="●"
-            accent="green"
+            icon={<PiggyBank size={18} />}
+            tone="amber"
+            loading={loading}
           />
         </section>
 
-        {/* QUICK ACTIONS + STATUS */}
-        <section className="mt-4 grid gap-4 lg:grid-cols-[1.25fr_0.75fr]">
+        {/* =====================================================
+            QUICK ACTIONS + STATUS
+        ====================================================== */}
+
+        <section className="mt-4 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+
+          {/* QUICK ACTIONS */}
+
           <div className="rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#2563eb]">
                 Quick actions
               </p>
 
-              <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#102018]">
-                Move your money
+              <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#0b1f3a]">
+                Manage your money
               </h2>
 
               <p className="mt-1 text-sm text-gray-500">
-                Choose an action to manage your funds.
+                Everything you need to move and manage
+                your funds.
               </p>
             </div>
 
-            <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              <ActionCard
+            <div className="mt-5 grid gap-2.5 sm:grid-cols-2">
+              <QuickAction
                 href="/deposit"
-                icon="+"
+                icon={<ArrowDownToLine size={19} />}
                 title="Deposit"
                 description="Add money to your wallet"
+                tone="blue"
               />
 
-              <ActionCard
-                href="/withdrawals"
-                icon="↓"
+              <QuickAction
+                href="/withdrawal"
+                icon={<ArrowUpFromLine size={19} />}
                 title="Withdraw"
                 description="Request a withdrawal"
+                tone="navy"
               />
 
-              <ActionCard
+              <QuickAction
                 href="/transactions"
-                icon="↕"
+                icon={<History size={19} />}
                 title="Transactions"
-                description="Review your activity"
+                description="Review your wallet activity"
+                tone="purple"
               />
 
-              <ActionCard
+              <QuickAction
                 href="/investments"
-                icon="↗"
+                icon={<TrendingIcon />}
                 title="Invest"
                 description="Explore investment plans"
+                tone="green"
               />
             </div>
           </div>
 
+          {/* ACCOUNT STATUS */}
+
           <div className="rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#2563eb]">
               Wallet overview
             </p>
 
-            <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#102018]">
+            <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#0b1f3a]">
               Account status
             </h2>
 
-            <div className="mt-5">
+            <div className="mt-4">
               <StatusRow
                 label="Wallet"
                 value="Active"
-                status="success"
+                icon={<CircleCheck size={15} />}
+                tone="success"
               />
 
               <StatusRow
                 label="Pending deposits"
                 value={String(pendingDeposits)}
-                status={
-                  pendingDeposits === 0
-                    ? "success"
-                    : "warning"
+                icon={<Clock3 size={15} />}
+                tone={
+                  pendingDeposits > 0
+                    ? "warning"
+                    : "success"
                 }
               />
 
               <StatusRow
                 label="Pending withdrawals"
                 value={String(pendingWithdrawals)}
-                status={
-                  pendingWithdrawals === 0
-                    ? "success"
-                    : "warning"
+                icon={<Clock3 size={15} />}
+                tone={
+                  pendingWithdrawals > 0
+                    ? "warning"
+                    : "success"
                 }
               />
             </div>
 
             <Link
               href="/transactions"
-              className="mt-5 flex min-h-11 items-center justify-between rounded-xl bg-[#102018] px-4 text-xs font-extrabold text-white transition hover:bg-[#183524] active:scale-[0.99]"
+              className="mt-5 flex min-h-11 items-center justify-between rounded-xl bg-[#0b1f3a] px-4 text-xs font-extrabold text-white transition hover:bg-[#102b50] active:scale-[0.99]"
             >
               <span>View wallet activity</span>
 
-              <span className="text-emerald-400">
-                →
-              </span>
+              <ChevronRight size={16} />
             </Link>
           </div>
         </section>
 
-        {/* BREAKDOWN */}
+        {/* =====================================================
+            WALLET BREAKDOWN
+        ====================================================== */}
+
         <section className="mt-4 rounded-[24px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">
+              <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#2563eb]">
                 Wallet breakdown
               </p>
 
-              <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em]">
+              <h2 className="mt-1.5 text-xl font-black tracking-[-0.035em] text-[#0b1f3a]">
                 Where your money sits
               </h2>
             </div>
 
             <Link
               href="/transactions"
-              className="text-xs font-extrabold text-emerald-700 transition hover:text-emerald-800"
+              className="text-xs font-extrabold text-[#2563eb] hover:text-blue-700"
             >
               See activity →
             </Link>
           </div>
 
-          <div className="mt-5 space-y-5">
+          <div className="mt-6 space-y-5">
             <BreakdownRow
               label="Main balance"
               amount={mainBalance}
@@ -445,20 +532,37 @@ export default function WalletPage() {
           </div>
         </section>
 
-        <div className="h-20 lg:hidden" />
+        {/* =====================================================
+            MOBILE SPACING
+        ====================================================== */}
+
+        <div className="h-6 lg:hidden" />
       </div>
     </main>
   );
 }
 
-function BalanceCard({
+/* =============================================================
+   BALANCE CARD
+============================================================= */
+
+function WalletBalanceCard({
   label,
   value,
   description,
   icon,
-  accent = "green",
-}: BalanceCardProps) {
-  const accentClasses = {
+  tone,
+  loading,
+}: {
+  label: string;
+  value: number;
+  description: string;
+  icon: React.ReactNode;
+  tone: "navy" | "green" | "blue" | "amber";
+  loading: boolean;
+}) {
+  const toneClasses = {
+    navy: "bg-[#edf2f8] text-[#0b1f3a]",
     green: "bg-emerald-50 text-emerald-700",
     blue: "bg-blue-50 text-blue-700",
     amber: "bg-amber-50 text-amber-700",
@@ -467,18 +571,22 @@ function BalanceCard({
   return (
     <div className="min-w-0 rounded-[21px] border border-gray-200/80 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-gray-400">
             {label}
           </p>
 
-          <p className="mt-2 break-words text-xl font-black tracking-[-0.04em] text-[#102018] sm:text-2xl">
-            {value}
-          </p>
+          {loading ? (
+            <LoadingBlock className="mt-3 h-7 w-32" />
+          ) : (
+            <p className="mt-2 break-words text-xl font-black tracking-[-0.04em] text-[#0b1f3a] sm:text-2xl">
+              {formatNaira(value)}
+            </p>
+          )}
         </div>
 
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${accentClasses[accent]}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneClasses[tone]}`}
         >
           {icon}
         </div>
@@ -491,23 +599,40 @@ function BalanceCard({
   );
 }
 
-function ActionCard({
+/* =============================================================
+   QUICK ACTION
+============================================================= */
+
+function QuickAction({
   href,
   icon,
   title,
   description,
+  tone,
 }: {
   href: string;
-  icon: string;
+  icon: React.ReactNode;
   title: string;
   description: string;
+  tone: "blue" | "navy" | "purple" | "green";
 }) {
+  const tones = {
+    blue: "bg-blue-50 text-blue-700 group-hover:bg-blue-600",
+    navy: "bg-[#edf2f8] text-[#0b1f3a] group-hover:bg-[#0b1f3a]",
+    purple:
+      "bg-purple-50 text-purple-700 group-hover:bg-purple-600",
+    green:
+      "bg-emerald-50 text-emerald-700 group-hover:bg-emerald-600",
+  };
+
   return (
     <Link
       href={href}
-      className="group flex min-h-[76px] items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5 transition hover:border-emerald-200 hover:bg-emerald-50/60 active:scale-[0.99]"
+      className="group flex min-h-[78px] items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50/70 p-3.5 transition hover:border-blue-200 hover:bg-blue-50/40 active:scale-[0.99]"
     >
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-white text-base font-black text-emerald-700 shadow-sm ring-1 ring-gray-100 transition group-hover:bg-emerald-600 group-hover:text-white">
+      <div
+        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition group-hover:text-white ${tones[tone]}`}
+      >
         {icon}
       </div>
 
@@ -516,39 +641,48 @@ function ActionCard({
           {title}
         </p>
 
-        <p className="mt-0.5 break-words text-[11px] leading-4 text-gray-400">
+        <p className="mt-0.5 text-[11px] leading-4 text-gray-400">
           {description}
         </p>
       </div>
 
-      <span className="shrink-0 text-sm font-black text-gray-300 transition group-hover:text-emerald-600">
-        →
-      </span>
+      <ChevronRight
+        size={16}
+        className="shrink-0 text-gray-300 transition group-hover:text-blue-600"
+      />
     </Link>
   );
 }
 
+/* =============================================================
+   STATUS ROW
+============================================================= */
+
 function StatusRow({
   label,
   value,
-  status,
+  icon,
+  tone,
 }: {
   label: string;
   value: string;
-  status: "success" | "warning";
+  icon: React.ReactNode;
+  tone: "success" | "warning";
 }) {
-  const isSuccess = status === "success";
+  const success = tone === "success";
 
   return (
-    <div className="flex min-h-14 items-center justify-between gap-3 border-b border-gray-100 last:border-0">
+    <div className="flex min-h-[58px] items-center justify-between gap-3 border-b border-gray-100 last:border-0">
       <div className="flex min-w-0 items-center gap-2.5">
-        <span
-          className={`h-2 w-2 shrink-0 rounded-full ${
-            isSuccess
-              ? "bg-emerald-500"
-              : "bg-amber-500"
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+            success
+              ? "bg-emerald-50 text-emerald-600"
+              : "bg-amber-50 text-amber-600"
           }`}
-        />
+        >
+          {icon}
+        </div>
 
         <span className="truncate text-sm font-semibold text-gray-600">
           {label}
@@ -557,7 +691,7 @@ function StatusRow({
 
       <span
         className={`shrink-0 rounded-full px-2.5 py-1 text-[10px] font-black ${
-          isSuccess
+          success
             ? "bg-emerald-50 text-emerald-700"
             : "bg-amber-50 text-amber-700"
         }`}
@@ -567,6 +701,10 @@ function StatusRow({
     </div>
   );
 }
+
+/* =============================================================
+   BREAKDOWN ROW
+============================================================= */
 
 function BreakdownRow({
   label,
@@ -592,19 +730,42 @@ function BreakdownRow({
           {label}
         </span>
 
-        <span className="shrink-0 text-xs font-black text-gray-900">
+        <span className="shrink-0 text-xs font-black text-[#0b1f3a]">
           {formatNaira(amount)}
         </span>
       </div>
 
       <div className="h-2 overflow-hidden rounded-full bg-gray-100">
         <div
-          className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+          className="h-full rounded-full bg-[#2563eb] transition-all duration-500"
           style={{
             width: `${percentage}%`,
           }}
         />
       </div>
     </div>
+  );
+}
+
+/* =============================================================
+   SMALL INVESTMENT ICON
+============================================================= */
+
+function TrendingIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M3 17l6-6 4 4 7-8" />
+      <path d="M14 7h6v6" />
+    </svg>
   );
 }

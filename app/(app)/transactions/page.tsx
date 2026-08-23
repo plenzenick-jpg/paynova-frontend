@@ -3,15 +3,32 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import AuthGuard from "@/components/auth/AuthGuard";
 import {
   getTransactions,
   type Transaction,
 } from "@/lib/api";
 
+type FilterType =
+  | "ALL"
+  | "CREDIT"
+  | "DEBIT"
+  | "PENDING";
+
 export default function TransactionsPage() {
+  return (
+    <AuthGuard>
+      <TransactionsContent />
+    </AuthGuard>
+  );
+}
+
+function TransactionsContent() {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [filter, setFilter] = useState<FilterType>("ALL");
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     async function loadTransactions() {
@@ -35,9 +52,57 @@ export default function TransactionsPage() {
     void loadTransactions();
   }, []);
 
+  const filteredTransactions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    return transactions.filter((transaction) => {
+      const positive = isPositiveTransaction(
+        transaction.transaction_type,
+      );
+
+      const normalizedStatus = String(
+        transaction.status || "",
+      ).toLowerCase();
+
+      const matchesFilter =
+        filter === "ALL" ||
+        (filter === "CREDIT" && positive) ||
+        (filter === "DEBIT" && !positive) ||
+        (filter === "PENDING" &&
+          (normalizedStatus.includes("pending") ||
+            normalizedStatus.includes("review") ||
+            normalizedStatus.includes("processing")));
+
+      if (!matchesFilter) {
+        return false;
+      }
+
+      if (!query) {
+        return true;
+      }
+
+      const searchableText = [
+        transaction.transaction_type,
+        transaction.description,
+        transaction.status,
+        transaction.reference,
+        String(transaction.amount),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return searchableText.includes(query);
+    });
+  }, [transactions, filter, search]);
+
   const totalCredits = useMemo(() => {
     return transactions.reduce((total, transaction) => {
-      if (isPositiveTransaction(transaction.transaction_type)) {
+      if (
+        isPositiveTransaction(
+          transaction.transaction_type,
+        )
+      ) {
         return total + Math.abs(Number(transaction.amount));
       }
 
@@ -47,7 +112,11 @@ export default function TransactionsPage() {
 
   const totalDebits = useMemo(() => {
     return transactions.reduce((total, transaction) => {
-      if (!isPositiveTransaction(transaction.transaction_type)) {
+      if (
+        !isPositiveTransaction(
+          transaction.transaction_type,
+        )
+      ) {
         return total + Math.abs(Number(transaction.amount));
       }
 
@@ -55,71 +124,106 @@ export default function TransactionsPage() {
     }, 0);
   }, [transactions]);
 
+  const pendingCount = useMemo(() => {
+    return transactions.filter((transaction) => {
+      const status = String(
+        transaction.status || "",
+      ).toLowerCase();
+
+      return (
+        status.includes("pending") ||
+        status.includes("review") ||
+        status.includes("processing")
+      );
+    }).length;
+  }, [transactions]);
+
   return (
-    <main className="min-h-screen w-full overflow-x-hidden bg-[#f6faf7] text-[#102018]">
-      <div className="mx-auto w-full max-w-[1180px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
-        <header>
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <Link
-                href="/dashboard"
-                className="inline-flex min-h-10 items-center gap-2 rounded-xl text-xs font-bold text-gray-500 transition hover:text-[#16834b] focus:outline-none focus:ring-4 focus:ring-[#16834b]/10"
+    <main className="min-h-screen overflow-x-hidden bg-[#07110d] text-white">
+      <div className="relative mx-auto w-full max-w-[1320px] px-4 pb-16 pt-5 sm:px-6 sm:pt-7 lg:px-8 lg:pt-9">
+        {/* Background atmosphere */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-0 h-[420px] overflow-hidden"
+        >
+          <div className="absolute -left-24 top-0 h-72 w-72 rounded-full bg-[#8b5cf6]/10 blur-3xl" />
+          <div className="absolute right-0 top-10 h-80 w-80 rounded-full bg-[#22c55e]/[0.07] blur-3xl" />
+          <div className="absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,0.8)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.8)_1px,transparent_1px)] [background-size:42px_42px]" />
+        </div>
+
+        {/* HEADER */}
+        <header className="relative z-10">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/wallet"
+              className="group inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-white/50 transition hover:bg-white/[0.05] hover:text-white focus:outline-none focus:ring-4 focus:ring-white/5 sm:px-3"
+            >
+              <span
+                aria-hidden="true"
+                className="transition-transform group-hover:-translate-x-0.5"
               >
-                <span aria-hidden="true">←</span>
-                Dashboard
-              </Link>
+                ←
+              </span>
+              Wallet
+            </Link>
 
-              <p className="mt-5 text-[10px] font-black uppercase tracking-[0.2em] text-[#16834b]">
-                Wallet activity
-              </p>
+            <Link
+              href="/dashboard"
+              className="hidden min-h-10 items-center rounded-xl px-3 text-xs font-black text-white/45 transition hover:bg-white/[0.05] hover:text-white sm:inline-flex"
+            >
+              Dashboard
+            </Link>
+          </div>
 
-              <h1 className="mt-2 text-3xl font-black tracking-[-0.045em] sm:text-4xl">
-                Transactions
-              </h1>
+          <div className="mt-8 max-w-3xl">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full bg-[#a78bfa] shadow-lg shadow-[#a78bfa]/40" />
 
-              <p className="mt-2 max-w-xl text-sm leading-6 text-gray-500">
-                Track your deposits, withdrawals, earnings, bonuses,
-                and other PayNova wallet activity.
+              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#b9a7ff]">
+                PayNova activity
               </p>
             </div>
 
-            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-              <Link
-                href="/wallet"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl border border-gray-200 bg-white px-5 text-xs font-black text-gray-700 transition hover:border-[#b9dfc9] hover:text-[#16834b] focus:outline-none focus:ring-4 focus:ring-[#16834b]/10 sm:w-auto"
-              >
-                View wallet
-              </Link>
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="min-w-0">
+                <h1 className="text-[34px] font-black tracking-[-0.055em] text-white sm:text-5xl">
+                  Transactions
+                </h1>
+
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45 sm:text-[15px]">
+                  Everything moving through your PayNova wallet,
+                  in one clear activity timeline.
+                </p>
+              </div>
 
               <Link
                 href="/deposit"
-                className="inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#16834b] px-5 text-xs font-black text-white shadow-lg shadow-[#16834b]/15 transition hover:-translate-y-0.5 hover:bg-[#116d3e] focus:outline-none focus:ring-4 focus:ring-[#16834b]/15 sm:w-auto"
+                className="inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-2xl bg-[#a78bfa] px-5 text-sm font-black text-[#130d25] shadow-xl shadow-[#8b5cf6]/10 transition hover:-translate-y-0.5 hover:bg-[#b8a1ff] focus:outline-none focus:ring-4 focus:ring-[#a78bfa]/20"
               >
                 Add funds
-                <span className="ml-2" aria-hidden="true">
-                  →
-                </span>
+                <span aria-hidden="true">↗</span>
               </Link>
             </div>
           </div>
         </header>
 
+        {/* ERROR */}
         {error && (
           <div
             role="alert"
-            className="mt-6 overflow-hidden rounded-2xl border border-red-200 bg-red-50 p-4 sm:p-5"
+            className="relative z-10 mt-6 rounded-2xl border border-red-400/15 bg-red-500/[0.08] p-4 sm:p-5"
           >
-            <div className="flex min-w-0 items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-sm font-black text-red-600">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-sm font-black text-red-300">
                 !
               </div>
 
               <div className="min-w-0">
-                <p className="text-sm font-black text-red-800">
+                <p className="text-sm font-black text-red-200">
                   Unable to load transactions
                 </p>
 
-                <p className="mt-1 break-words text-xs leading-5 text-red-700">
+                <p className="mt-1 break-words text-xs leading-5 text-red-300/70">
                   {error}
                 </p>
               </div>
@@ -127,127 +231,210 @@ export default function TransactionsPage() {
           </div>
         )}
 
-        <section className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {/* SUMMARY */}
+        <section className="relative z-10 mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SummaryCard
-            label="Transactions"
+            label="Activity"
             value={
-              loading ? "—" : transactions.length.toString()
+              loading
+                ? "—"
+                : transactions.length.toString()
             }
-            description="Total wallet activity"
+            description="Total transactions"
             icon="↕"
           />
 
           <SummaryCard
-            label="Money received"
+            label="Received"
             value={
-              loading ? "—" : formatNaira(totalCredits)
+              loading
+                ? "—"
+                : formatNaira(totalCredits)
             }
-            description="Credits, rewards and earnings"
-            icon="+"
-            positive
+            description="Credits & earnings"
+            icon="↓"
+            tone="green"
           />
 
           <SummaryCard
-            label="Money spent"
+            label="Sent"
             value={
-              loading ? "—" : formatNaira(totalDebits)
+              loading
+                ? "—"
+                : formatNaira(totalDebits)
             }
-            description="Debits and withdrawals"
-            icon="−"
-            negative
+            description="Debits & withdrawals"
+            icon="↑"
+            tone="red"
+          />
+
+          <SummaryCard
+            label="Pending"
+            value={
+              loading
+                ? "—"
+                : pendingCount.toString()
+            }
+            description="Awaiting processing"
+            icon="⋯"
+            tone="purple"
           />
         </section>
 
-        <section className="mt-6 overflow-hidden rounded-[28px] border border-gray-200 bg-white shadow-[0_18px_50px_rgba(16,24,40,0.04)]">
-          <div className="border-b border-gray-100 px-4 py-5 sm:px-7">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#16834b]">
-                  Activity
-                </p>
+        {/* MAIN TRANSACTION CARD */}
+        <section className="relative z-10 mt-5 overflow-hidden rounded-[30px] border border-white/[0.08] bg-[#0d1914]/90 shadow-[0_25px_80px_rgba(0,0,0,0.25)] backdrop-blur-xl">
+          {/* CARD HEADER */}
+          <div className="border-b border-white/[0.07] px-5 py-5 sm:px-7 sm:py-6">
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#a78bfa]">
+                    Wallet history
+                  </p>
 
-                <h2 className="mt-2 text-lg font-black tracking-tight">
-                  Transaction history
-                </h2>
+                  <h2 className="mt-1.5 text-xl font-black tracking-[-0.03em] text-white sm:text-2xl">
+                    Recent transactions
+                  </h2>
 
-                <p className="mt-1 text-xs leading-5 text-gray-400">
-                  A complete view of your recent PayNova wallet movements.
-                </p>
+                  <p className="mt-1 text-xs leading-5 text-white/35">
+                    Review deposits, withdrawals, rewards and wallet
+                    activity.
+                  </p>
+                </div>
+
+                {!loading && transactions.length > 0 && (
+                  <div className="w-fit rounded-full border border-white/[0.07] bg-white/[0.04] px-3 py-1.5 text-[10px] font-black text-white/45">
+                    {filteredTransactions.length} shown
+                  </div>
+                )}
               </div>
 
-              {!loading && transactions.length > 0 && (
-                <span className="w-fit shrink-0 rounded-full bg-[#eaf7f0] px-3 py-1.5 text-[10px] font-black text-[#16834b]">
-                  {transactions.length}{" "}
-                  {transactions.length === 1
-                    ? "transaction"
-                    : "transactions"}
+              {/* SEARCH */}
+              <div className="relative">
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm text-white/25"
+                >
+                  ⌕
                 </span>
-              )}
+
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(event) =>
+                    setSearch(event.target.value)
+                  }
+                  placeholder="Search transactions, references..."
+                  className="h-12 w-full rounded-2xl border border-white/[0.07] bg-white/[0.035] pl-11 pr-4 text-sm font-medium text-white outline-none transition placeholder:text-white/20 focus:border-[#a78bfa]/40 focus:bg-white/[0.05] focus:ring-4 focus:ring-[#a78bfa]/5"
+                />
+              </div>
+
+              {/* FILTERS */}
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                <FilterButton
+                  label="All"
+                  active={filter === "ALL"}
+                  onClick={() => setFilter("ALL")}
+                />
+
+                <FilterButton
+                  label="Received"
+                  active={filter === "CREDIT"}
+                  onClick={() => setFilter("CREDIT")}
+                />
+
+                <FilterButton
+                  label="Sent"
+                  active={filter === "DEBIT"}
+                  onClick={() => setFilter("DEBIT")}
+                />
+
+                <FilterButton
+                  label="Pending"
+                  active={filter === "PENDING"}
+                  onClick={() => setFilter("PENDING")}
+                />
+              </div>
             </div>
           </div>
 
+          {/* TRANSACTIONS */}
           <div className="p-3 sm:p-5">
             {loading ? (
               <TransactionSkeleton />
             ) : transactions.length === 0 ? (
               <EmptyTransactions />
+            ) : filteredTransactions.length === 0 ? (
+              <NoMatchingTransactions
+                onReset={() => {
+                  setFilter("ALL");
+                  setSearch("");
+                }}
+              />
             ) : (
-              <div className="space-y-3">
-                {transactions.map((transaction) => (
-                  <TransactionCard
-                    key={transaction.id}
-                    transaction={transaction}
-                  />
-                ))}
+              <div className="space-y-2.5">
+                {filteredTransactions.map(
+                  (transaction) => (
+                    <TransactionCard
+                      key={transaction.id}
+                      transaction={transaction}
+                    />
+                  ),
+                )}
               </div>
             )}
           </div>
         </section>
+
+        <div className="h-16 lg:hidden" />
       </div>
     </main>
   );
 }
+
+/* ============================================================
+   SUMMARY CARD
+============================================================ */
 
 function SummaryCard({
   label,
   value,
   description,
   icon,
-  positive = false,
-  negative = false,
+  tone = "neutral",
 }: {
   label: string;
   value: string;
   description: string;
   icon: string;
-  positive?: boolean;
-  negative?: boolean;
+  tone?: "neutral" | "green" | "red" | "purple";
 }) {
-  const iconClasses = positive
-    ? "bg-[#eaf7f0] text-[#16834b]"
-    : negative
-      ? "bg-red-50 text-red-600"
-      : "bg-gray-100 text-gray-500";
+  const toneClasses = {
+    neutral: "bg-white/[0.05] text-white/55",
+    green: "bg-emerald-400/10 text-emerald-300",
+    red: "bg-red-400/10 text-red-300",
+    purple: "bg-[#a78bfa]/10 text-[#b9a7ff]",
+  };
 
   return (
-    <div className="min-w-0 rounded-[22px] border border-gray-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
-      <div className="flex min-w-0 items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
+    <div className="min-w-0 rounded-[23px] border border-white/[0.07] bg-[#0d1914]/85 p-4 shadow-lg shadow-black/5 transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.11] sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-[9px] font-black uppercase tracking-[0.16em] text-white/30">
             {label}
           </p>
 
-          <p className="mt-3 break-words text-xl font-black tracking-[-0.035em] text-[#102018] sm:text-2xl">
+          <p className="mt-3 break-words text-lg font-black tracking-[-0.035em] text-white sm:text-xl">
             {value}
           </p>
 
-          <p className="mt-1 break-words text-xs leading-5 text-gray-400">
+          <p className="mt-1 text-[10px] leading-5 text-white/30">
             {description}
           </p>
         </div>
 
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${iconClasses}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${toneClasses[tone]}`}
         >
           {icon}
         </div>
@@ -255,6 +442,39 @@ function SummaryCard({
     </div>
   );
 }
+
+/* ============================================================
+   FILTER BUTTON
+============================================================ */
+
+function FilterButton({
+  label,
+  active,
+  onClick,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`min-h-10 shrink-0 rounded-xl px-4 text-xs font-black transition ${
+        active
+          ? "bg-[#a78bfa] text-[#130d25] shadow-lg shadow-[#8b5cf6]/10"
+          : "border border-white/[0.07] bg-white/[0.025] text-white/40 hover:bg-white/[0.05] hover:text-white"
+      }`}
+    >
+      {label}
+    </button>
+  );
+}
+
+/* ============================================================
+   TRANSACTION CARD
+============================================================ */
 
 function TransactionCard({
   transaction,
@@ -269,53 +489,69 @@ function TransactionCard({
   const date = getTransactionDate(transaction);
 
   return (
-    <article className="min-w-0 overflow-hidden rounded-2xl border border-gray-100 bg-[#fbfcfb] p-4 transition duration-200 hover:border-[#b9dfc9] hover:bg-white hover:shadow-sm sm:p-5">
-      <div className="flex min-w-0 items-start gap-3">
+    <article className="group min-w-0 overflow-hidden rounded-[22px] border border-white/[0.055] bg-white/[0.025] p-4 transition duration-200 hover:border-white/[0.1] hover:bg-white/[0.04] sm:p-5">
+      <div className="flex min-w-0 items-start gap-3.5">
+        {/* ICON */}
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-base font-black sm:h-11 sm:w-11 ${
+          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black sm:h-12 sm:w-12 ${
             positive
-              ? "bg-[#eaf7f0] text-[#16834b]"
-              : "bg-red-50 text-red-600"
+              ? "bg-emerald-400/10 text-emerald-300"
+              : "bg-red-400/10 text-red-300"
           }`}
         >
-          {positive ? "+" : "−"}
+          {positive ? "↓" : "↑"}
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 flex-1">
-              <p className="break-words text-sm font-black leading-5 text-[#102018]">
-                {formatTransactionType(
-                  transaction.transaction_type,
-                )}
-              </p>
+          <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            {/* INFORMATION */}
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="break-words text-sm font-black leading-5 text-white">
+                  {formatTransactionType(
+                    transaction.transaction_type,
+                  )}
+                </p>
 
-              <p className="mt-1 break-words text-xs leading-5 text-gray-400">
-                {transaction.description || "Wallet transaction"}
+                <TransactionStatus
+                  status={transaction.status}
+                />
+              </div>
+
+              <p className="mt-1 break-words text-xs leading-5 text-white/35">
+                {transaction.description ||
+                  "PayNova wallet transaction"}
               </p>
 
               {date && (
-                <p className="mt-1 break-words text-[11px] leading-5 text-gray-400">
+                <p className="mt-1.5 text-[10px] leading-5 text-white/25">
                   {date}
+                </p>
+              )}
+
+              {transaction.reference && (
+                <p className="mt-2 break-all text-[9px] font-bold uppercase tracking-[0.08em] text-white/20">
+                  Ref: {transaction.reference}
                 </p>
               )}
             </div>
 
-            <div className="flex min-w-0 items-center justify-between gap-3 sm:block sm:shrink-0 sm:text-right">
+            {/* AMOUNT */}
+            <div className="flex shrink-0 items-center justify-between gap-3 sm:block sm:text-right">
               <p
-                className={`break-words text-sm font-black ${
+                className={`text-sm font-black sm:text-base ${
                   positive
-                    ? "text-[#16834b]"
-                    : "text-red-600"
+                    ? "text-emerald-300"
+                    : "text-red-300"
                 }`}
               >
                 {positive ? "+" : "−"}
                 {formatNaira(Math.abs(amount))}
               </p>
 
-              <TransactionStatus
-                status={transaction.status}
-              />
+              <p className="mt-1 text-[9px] font-bold uppercase tracking-wide text-white/20">
+                {positive ? "Received" : "Sent"}
+              </p>
             </div>
           </div>
         </div>
@@ -324,15 +560,21 @@ function TransactionCard({
   );
 }
 
+/* ============================================================
+   STATUS
+============================================================ */
+
 function TransactionStatus({
   status,
 }: {
   status: string;
 }) {
-  const normalized = String(status || "").toLowerCase();
+  const normalized = String(
+    status || "",
+  ).toLowerCase();
 
   let classes =
-    "border-gray-200 bg-gray-100 text-gray-500";
+    "border-white/10 bg-white/[0.05] text-white/40";
 
   if (
     normalized.includes("success") ||
@@ -341,55 +583,60 @@ function TransactionStatus({
     normalized.includes("processed")
   ) {
     classes =
-      "border-emerald-200 bg-emerald-50 text-emerald-700";
+      "border-emerald-400/15 bg-emerald-400/10 text-emerald-300";
   } else if (
     normalized.includes("pending") ||
-    normalized.includes("review")
+    normalized.includes("review") ||
+    normalized.includes("processing")
   ) {
     classes =
-      "border-amber-200 bg-amber-50 text-amber-700";
+      "border-amber-400/15 bg-amber-400/10 text-amber-300";
   } else if (
     normalized.includes("failed") ||
     normalized.includes("rejected") ||
     normalized.includes("cancel")
   ) {
     classes =
-      "border-red-200 bg-red-50 text-red-700";
+      "border-red-400/15 bg-red-400/10 text-red-300";
   }
 
   return (
     <span
-      className={`mt-0 inline-flex max-w-full shrink-0 rounded-full border px-2.5 py-1 text-[9px] font-black uppercase tracking-wide ${classes} sm:mt-2`}
+      className={`inline-flex w-fit shrink-0 rounded-full border px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.08em] ${classes}`}
     >
       {formatStatus(status)}
     </span>
   );
 }
 
+/* ============================================================
+   SKELETON
+============================================================ */
+
 function TransactionSkeleton() {
   return (
     <div
-      className="space-y-3"
+      className="space-y-2.5"
       aria-label="Loading transactions"
       aria-busy="true"
     >
       {[1, 2, 3, 4, 5].map((item) => (
         <div
           key={item}
-          className="animate-pulse overflow-hidden rounded-2xl border border-gray-100 bg-gray-50 p-4 sm:p-5"
+          className="animate-pulse rounded-[22px] border border-white/[0.05] bg-white/[0.025] p-4 sm:p-5"
         >
-          <div className="flex min-w-0 items-start gap-3">
-            <div className="h-10 w-10 shrink-0 rounded-xl bg-gray-200 sm:h-11 sm:w-11" />
+          <div className="flex items-start gap-3.5">
+            <div className="h-11 w-11 shrink-0 rounded-2xl bg-white/[0.06] sm:h-12 sm:w-12" />
 
-            <div className="min-w-0 flex-1 space-y-2">
-              <div className="h-4 w-40 max-w-full rounded bg-gray-200" />
-              <div className="h-3 w-64 max-w-full rounded bg-gray-200" />
-              <div className="h-3 w-28 max-w-full rounded bg-gray-200" />
+            <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="h-4 w-40 max-w-full rounded bg-white/[0.06]" />
+              <div className="h-3 w-64 max-w-full rounded bg-white/[0.045]" />
+              <div className="h-3 w-28 max-w-full rounded bg-white/[0.04]" />
             </div>
 
             <div className="hidden shrink-0 space-y-2 sm:block">
-              <div className="ml-auto h-4 w-24 rounded bg-gray-200" />
-              <div className="ml-auto h-5 w-20 rounded-full bg-gray-200" />
+              <div className="ml-auto h-4 w-24 rounded bg-white/[0.06]" />
+              <div className="ml-auto h-3 w-16 rounded bg-white/[0.04]" />
             </div>
           </div>
         </div>
@@ -398,37 +645,79 @@ function TransactionSkeleton() {
   );
 }
 
+/* ============================================================
+   EMPTY STATE
+============================================================ */
+
 function EmptyTransactions() {
   return (
-    <div className="flex min-h-[280px] items-center justify-center overflow-hidden rounded-2xl border border-dashed border-gray-200 bg-[#fbfcfb] px-5 py-12">
+    <div className="flex min-h-[300px] items-center justify-center rounded-[22px] border border-dashed border-white/[0.08] bg-white/[0.02] px-5 py-12">
       <div className="w-full max-w-sm text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#eaf7f0] text-xl font-black text-[#16834b]">
+        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#a78bfa]/10 text-2xl font-black text-[#b9a7ff]">
           ↕
         </div>
 
-        <h3 className="mt-5 text-base font-black text-[#102018]">
+        <h3 className="mt-5 text-base font-black text-white">
           No transactions yet
         </h3>
 
-        <p className="mt-2 text-sm leading-6 text-gray-400">
-          Your deposits, withdrawals, earnings, and other wallet
+        <p className="mt-2 text-sm leading-6 text-white/30">
+          Your deposits, withdrawals, earnings and other wallet
           activity will appear here.
         </p>
 
         <Link
           href="/deposit"
-          className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-xl bg-[#16834b] px-5 text-xs font-black text-white shadow-md shadow-[#16834b]/15 transition hover:-translate-y-0.5 hover:bg-[#116d3e] focus:outline-none focus:ring-4 focus:ring-[#16834b]/15 sm:w-auto"
+          className="mt-6 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#a78bfa] px-5 text-sm font-black text-[#130d25] shadow-lg shadow-[#8b5cf6]/10 transition hover:-translate-y-0.5 hover:bg-[#b8a1ff] sm:w-auto"
         >
           Make your first deposit
-
-          <span className="ml-2" aria-hidden="true">
-            →
-          </span>
+          <span aria-hidden="true">→</span>
         </Link>
       </div>
     </div>
   );
 }
+
+/* ============================================================
+   NO MATCHES
+============================================================ */
+
+function NoMatchingTransactions({
+  onReset,
+}: {
+  onReset: () => void;
+}) {
+  return (
+    <div className="flex min-h-[260px] items-center justify-center rounded-[22px] border border-dashed border-white/[0.08] bg-white/[0.02] px-5 py-12">
+      <div className="max-w-sm text-center">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.04] text-xl text-white/30">
+          ⌕
+        </div>
+
+        <h3 className="mt-4 text-sm font-black text-white">
+          No matching transactions
+        </h3>
+
+        <p className="mt-2 text-xs leading-5 text-white/30">
+          Try another search or choose a different transaction
+          filter.
+        </p>
+
+        <button
+          type="button"
+          onClick={onReset}
+          className="mt-5 min-h-10 rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-xs font-black text-white/60 transition hover:bg-white/[0.07] hover:text-white"
+        >
+          Clear filters
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   HELPERS
+============================================================ */
 
 function isPositiveTransaction(type: string) {
   const normalized = String(type || "").toUpperCase();
@@ -463,7 +752,9 @@ function formatTransactionType(type: string) {
     .replace(/_/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(/\b\w/g, (letter) =>
+      letter.toUpperCase(),
+    );
 }
 
 function formatStatus(status: string) {
@@ -471,14 +762,19 @@ function formatStatus(status: string) {
     .replace(/_/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(/\b\w/g, (letter) =>
+      letter.toUpperCase(),
+    );
 }
 
-function getTransactionDate(transaction: Transaction) {
-  const transactionWithDate = transaction as Transaction & {
-    created_at?: string;
-    updated_at?: string;
-  };
+function getTransactionDate(
+  transaction: Transaction,
+) {
+  const transactionWithDate =
+    transaction as Transaction & {
+      created_at?: string;
+      updated_at?: string;
+    };
 
   const date =
     transactionWithDate.created_at ??

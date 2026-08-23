@@ -26,7 +26,7 @@ export async function POST(request: Request) {
 
     const { data, error } =
       await resend.emails.send({
-        from: resendFrom,
+        from: resendFrom(),
         to: [email],
         subject: "PayNova Email Test",
         html: `

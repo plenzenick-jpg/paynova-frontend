@@ -72,6 +72,43 @@ function getPaymentReference(deposit: Deposit) {
   );
 }
 
+function getErrorMessage(
+  data: unknown,
+  fallback: string,
+) {
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "detail" in data
+  ) {
+    const detail = data.detail;
+
+    if (typeof detail === "string") {
+      return detail;
+    }
+
+    if (
+      typeof detail === "object" &&
+      detail !== null &&
+      "message" in detail &&
+      typeof detail.message === "string"
+    ) {
+      return detail.message;
+    }
+  }
+
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "message" in data &&
+    typeof data.message === "string"
+  ) {
+    return data.message;
+  }
+
+  return fallback;
+}
+
 function ReviewModal({
   deposit,
   action,
@@ -91,7 +128,6 @@ function ReviewModal({
       aria-labelledby="review-title"
     >
       <div className="w-full max-w-xl overflow-hidden rounded-[30px] border border-white/10 bg-white shadow-[0_30px_100px_rgba(8,11,22,0.25)]">
-        {/* MODAL HEADER */}
         <div className="border-b border-gray-100 px-6 py-6 sm:px-7">
           <div className="flex items-start justify-between gap-5">
             <div className="flex min-w-0 items-start gap-4">
@@ -139,7 +175,6 @@ function ReviewModal({
           </div>
         </div>
 
-        {/* DEPOSIT SUMMARY */}
         <div className="px-6 pt-6 sm:px-7">
           <div className="rounded-[22px] border border-gray-100 bg-[#f8f9fc] p-5">
             <div className="flex items-start justify-between gap-5">
@@ -166,7 +201,10 @@ function ReviewModal({
 
               <ReviewInfo
                 label="Payment method"
-                value={deposit.payment_method || "Not specified"}
+                value={
+                  deposit.payment_method ||
+                  "Not specified"
+                }
               />
 
               <ReviewInfo
@@ -182,20 +220,24 @@ function ReviewModal({
           </div>
         </div>
 
-        {/* NOTE */}
         <div className="px-6 pt-6 sm:px-7">
           <label
             htmlFor="admin-note"
             className="mb-2 block text-[10px] font-black uppercase tracking-[0.14em] text-gray-500"
           >
-            {approving ? "Admin note" : "Rejection reason"}
+            {approving
+              ? "Admin note"
+              : "Rejection reason"}
           </label>
 
           <textarea
             id="admin-note"
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) =>
+              setNote(event.target.value)
+            }
             rows={4}
+            maxLength={500}
             autoFocus
             placeholder={
               approving
@@ -206,15 +248,19 @@ function ReviewModal({
             className="w-full resize-none rounded-2xl border border-gray-200 bg-white px-4 py-3.5 text-sm font-medium text-gray-900 outline-none transition placeholder:text-gray-300 focus:border-[#635bff] focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:bg-gray-50"
           />
 
-          {!approving && (
-            <p className="mt-2 text-[11px] font-medium text-gray-400">
-              A clear rejection reason helps the user understand what
-              needs to be corrected.
+          <div className="mt-1 flex items-center justify-between">
+            <p className="text-[11px] font-medium text-gray-400">
+              {approving
+                ? "Optional internal record for this review."
+                : "A clear reason helps the user understand what needs to be corrected."}
             </p>
-          )}
+
+            <span className="text-[10px] font-bold text-gray-300">
+              {note.length}/500
+            </span>
+          </div>
         </div>
 
-        {/* ACTIONS */}
         <div className="flex flex-col-reverse gap-3 px-6 py-6 sm:flex-row sm:justify-end sm:px-7">
           <button
             type="button"
@@ -228,7 +274,10 @@ function ReviewModal({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={loading || (!approving && !note.trim())}
+            disabled={
+              loading ||
+              (!approving && !note.trim())
+            }
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-white shadow-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
               approving
                 ? "bg-emerald-600 shadow-emerald-600/15 hover:bg-emerald-700"
@@ -270,9 +319,13 @@ function ReviewInfo({
 }
 
 export default function AdminDepositsPage() {
-  const [deposits, setDeposits] = useState<Deposit[]>([]);
+  const [deposits, setDeposits] = useState<Deposit[]>(
+    [],
+  );
+
   const [loading, setLoading] = useState(true);
-  const [actionLoading, setActionLoading] = useState(false);
+  const [actionLoading, setActionLoading] =
+    useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -295,7 +348,7 @@ export default function AdminDepositsPage() {
     [deposits],
   );
 
-  async function loadDeposits() {
+  const loadDeposits = async () => {
     try {
       setLoading(true);
       setError("");
@@ -320,18 +373,22 @@ export default function AdminDepositsPage() {
         },
       );
 
-      if (!response.ok) {
-        const data = await response.json().catch(() => null);
+      const data = await response
+        .json()
+        .catch(() => null);
 
+      if (!response.ok) {
         throw new Error(
-          data?.detail ||
+          getErrorMessage(
+            data,
             "Unable to load pending deposits.",
+          ),
         );
       }
 
-      const data = (await response.json()) as Deposit[];
-
-      setDeposits(data);
+      setDeposits(
+        Array.isArray(data) ? data : [],
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -341,7 +398,7 @@ export default function AdminDepositsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  };
 
   useEffect(() => {
     loadDeposits();
@@ -413,24 +470,30 @@ export default function AdminDepositsPage() {
         }),
       });
 
-      if (!response.ok) {
-        const data = await response
-          .json()
-          .catch(() => null);
+      const data = await response
+        .json()
+        .catch(() => null);
 
+      if (!response.ok) {
         throw new Error(
-          data?.detail ||
+          getErrorMessage(
+            data,
             `Unable to ${reviewAction} this deposit.`,
+          ),
         );
       }
 
+      const depositId = selectedDeposit.id;
+
+      setSelectedDeposit(null);
+      setReviewAction(null);
+      setAdminNote("");
+
       setSuccess(
         reviewAction === "approve"
-          ? `Deposit #${selectedDeposit.id} was approved and is ready for wallet processing.`
-          : `Deposit #${selectedDeposit.id} was rejected successfully.`,
+          ? `Deposit #${depositId} was approved successfully.`
+          : `Deposit #${depositId} was rejected successfully.`,
       );
-
-      closeReview();
 
       await loadDeposits();
     } catch (err) {
@@ -446,10 +509,6 @@ export default function AdminDepositsPage() {
 
   return (
     <div className="min-h-screen bg-[#f7f9fc]">
-      {/* ====================================================== */}
-      {/* HEADER */}
-      {/* ====================================================== */}
-
       <header className="border-b border-gray-200/80 bg-white">
         <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8 lg:py-9">
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -481,19 +540,15 @@ export default function AdminDepositsPage() {
             >
               <RefreshIcon />
 
-              {loading ? "Refreshing..." : "Refresh queue"}
+              {loading
+                ? "Refreshing..."
+                : "Refresh queue"}
             </button>
           </div>
         </div>
       </header>
 
-      {/* ====================================================== */}
-      {/* CONTENT */}
-      {/* ====================================================== */}
-
-      <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-        {/* ALERTS */}
-
+      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
         {success && (
           <Alert
             type="success"
@@ -510,14 +565,14 @@ export default function AdminDepositsPage() {
           />
         )}
 
-        {/* ==================================================== */}
-        {/* METRICS */}
-        {/* ==================================================== */}
-
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <MetricCard
             label="Pending deposits"
-            value={loading ? "—" : deposits.length.toString()}
+            value={
+              loading
+                ? "—"
+                : deposits.length.toString()
+            }
             description="Awaiting final review"
             icon={<PendingIcon />}
             tone="amber"
@@ -552,10 +607,6 @@ export default function AdminDepositsPage() {
           />
         </section>
 
-        {/* ==================================================== */}
-        {/* QUEUE */}
-        {/* ==================================================== */}
-
         <section className="mt-6 overflow-hidden rounded-[28px] border border-gray-200/80 bg-white shadow-[0_18px_55px_rgba(16,24,40,0.045)]">
           <div className="border-b border-gray-100 px-5 py-5 sm:px-6">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -565,11 +616,12 @@ export default function AdminDepositsPage() {
                     Pending deposits
                   </h2>
 
-                  {!loading && deposits.length > 0 && (
-                    <span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">
-                      {deposits.length}
-                    </span>
-                  )}
+                  {!loading &&
+                    deposits.length > 0 && (
+                      <span className="rounded-full bg-amber-50 px-2 py-1 text-[9px] font-black text-amber-700">
+                        {deposits.length}
+                      </span>
+                    )}
                 </div>
 
                 <p className="mt-1 text-xs font-medium leading-5 text-gray-400">
@@ -588,8 +640,6 @@ export default function AdminDepositsPage() {
             </div>
           </div>
 
-          {/* DESKTOP */}
-
           <div className="hidden md:block">
             {loading ? (
               <DesktopSkeleton />
@@ -600,10 +650,22 @@ export default function AdminDepositsPage() {
                 <table className="w-full min-w-[1000px]">
                   <thead>
                     <tr className="border-b border-gray-100 bg-[#fafbfc]">
-                      <TableHeader>Deposit</TableHeader>
-                      <TableHeader>User</TableHeader>
-                      <TableHeader>Payment</TableHeader>
-                      <TableHeader>Submitted</TableHeader>
+                      <TableHeader>
+                        Deposit
+                      </TableHeader>
+
+                      <TableHeader>
+                        User
+                      </TableHeader>
+
+                      <TableHeader>
+                        Payment
+                      </TableHeader>
+
+                      <TableHeader>
+                        Submitted
+                      </TableHeader>
+
                       <TableHeader align="right">
                         Action
                       </TableHeader>
@@ -635,8 +697,6 @@ export default function AdminDepositsPage() {
             )}
           </div>
 
-          {/* MOBILE */}
-
           <div className="space-y-3 p-4 md:hidden">
             {loading ? (
               <MobileSkeleton />
@@ -664,11 +724,7 @@ export default function AdminDepositsPage() {
             )}
           </div>
         </section>
-      </div>
-
-      {/* ====================================================== */}
-      {/* REVIEW MODAL */}
-      {/* ====================================================== */}
+      </main>
 
       {selectedDeposit && reviewAction && (
         <ReviewModal
@@ -685,10 +741,6 @@ export default function AdminDepositsPage() {
   );
 }
 
-/* ============================================================ */
-/* DESKTOP ROW */
-/* ============================================================ */
-
 function DesktopDepositRow({
   deposit,
   onApprove,
@@ -701,20 +753,18 @@ function DesktopDepositRow({
   return (
     <tr className="group border-b border-gray-100 last:border-0 transition hover:bg-[#fafbff]">
       <td className="px-5 py-5">
-        <div>
-          <p className="text-sm font-black text-gray-950">
-            {formatAmount(deposit.amount)}
-          </p>
+        <p className="text-sm font-black text-gray-950">
+          {formatAmount(deposit.amount)}
+        </p>
 
-          <div className="mt-1 flex items-center gap-2">
-            <span className="text-[10px] font-bold text-gray-400">
-              Deposit #{deposit.id}
-            </span>
+        <div className="mt-1 flex items-center gap-2">
+          <span className="text-[10px] font-bold text-gray-400">
+            Deposit #{deposit.id}
+          </span>
 
-            <span className="h-1 w-1 rounded-full bg-gray-300" />
+          <span className="h-1 w-1 rounded-full bg-gray-300" />
 
-            <StatusBadge status={deposit.status} />
-          </div>
+          <StatusBadge status={deposit.status} />
         </div>
       </td>
 
@@ -778,10 +828,6 @@ function DesktopDepositRow({
     </tr>
   );
 }
-
-/* ============================================================ */
-/* MOBILE CARD */
-/* ============================================================ */
 
 function MobileDepositCard({
   deposit,
@@ -878,10 +924,6 @@ function MobileInfo({
   );
 }
 
-/* ============================================================ */
-/* METRIC CARD */
-/* ============================================================ */
-
 function MetricCard({
   label,
   value,
@@ -928,10 +970,6 @@ function MetricCard({
     </div>
   );
 }
-
-/* ============================================================ */
-/* ALERT */
-/* ============================================================ */
 
 function Alert({
   type,
@@ -987,10 +1025,6 @@ function Alert({
   );
 }
 
-/* ============================================================ */
-/* EMPTY STATE */
-/* ============================================================ */
-
 function EmptyState({
   compact = false,
 }: {
@@ -999,7 +1033,9 @@ function EmptyState({
   return (
     <div
       className={`text-center ${
-        compact ? "rounded-2xl border border-gray-200 p-10" : "px-6 py-20"
+        compact
+          ? "rounded-2xl border border-gray-200 p-10"
+          : "px-6 py-20"
       }`}
     >
       <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 text-xl font-black text-emerald-600">
@@ -1018,10 +1054,6 @@ function EmptyState({
   );
 }
 
-/* ============================================================ */
-/* TABLE */
-/* ============================================================ */
-
 function TableHeader({
   children,
   align = "left",
@@ -1037,10 +1069,6 @@ function TableHeader({
     </th>
   );
 }
-
-/* ============================================================ */
-/* STATUS */
-/* ============================================================ */
 
 function StatusBadge({
   status,
@@ -1083,10 +1111,6 @@ function StatusBadge({
   );
 }
 
-/* ============================================================ */
-/* SKELETONS */
-/* ============================================================ */
-
 function DesktopSkeleton() {
   return (
     <div className="space-y-2 p-5">
@@ -1117,10 +1141,6 @@ function MobileSkeleton() {
   );
 }
 
-/* ============================================================ */
-/* ICONS */
-/* ============================================================ */
-
 function RefreshIcon() {
   return (
     <svg
@@ -1149,6 +1169,7 @@ function PendingIcon() {
       strokeWidth="2"
     >
       <circle cx="12" cy="12" r="8" />
+
       <path
         strokeLinecap="round"
         d="M12 8v4l2.5 2"
@@ -1171,6 +1192,7 @@ function WalletIcon() {
         strokeLinejoin="round"
         d="M4 7.5A2.5 2.5 0 0 1 6.5 5h11A2.5 2.5 0 0 1 20 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5v-9Z"
       />
+
       <path
         strokeLinecap="round"
         d="M16 13h2"
@@ -1193,6 +1215,7 @@ function CheckIcon() {
         strokeLinejoin="round"
         d="m7 12 3 3 7-7"
       />
+
       <circle cx="12" cy="12" r="8" />
     </svg>
   );
@@ -1212,6 +1235,7 @@ function ShieldIcon() {
         strokeLinejoin="round"
         d="M12 4 19 7v5c0 4.5-2.8 7.2-7 9-4.2-1.8-7-4.5-7-9V7l7-3Z"
       />
+
       <path
         strokeLinecap="round"
         strokeLinejoin="round"

@@ -35,8 +35,7 @@ export const metadata: Metadata = {
   publisher: "PayNova",
 
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000",
+    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
   ),
 
   icons: {
@@ -46,6 +45,7 @@ export const metadata: Metadata = {
         type: "image/png",
       },
     ],
+
     apple: [
       {
         url: "/apple-icon.png",
@@ -89,7 +89,10 @@ export const viewport: Viewport = {
   initialScale: 1,
   maximumScale: 1,
   viewportFit: "cover",
-  themeColor: "#16a34a",
+
+  // New PayNova navy design
+  themeColor: "#0B1F3A",
+
   colorScheme: "light",
 };
 

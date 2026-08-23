@@ -22,10 +22,7 @@ import {
   type WithdrawalAccount,
 } from "@/lib/api";
 
-type BalanceType =
-  | "MAIN"
-  | "TASK"
-  | "INVESTMENT";
+type BalanceType = "MAIN" | "TASK" | "INVESTMENT";
 
 const BALANCE_OPTIONS: {
   type: BalanceType;
@@ -36,19 +33,19 @@ const BALANCE_OPTIONS: {
   {
     type: "MAIN",
     title: "Main balance",
-    description: "Your primary wallet funds",
+    description: "Primary wallet funds",
     icon: "₦",
   },
   {
     type: "TASK",
     title: "Task earnings",
-    description: "Money earned from tasks",
+    description: "Funds earned from tasks",
     icon: "✓",
   },
   {
     type: "INVESTMENT",
-    title: "Investment balance",
-    description: "Funds available from investments",
+    title: "Investment",
+    description: "Available investment funds",
     icon: "↗",
   },
 ];
@@ -62,24 +59,18 @@ export default function WithdrawalPage() {
 }
 
 function WithdrawalContent() {
-  const [wallet, setWallet] =
-    useState<Wallet | null>(null);
-
+  const [wallet, setWallet] = useState<Wallet | null>(null);
   const [account, setAccount] =
     useState<WithdrawalAccount | null>(null);
-
-  const [withdrawals, setWithdrawals] =
-    useState<Withdrawal[]>([]);
+  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
 
   const [amount, setAmount] = useState("");
   const [balanceType, setBalanceType] =
     useState<BalanceType>("MAIN");
 
   const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] =
-    useState(false);
-  const [savingAccount, setSavingAccount] =
-    useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [savingAccount, setSavingAccount] = useState(false);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -87,14 +78,10 @@ function WithdrawalContent() {
   const [showAccountForm, setShowAccountForm] =
     useState(false);
 
-  const [accountName, setAccountName] =
-    useState("");
-  const [accountNumber, setAccountNumber] =
-    useState("");
-  const [bankName, setBankName] =
-    useState("");
-  const [bankCode, setBankCode] =
-    useState("");
+  const [accountName, setAccountName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [bankCode, setBankCode] = useState("");
 
   const selectedBalance = useMemo(() => {
     if (!wallet) return 0;
@@ -158,21 +145,12 @@ function WithdrawalContent() {
   function populateAccountForm(
     withdrawalAccount: WithdrawalAccount,
   ) {
-    setAccountName(
-      withdrawalAccount.account_name,
-    );
-
+    setAccountName(withdrawalAccount.account_name);
     setAccountNumber(
       withdrawalAccount.account_number,
     );
-
-    setBankName(
-      withdrawalAccount.bank_name,
-    );
-
-    setBankCode(
-      withdrawalAccount.bank_code || "",
-    );
+    setBankName(withdrawalAccount.bank_name);
+    setBankCode(withdrawalAccount.bank_code || "");
   }
 
   function clearFeedback() {
@@ -209,22 +187,16 @@ function WithdrawalContent() {
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-
     clearFeedback();
 
-    const cleanAccountName =
-      accountName.trim();
+    const cleanAccountName = accountName.trim();
 
-    const cleanAccountNumber =
-      accountNumber
-        .trim()
-        .replace(/\s/g, "");
+    const cleanAccountNumber = accountNumber
+      .trim()
+      .replace(/\s/g, "");
 
-    const cleanBankName =
-      bankName.trim();
-
-    const cleanBankCode =
-      bankCode.trim();
+    const cleanBankName = bankName.trim();
+    const cleanBankCode = bankCode.trim();
 
     if (
       !cleanAccountName ||
@@ -234,7 +206,6 @@ function WithdrawalContent() {
       setError(
         "Please complete your account name, account number and bank name.",
       );
-
       return;
     }
 
@@ -242,7 +213,6 @@ function WithdrawalContent() {
       setError(
         "Enter a valid 10-digit Nigerian bank account number.",
       );
-
       return;
     }
 
@@ -253,8 +223,7 @@ function WithdrawalContent() {
         account_name: cleanAccountName,
         account_number: cleanAccountNumber,
         bank_name: cleanBankName,
-        bank_code:
-          cleanBankCode || undefined,
+        bank_code: cleanBankCode || undefined,
       };
 
       const savedAccount = account
@@ -262,9 +231,7 @@ function WithdrawalContent() {
         : await createWithdrawalAccount(data);
 
       setAccount(savedAccount);
-
       populateAccountForm(savedAccount);
-
       setShowAccountForm(false);
 
       setSuccess(
@@ -287,24 +254,20 @@ function WithdrawalContent() {
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-
     clearFeedback();
 
     if (!account) {
       setError(
         "Add a withdrawal account before requesting a withdrawal.",
       );
-
       openAccountForm();
-
       return;
     }
 
     if (!account.is_active) {
       setError(
-        "Your withdrawal account is currently inactive. Update your account details before continuing.",
+        "Your withdrawal account is currently inactive.",
       );
-
       return;
     }
 
@@ -312,7 +275,6 @@ function WithdrawalContent() {
       setError(
         "Your withdrawal account must be verified before you can withdraw.",
       );
-
       return;
     }
 
@@ -320,15 +282,11 @@ function WithdrawalContent() {
       setError(
         "Enter the amount you want to withdraw.",
       );
-
       return;
     }
 
     if (!Number.isFinite(numericAmount)) {
-      setError(
-        "Enter a valid withdrawal amount.",
-      );
-
+      setError("Enter a valid withdrawal amount.");
       return;
     }
 
@@ -336,7 +294,6 @@ function WithdrawalContent() {
       setError(
         "Withdrawal amount must be greater than ₦0.00.",
       );
-
       return;
     }
 
@@ -348,18 +305,16 @@ function WithdrawalContent() {
           balanceType,
         ).toLowerCase()}.`,
       );
-
       return;
     }
 
     try {
       setSubmitting(true);
 
-      const withdrawal =
-        await createWithdrawal(
-          numericAmount,
-          balanceType,
-        );
+      const withdrawal = await createWithdrawal(
+        numericAmount,
+        balanceType,
+      );
 
       setWithdrawals((current) => [
         withdrawal,
@@ -369,14 +324,10 @@ function WithdrawalContent() {
       setAmount("");
 
       try {
-        const refreshedWallet =
-          await getWallet();
-
+        const refreshedWallet = await getWallet();
         setWallet(refreshedWallet);
       } catch {
-        // The withdrawal itself succeeded.
-        // A wallet refresh failure should not
-        // make the user think the withdrawal failed.
+        // Withdrawal succeeded.
       }
 
       setSuccess(
@@ -402,16 +353,6 @@ function WithdrawalContent() {
       return;
     }
 
-    /*
-     * Accept:
-     * 1
-     * 100
-     * 100.
-     * 100.5
-     * 100.50
-     *
-     * Maximum of 2 decimal places.
-     */
     if (!/^\d*(?:\.\d{0,2})?$/.test(value)) {
       return;
     }
@@ -429,128 +370,80 @@ function WithdrawalContent() {
       return;
     }
 
-    setAmount(
-      selectedBalance.toFixed(2),
-    );
-
+    setAmount(selectedBalance.toFixed(2));
     clearFeedback();
   }
 
   return (
-    <main className="min-h-screen bg-[#f6faf8] text-[#102019]">
-      <div className="mx-auto w-full max-w-[1320px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+    <main className="min-h-screen bg-[#08090d] text-white">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-[8%] top-[-10%] h-[420px] w-[420px] rounded-full bg-violet-600/[0.07] blur-[120px]" />
+        <div className="absolute bottom-[-10%] right-[5%] h-[380px] w-[380px] rounded-full bg-blue-600/[0.05] blur-[120px]" />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[1280px] px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
         {/* HEADER */}
-        <header>
-          <div className="flex items-center justify-between gap-3">
+        <header className="mb-7">
+          <div className="flex items-center justify-between">
             <Link
               href="/wallet"
-              className="group inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-bold text-gray-500 transition hover:bg-white hover:text-emerald-700 sm:px-3"
+              className="group inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] px-3 text-xs font-bold text-white/55 transition hover:border-white/10 hover:bg-white/[0.05] hover:text-white"
             >
-              <span
-                aria-hidden="true"
-                className="text-base transition-transform group-hover:-translate-x-0.5"
-              >
+              <span className="transition-transform group-hover:-translate-x-0.5">
                 ←
               </span>
-
               Wallet
             </Link>
 
             <Link
               href="/transactions"
-              className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-bold text-gray-500 transition hover:bg-white hover:text-emerald-700 sm:inline-flex"
+              className="hidden rounded-xl border border-white/[0.06] bg-white/[0.025] px-4 py-2.5 text-xs font-bold text-white/50 transition hover:bg-white/[0.05] hover:text-white sm:inline-flex"
             >
               Transactions
             </Link>
           </div>
 
-          <div className="mt-5 max-w-3xl">
-            <div className="mb-2 flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-emerald-500"
-              />
-
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-700">
-                PayNova withdrawals
-              </p>
+          <div className="mt-7 max-w-3xl">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.8)]" />
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-300">
+                PayNova / Withdraw
+              </span>
             </div>
 
-            <h1 className="text-[32px] font-black tracking-[-0.055em] text-[#092116] sm:text-4xl lg:text-[42px]">
+            <h1 className="text-[34px] font-black tracking-[-0.055em] text-white sm:text-5xl">
               Withdraw your funds.
             </h1>
 
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500 sm:text-[15px]">
-              Choose where your funds should come
-              from, enter an amount and send your
-              request for processing.
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-white/40 sm:text-[15px]">
+              Choose a balance, enter the amount and
+              submit your withdrawal request securely.
             </p>
           </div>
         </header>
 
         {/* FEEDBACK */}
         {error && (
-          <div
-            role="alert"
-            className="mt-6 rounded-2xl border border-red-200 bg-red-50 px-4 py-4 text-sm font-semibold leading-6 text-red-700 shadow-sm sm:px-5"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-100 text-xs font-black">
-                !
-              </span>
-
-              <div className="min-w-0">
-                <p className="font-black">
-                  Withdrawal couldn't be completed
-                </p>
-
-                <p className="mt-0.5 break-words text-xs leading-5 text-red-600">
-                  {error}
-                </p>
-              </div>
-            </div>
-          </div>
+          <Feedback
+            type="error"
+            message={error}
+          />
         )}
 
         {success && (
-          <div
-            role="status"
-            className="mt-6 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-4 text-sm font-semibold leading-6 text-emerald-700 shadow-sm sm:px-5"
-          >
-            <div className="flex items-start gap-3">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black">
-                ✓
-              </span>
-
-              <div className="min-w-0">
-                <p className="font-black">
-                  Withdrawal request submitted
-                </p>
-
-                <p className="mt-0.5 break-words text-xs leading-5 text-emerald-600">
-                  {success}
-                </p>
-              </div>
-            </div>
-          </div>
+          <Feedback
+            type="success"
+            message={success}
+          />
         )}
 
-        {/* BALANCE SOURCES */}
-        <section className="mt-7">
-          <div className="mb-3.5">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">
-              Step 1
-            </p>
-
-            <h2 className="mt-1 text-lg font-black tracking-tight">
-              Choose your balance
-            </h2>
-
-            <p className="mt-1 text-xs text-gray-500">
-              Select which PayNova balance you want to
-              withdraw from.
-            </p>
-          </div>
+        {/* BALANCES */}
+        <section>
+          <SectionHeading
+            eyebrow="Step 1"
+            title="Choose your balance"
+            description="Select the PayNova balance you want to withdraw from."
+          />
 
           <div className="grid gap-3 sm:grid-cols-3">
             {BALANCE_OPTIONS.map((option) => {
@@ -559,14 +452,10 @@ function WithdrawalContent() {
                 option.type,
               );
 
-              const hasFunds =
-                value > 0;
-
               return (
-                <BalanceSourceCard
+                <BalanceCard
                   key={option.type}
-                  title={option.title}
-                  description={option.description}
+                  option={option}
                   value={
                     loading
                       ? "Loading..."
@@ -576,35 +465,30 @@ function WithdrawalContent() {
                     balanceType === option.type
                   }
                   disabled={
-                    loading ||
-                    submitting
+                    loading || submitting
                   }
                   onClick={() => {
-                    setBalanceType(
-                      option.type,
-                    );
+                    setBalanceType(option.type);
                     setAmount("");
                     clearFeedback();
                   }}
-                  icon={option.icon}
-                  hasFunds={hasFunds}
                 />
               );
             })}
           </div>
         </section>
 
-        {/* MAIN CONTENT */}
-        <section className="mt-5 grid gap-5 lg:grid-cols-[1.08fr_0.92fr]">
-          {/* WITHDRAWAL FORM */}
-          <div className="rounded-[28px] border border-gray-200/80 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+        {/* MAIN GRID */}
+        <section className="mt-5 grid gap-5 lg:grid-cols-[1.1fr_0.9fr]">
+          {/* AMOUNT CARD */}
+          <div className="rounded-[28px] border border-white/[0.07] bg-[#101217] p-5 shadow-2xl shadow-black/20 sm:p-7">
             <div className="flex items-start gap-4">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-lg font-black text-emerald-700">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 text-lg font-black text-violet-300 ring-1 ring-violet-400/10">
                 ₦
               </div>
 
-              <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-[0.17em] text-emerald-600">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
                   Step 2
                 </p>
 
@@ -612,34 +496,34 @@ function WithdrawalContent() {
                   Enter withdrawal amount
                 </h2>
 
-                <p className="mt-1 text-sm leading-6 text-gray-500">
-                  Request an amount within your
-                  selected balance.
+                <p className="mt-1 text-sm leading-6 text-white/40">
+                  Withdraw from your selected PayNova
+                  balance.
                 </p>
               </div>
             </div>
 
             {/* SELECTED BALANCE */}
-            <div className="mt-6 overflow-hidden rounded-2xl border border-emerald-100 bg-emerald-50/70">
-              <div className="flex items-center justify-between gap-4 p-4">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-black uppercase tracking-[0.12em] text-emerald-700/60">
+            <div className="mt-6 rounded-2xl border border-violet-400/10 bg-violet-500/[0.06] p-4">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30">
                     Selected balance
                   </p>
 
-                  <p className="mt-1 truncate text-sm font-black text-emerald-950">
+                  <p className="mt-1 text-sm font-black text-white">
                     {formatBalanceType(
                       balanceType,
                     )}
                   </p>
                 </div>
 
-                <div className="shrink-0 text-right">
-                  <p className="text-[10px] font-bold uppercase tracking-wide text-emerald-700/60">
+                <div className="text-right">
+                  <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/30">
                     Available
                   </p>
 
-                  <p className="mt-1 text-base font-black text-emerald-900 sm:text-lg">
+                  <p className="mt-1 text-lg font-black text-violet-200">
                     {loading
                       ? "Loading..."
                       : formatNaira(
@@ -654,10 +538,10 @@ function WithdrawalContent() {
               onSubmit={handleWithdrawal}
               className="mt-6"
             >
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center justify-between">
                 <label
                   htmlFor="withdrawal-amount"
-                  className="text-xs font-black uppercase tracking-[0.12em] text-gray-500"
+                  className="text-[10px] font-black uppercase tracking-[0.14em] text-white/40"
                 >
                   Withdrawal amount
                 </label>
@@ -667,20 +551,17 @@ function WithdrawalContent() {
                   onClick={handleMaxAmount}
                   disabled={
                     loading ||
-                    selectedBalance <= 0 ||
-                    submitting
+                    submitting ||
+                    selectedBalance <= 0
                   }
-                  className="rounded-lg px-2.5 py-1.5 text-xs font-black text-emerald-700 transition hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wide text-violet-300 transition hover:bg-violet-500/10 disabled:opacity-30"
                 >
-                  Use maximum
+                  Max
                 </button>
               </div>
 
               <div className="relative mt-2">
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-xl font-black text-gray-400"
-                >
+                <span className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-xl font-black text-white/25">
                   ₦
                 </span>
 
@@ -701,14 +582,14 @@ function WithdrawalContent() {
                     loading ||
                     !withdrawalReady
                   }
-                  className="h-16 w-full rounded-2xl border border-gray-200 bg-gray-50 pl-11 pr-4 text-xl font-black text-gray-950 outline-none transition placeholder:text-gray-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="h-[68px] w-full rounded-2xl border border-white/[0.08] bg-[#0a0b0f] pl-12 pr-5 text-2xl font-black text-white outline-none transition placeholder:text-white/10 focus:border-violet-500/50 focus:ring-4 focus:ring-violet-500/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
                 />
               </div>
 
-              <div className="mt-2 flex items-start justify-between gap-3">
-                <p className="text-xs leading-5 text-gray-400">
-                  Available to withdraw:{" "}
-                  <span className="font-bold text-gray-500">
+              <div className="mt-2 flex justify-between gap-3">
+                <p className="text-[11px] text-white/25">
+                  Available:{" "}
+                  <span className="font-bold text-white/40">
                     {formatNaira(
                       selectedBalance,
                     )}
@@ -721,8 +602,8 @@ function WithdrawalContent() {
                   ) &&
                   numericAmount >
                     selectedBalance && (
-                    <p className="text-right text-xs font-bold text-red-600">
-                      Amount exceeds balance
+                    <p className="text-[11px] font-bold text-red-400">
+                      Exceeds balance
                     </p>
                   )}
               </div>
@@ -738,19 +619,17 @@ function WithdrawalContent() {
                   numericAmount >
                     selectedBalance
                 }
-                className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 text-sm font-black text-white shadow-lg shadow-emerald-600/20 transition hover:-translate-y-0.5 hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+                className="mt-5 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-violet-500 px-5 text-sm font-black text-white shadow-xl shadow-violet-500/20 transition hover:-translate-y-0.5 hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:translate-y-0"
               >
                 {submitting ? (
                   <>
                     <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    Submitting request...
+                    Processing...
                   </>
                 ) : (
                   <>
                     Request withdrawal
-                    <span aria-hidden="true">
-                      →
-                    </span>
+                    <span>→</span>
                   </>
                 )}
               </button>
@@ -759,50 +638,49 @@ function WithdrawalContent() {
             {!account && (
               <AccountNotice
                 type="warning"
-                title="Add a withdrawal account"
-                description="You need an approved bank account before you can request a withdrawal."
-                action="Add bank account"
+                title="Bank account required"
+                description="Add a verified withdrawal account before requesting funds."
+                action="Add account"
                 onAction={openAccountForm}
               />
             )}
 
-            {account &&
-              !account.is_verified && (
-                <AccountNotice
-                  type="pending"
-                  title="Account verification required"
-                  description="Your bank account has not been verified yet. Withdrawals will become available after verification."
-                  action="Review account"
-                  onAction={openAccountForm}
-                />
-              )}
+            {account && !account.is_verified && (
+              <AccountNotice
+                type="pending"
+                title="Verification pending"
+                description="Your withdrawal account must be verified before withdrawals are available."
+                action="Review account"
+                onAction={openAccountForm}
+              />
+            )}
 
             {account &&
               account.is_verified &&
               !account.is_active && (
                 <AccountNotice
                   type="error"
-                  title="Withdrawal account inactive"
-                  description="This account cannot currently receive withdrawals. Update your account details or contact support."
+                  title="Account inactive"
+                  description="This account cannot currently receive withdrawals."
                   action="Update account"
                   onAction={openAccountForm}
                 />
               )}
 
             {withdrawalReady && (
-              <div className="mt-5 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-700">
+              <div className="mt-5 flex items-start gap-3 rounded-2xl border border-emerald-400/10 bg-emerald-400/[0.05] p-4">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-xs font-black text-emerald-300">
                   ✓
                 </div>
 
                 <div>
-                  <p className="text-xs font-black text-emerald-900">
-                    Withdrawal account ready
+                  <p className="text-xs font-black text-emerald-200">
+                    Account ready
                   </p>
 
-                  <p className="mt-1 text-[11px] leading-5 text-emerald-700">
-                    Your verified account is ready to
-                    receive approved withdrawals.
+                  <p className="mt-1 text-[11px] leading-5 text-emerald-200/50">
+                    Your verified account can receive
+                    approved withdrawals.
                   </p>
                 </div>
               </div>
@@ -810,26 +688,23 @@ function WithdrawalContent() {
           </div>
 
           {/* BANK ACCOUNT */}
-          <div className="rounded-[28px] bg-[#0b2418] p-5 text-white shadow-xl shadow-emerald-950/10 sm:p-7 lg:p-8">
-            <div className="relative">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-16 -top-20 h-48 w-48 rounded-full bg-emerald-400/10 blur-3xl"
-              />
+          <div className="relative overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#0d0f15] p-5 shadow-2xl shadow-black/20 sm:p-7">
+            <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-violet-600/[0.09] blur-[80px]" />
 
-              <div className="relative flex items-start justify-between gap-4">
+            <div className="relative">
+              <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.17em] text-emerald-300/60">
+                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
                     Step 3
                   </p>
 
-                  <h2 className="mt-1.5 text-xl font-black">
+                  <h2 className="mt-1.5 text-xl font-black tracking-[-0.03em]">
                     Withdrawal account
                   </h2>
 
-                  <p className="mt-1 text-sm leading-6 text-white/45">
-                    Approved withdrawals will be sent
-                    to this account.
+                  <p className="mt-1 text-sm leading-6 text-white/35">
+                    Your approved withdrawals will be
+                    sent here.
                   </p>
                 </div>
 
@@ -868,14 +743,14 @@ function WithdrawalContent() {
                   <button
                     type="button"
                     onClick={openAccountForm}
-                    className="mt-2 flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/10 bg-white/[0.06] px-4 text-sm font-black transition hover:bg-white/10"
+                    className="mt-2 flex min-h-12 w-full items-center justify-center rounded-2xl border border-white/[0.08] bg-white/[0.04] px-4 text-sm font-black transition hover:bg-white/[0.07]"
                   >
                     Edit bank account
                   </button>
                 </div>
               ) : (
-                <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.05] p-5">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-400/10 text-xl">
+                <div className="mt-6 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-5">
+                  <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-500/10 text-xl">
                     🏦
                   </div>
 
@@ -883,7 +758,7 @@ function WithdrawalContent() {
                     No bank account added
                   </h3>
 
-                  <p className="mt-1 text-xs leading-5 text-white/45">
+                  <p className="mt-1 text-xs leading-5 text-white/35">
                     Add your bank details so approved
                     withdrawals know where to go.
                   </p>
@@ -891,7 +766,7 @@ function WithdrawalContent() {
                   <button
                     type="button"
                     onClick={openAccountForm}
-                    className="mt-5 min-h-12 w-full rounded-2xl bg-white px-4 text-sm font-black text-[#102019] transition hover:bg-emerald-50"
+                    className="mt-5 min-h-12 w-full rounded-2xl bg-white px-4 text-sm font-black text-black transition hover:bg-violet-100"
                   >
                     Add bank account
                   </button>
@@ -903,21 +778,21 @@ function WithdrawalContent() {
 
         {/* ACCOUNT FORM */}
         {showAccountForm && (
-          <section className="mt-5 rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+          <section className="mt-5 rounded-[28px] border border-white/[0.07] bg-[#101217] p-5 shadow-2xl shadow-black/20 sm:p-7">
             <div className="flex items-start justify-between gap-4">
-              <div className="min-w-0">
-                <p className="text-[10px] font-black uppercase tracking-[0.17em] text-emerald-600">
+              <div>
+                <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
                   Withdrawal account
                 </p>
 
-                <h2 className="mt-1.5 text-xl font-black tracking-[-0.03em] sm:text-2xl">
+                <h2 className="mt-1.5 text-xl font-black sm:text-2xl">
                   {account
                     ? "Update bank account"
                     : "Add bank account"}
                 </h2>
 
-                <p className="mt-1 max-w-2xl text-sm leading-6 text-gray-500">
-                  Make sure the details match the bank
+                <p className="mt-1 max-w-2xl text-sm leading-6 text-white/35">
+                  Make sure these details match the
                   account that should receive your
                   withdrawals.
                 </p>
@@ -927,8 +802,8 @@ function WithdrawalContent() {
                 type="button"
                 onClick={closeAccountForm}
                 disabled={savingAccount}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xl text-gray-400 transition hover:bg-gray-100 hover:text-gray-700 disabled:opacity-50"
                 aria-label="Close account form"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.06] text-xl text-white/30 transition hover:bg-white/[0.05] hover:text-white disabled:opacity-40"
               >
                 ×
               </button>
@@ -938,7 +813,7 @@ function WithdrawalContent() {
               onSubmit={handleSaveAccount}
               className="mt-6 grid gap-4 sm:grid-cols-2"
             >
-              <FormField
+              <DarkFormField
                 label="Account name"
                 value={accountName}
                 onChange={setAccountName}
@@ -946,7 +821,7 @@ function WithdrawalContent() {
                 disabled={savingAccount}
               />
 
-              <FormField
+              <DarkFormField
                 label="Account number"
                 value={accountNumber}
                 onChange={setAccountNumber}
@@ -955,7 +830,7 @@ function WithdrawalContent() {
                 disabled={savingAccount}
               />
 
-              <FormField
+              <DarkFormField
                 label="Bank name"
                 value={bankName}
                 onChange={setBankName}
@@ -963,7 +838,7 @@ function WithdrawalContent() {
                 disabled={savingAccount}
               />
 
-              <FormField
+              <DarkFormField
                 label="Bank code"
                 value={bankCode}
                 onChange={setBankCode}
@@ -972,18 +847,12 @@ function WithdrawalContent() {
                 disabled={savingAccount}
               />
 
-              <div className="rounded-2xl border border-amber-100 bg-amber-50 p-4 sm:col-span-2">
-                <div className="flex items-start gap-3">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-xs font-black text-amber-700">
-                    !
-                  </span>
-
-                  <p className="text-xs leading-5 text-amber-700">
-                    Double-check your account number and
-                    bank name before saving. Incorrect
-                    details may delay your withdrawal.
-                  </p>
-                </div>
+              <div className="rounded-2xl border border-amber-400/10 bg-amber-400/[0.05] p-4 sm:col-span-2">
+                <p className="text-xs leading-5 text-amber-200/70">
+                  Double-check your account number and
+                  bank name before saving. Incorrect
+                  details may delay your withdrawal.
+                </p>
               </div>
 
               <div className="flex flex-col-reverse gap-3 sm:col-span-2 sm:flex-row sm:justify-end">
@@ -991,7 +860,7 @@ function WithdrawalContent() {
                   type="button"
                   onClick={closeAccountForm}
                   disabled={savingAccount}
-                  className="min-h-12 rounded-2xl border border-gray-200 px-6 text-sm font-black text-gray-600 transition hover:bg-gray-50 disabled:opacity-50"
+                  className="min-h-12 rounded-2xl border border-white/[0.08] px-6 text-sm font-black text-white/50 transition hover:bg-white/[0.04] disabled:opacity-40"
                 >
                   Cancel
                 </button>
@@ -999,7 +868,7 @@ function WithdrawalContent() {
                 <button
                   type="submit"
                   disabled={savingAccount}
-                  className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-7 text-sm font-black text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-violet-500 px-7 text-sm font-black text-white shadow-lg shadow-violet-500/20 transition hover:bg-violet-400 disabled:opacity-40"
                 >
                   {savingAccount ? (
                     <>
@@ -1015,11 +884,11 @@ function WithdrawalContent() {
           </section>
         )}
 
-        {/* WITHDRAWAL HISTORY */}
-        <section className="mt-8 rounded-[28px] border border-gray-200 bg-white p-5 shadow-sm sm:p-7 lg:p-8">
+        {/* HISTORY */}
+        <section className="mt-8 rounded-[28px] border border-white/[0.07] bg-[#101217] p-5 shadow-2xl shadow-black/20 sm:p-7">
           <div className="flex items-end justify-between gap-4">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.17em] text-emerald-600">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
                 Activity
               </p>
 
@@ -1027,15 +896,15 @@ function WithdrawalContent() {
                 Recent withdrawals
               </h2>
 
-              <p className="mt-1 text-sm leading-6 text-gray-500">
-                Track your withdrawal requests and their
-                current status.
+              <p className="mt-1 text-sm leading-6 text-white/35">
+                Track your withdrawal requests and
+                their status.
               </p>
             </div>
 
             <Link
               href="/transactions"
-              className="hidden min-h-10 items-center rounded-xl px-3 text-xs font-black text-emerald-700 transition hover:bg-emerald-50 sm:inline-flex"
+              className="hidden rounded-xl px-3 py-2 text-xs font-black text-violet-300 transition hover:bg-violet-500/10 sm:inline-flex"
             >
               View all →
             </Link>
@@ -1062,40 +931,62 @@ function WithdrawalContent() {
 
           <Link
             href="/transactions"
-            className="mt-4 flex min-h-12 items-center justify-center rounded-2xl border border-gray-200 text-sm font-black text-gray-700 transition hover:bg-gray-50 sm:hidden"
+            className="mt-4 flex min-h-12 items-center justify-center rounded-2xl border border-white/[0.08] text-sm font-black text-white/60 transition hover:bg-white/[0.04] sm:hidden"
           >
             View all transactions
           </Link>
         </section>
-
-        <div className="h-20 lg:hidden" />
       </div>
     </main>
   );
 }
 
 /* ============================================================
-   BALANCE SOURCE CARD
+   SECTION HEADING
 ============================================================ */
 
-function BalanceSourceCard({
+function SectionHeading({
+  eyebrow,
   title,
   description,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="mb-3.5">
+      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
+        {eyebrow}
+      </p>
+
+      <h2 className="mt-1 text-lg font-black tracking-tight text-white">
+        {title}
+      </h2>
+
+      <p className="mt-1 text-xs text-white/30">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================
+   BALANCE CARD
+============================================================ */
+
+function BalanceCard({
+  option,
   value,
   active,
   disabled,
   onClick,
-  icon,
-  hasFunds,
 }: {
-  title: string;
-  description: string;
+  option: (typeof BALANCE_OPTIONS)[number];
   value: string;
   active: boolean;
   disabled: boolean;
   onClick: () => void;
-  icon: string;
-  hasFunds: boolean;
 }) {
   return (
     <button
@@ -1103,46 +994,105 @@ function BalanceSourceCard({
       onClick={onClick}
       aria-pressed={active}
       disabled={disabled}
-      className={`group min-h-[132px] rounded-[22px] border p-4 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60 sm:p-5 ${
+      className={`group min-h-[138px] rounded-[22px] border p-4 text-left transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50 sm:p-5 ${
         active
-          ? "border-emerald-300 bg-emerald-50/80 shadow-sm shadow-emerald-100"
-          : "border-gray-200 bg-white hover:border-emerald-200 hover:bg-emerald-50/20"
+          ? "border-violet-400/25 bg-violet-500/[0.09] shadow-lg shadow-violet-950/10"
+          : "border-white/[0.07] bg-[#101217] hover:border-white/[0.12] hover:bg-[#13151b]"
       }`}
     >
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex items-start justify-between">
         <div
           className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-black transition ${
             active
-              ? "bg-emerald-600 text-white"
-              : "bg-gray-100 text-gray-500 group-hover:bg-emerald-50 group-hover:text-emerald-700"
+              ? "bg-violet-500 text-white shadow-lg shadow-violet-500/20"
+              : "bg-white/[0.05] text-white/35 group-hover:bg-violet-500/10 group-hover:text-violet-300"
           }`}
         >
-          {icon}
+          {option.icon}
         </div>
 
         <span
-          className={`mt-1 h-2.5 w-2.5 rounded-full ${
+          className={`mt-1.5 h-2 w-2 rounded-full ${
             active
-              ? "bg-emerald-500 shadow-sm shadow-emerald-500/40"
-              : hasFunds
-                ? "bg-gray-300"
-                : "bg-gray-200"
+              ? "bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.8)]"
+              : "bg-white/10"
           }`}
         />
       </div>
 
-      <p className="mt-4 text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-        {title}
+      <p className="mt-4 text-[9px] font-black uppercase tracking-[0.14em] text-white/30">
+        {option.title}
       </p>
 
-      <p className="mt-1 truncate text-lg font-black tracking-tight text-gray-950 sm:text-xl">
+      <p className="mt-1 truncate text-lg font-black tracking-tight text-white sm:text-xl">
         {value}
       </p>
 
-      <p className="mt-1 text-[11px] text-gray-400">
-        {description}
+      <p className="mt-1 text-[10px] text-white/25">
+        {option.description}
       </p>
     </button>
+  );
+}
+
+/* ============================================================
+   FEEDBACK
+============================================================ */
+
+function Feedback({
+  type,
+  message,
+}: {
+  type: "error" | "success";
+  message: string;
+}) {
+  const error = type === "error";
+
+  return (
+    <div
+      role={error ? "alert" : "status"}
+      className={`mb-6 rounded-2xl border px-4 py-4 ${
+        error
+          ? "border-red-400/10 bg-red-500/[0.06]"
+          : "border-emerald-400/10 bg-emerald-500/[0.06]"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+            error
+              ? "bg-red-500/10 text-red-300"
+              : "bg-emerald-500/10 text-emerald-300"
+          }`}
+        >
+          {error ? "!" : "✓"}
+        </div>
+
+        <div className="min-w-0">
+          <p
+            className={`text-xs font-black ${
+              error
+                ? "text-red-200"
+                : "text-emerald-200"
+            }`}
+          >
+            {error
+              ? "Withdrawal couldn't be completed"
+              : "Withdrawal request submitted"}
+          </p>
+
+          <p
+            className={`mt-1 break-words text-[11px] leading-5 ${
+              error
+                ? "text-red-200/55"
+                : "text-emerald-200/55"
+            }`}
+          >
+            {message}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -1166,39 +1116,39 @@ function AccountNotice({
   const styles = {
     warning: {
       wrapper:
-        "border-amber-200 bg-amber-50",
+        "border-amber-400/10 bg-amber-400/[0.05]",
       icon:
-        "bg-amber-100 text-amber-700",
+        "bg-amber-400/10 text-amber-300",
       title:
-        "text-amber-900",
+        "text-amber-200",
       text:
-        "text-amber-700",
+        "text-amber-200/50",
       button:
-        "text-amber-900 hover:bg-amber-100",
+        "text-amber-200 hover:bg-amber-400/10",
     },
     pending: {
       wrapper:
-        "border-blue-200 bg-blue-50",
+        "border-blue-400/10 bg-blue-400/[0.05]",
       icon:
-        "bg-blue-100 text-blue-700",
+        "bg-blue-400/10 text-blue-300",
       title:
-        "text-blue-900",
+        "text-blue-200",
       text:
-        "text-blue-700",
+        "text-blue-200/50",
       button:
-        "text-blue-900 hover:bg-blue-100",
+        "text-blue-200 hover:bg-blue-400/10",
     },
     error: {
       wrapper:
-        "border-red-200 bg-red-50",
+        "border-red-400/10 bg-red-400/[0.05]",
       icon:
-        "bg-red-100 text-red-700",
+        "bg-red-400/10 text-red-300",
       title:
-        "text-red-900",
+        "text-red-200",
       text:
-        "text-red-700",
+        "text-red-200/50",
       button:
-        "text-red-900 hover:bg-red-100",
+        "text-red-200 hover:bg-red-400/10",
     },
   }[type];
 
@@ -1213,7 +1163,7 @@ function AccountNotice({
           {type === "pending" ? "…" : "!"}
         </span>
 
-        <div className="min-w-0">
+        <div>
           <p
             className={`text-sm font-black ${styles.title}`}
           >
@@ -1229,7 +1179,7 @@ function AccountNotice({
           <button
             type="button"
             onClick={onAction}
-            className={`mt-3 min-h-9 rounded-lg px-2 text-xs font-black transition ${styles.button}`}
+            className={`mt-3 rounded-lg px-2 py-1.5 text-[10px] font-black uppercase tracking-wide transition ${styles.button}`}
           >
             {action}
           </button>
@@ -1256,15 +1206,15 @@ function DarkDetail({
     <div
       className={`rounded-2xl border p-4 ${
         highlight
-          ? "border-emerald-400/20 bg-emerald-400/10"
-          : "border-white/10 bg-white/[0.05]"
+          ? "border-violet-400/15 bg-violet-400/[0.07]"
+          : "border-white/[0.07] bg-white/[0.03]"
       }`}
     >
-      <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-white/35">
+      <p className="text-[9px] font-bold uppercase tracking-[0.13em] text-white/25">
         {label}
       </p>
 
-      <p className="mt-1 break-words text-sm font-black text-white/90">
+      <p className="mt-1 break-words text-sm font-black text-white/85">
         {value}
       </p>
     </div>
@@ -1282,7 +1232,7 @@ function AccountStatus({
 }) {
   if (!account) {
     return (
-      <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-white/40">
+      <span className="rounded-full border border-white/[0.07] bg-white/[0.03] px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-white/30">
         Not added
       </span>
     );
@@ -1290,7 +1240,7 @@ function AccountStatus({
 
   if (!account.is_active) {
     return (
-      <span className="rounded-full border border-red-400/20 bg-red-400/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-red-300">
+      <span className="rounded-full border border-red-400/10 bg-red-400/[0.07] px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-red-300">
         Inactive
       </span>
     );
@@ -1298,24 +1248,24 @@ function AccountStatus({
 
   if (!account.is_verified) {
     return (
-      <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-amber-300">
+      <span className="rounded-full border border-amber-400/10 bg-amber-400/[0.07] px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-amber-300">
         Pending
       </span>
     );
   }
 
   return (
-    <span className="rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-emerald-300">
+    <span className="rounded-full border border-emerald-400/10 bg-emerald-400/[0.07] px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-emerald-300">
       Verified
     </span>
   );
 }
 
 /* ============================================================
-   FORM FIELD
+   DARK FORM FIELD
 ============================================================ */
 
-function FormField({
+function DarkFormField({
   label,
   value,
   onChange,
@@ -1332,7 +1282,7 @@ function FormField({
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-black uppercase tracking-[0.12em] text-gray-500">
+      <span className="text-[10px] font-black uppercase tracking-[0.13em] text-white/35">
         {label}
       </span>
 
@@ -1346,7 +1296,7 @@ function FormField({
         inputMode={inputMode}
         disabled={disabled}
         autoComplete="off"
-        className="mt-2 h-[52px] w-full min-w-0 rounded-2xl border border-gray-200 bg-gray-50 px-4 text-sm font-semibold text-gray-950 outline-none transition placeholder:text-gray-300 focus:border-emerald-500 focus:bg-white focus:ring-4 focus:ring-emerald-500/10 disabled:cursor-not-allowed disabled:opacity-60"
+        className="mt-2 h-[52px] w-full rounded-2xl border border-white/[0.08] bg-[#0a0b0f] px-4 text-sm font-semibold text-white outline-none transition placeholder:text-white/15 focus:border-violet-500/40 focus:ring-4 focus:ring-violet-500/[0.07] disabled:opacity-40"
       />
     </label>
   );
@@ -1362,22 +1312,22 @@ function WithdrawalRow({
   withdrawal: Withdrawal;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-100 bg-gray-50 p-4 transition hover:border-gray-200 hover:bg-white">
+    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4 transition hover:border-white/[0.1] hover:bg-white/[0.035]">
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-sm font-black text-emerald-700">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-500/10 text-sm font-black text-violet-300">
           ₦
         </div>
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-black text-gray-950">
+              <p className="text-sm font-black text-white">
                 {formatNaira(
                   Number(withdrawal.amount),
                 )}
               </p>
 
-              <p className="mt-1 break-all text-xs text-gray-400">
+              <p className="mt-1 break-all text-[10px] text-white/25">
                 {withdrawal.reference}
               </p>
             </div>
@@ -1387,8 +1337,8 @@ function WithdrawalRow({
             />
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-white px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wide text-gray-500">
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="rounded-lg border border-white/[0.05] bg-white/[0.03] px-2.5 py-1.5 text-[9px] font-black uppercase tracking-wide text-white/30">
               {formatBalanceType(
                 withdrawal.balance_type,
               )}
@@ -1396,9 +1346,9 @@ function WithdrawalRow({
           </div>
 
           {withdrawal.rejection_reason && (
-            <div className="mt-3 rounded-xl bg-red-50 px-3 py-2">
-              <p className="text-xs leading-5 text-red-700">
-                <span className="font-black">
+            <div className="mt-3 rounded-xl border border-red-400/10 bg-red-400/[0.05] px-3 py-2">
+              <p className="text-[11px] leading-5 text-red-300/70">
+                <span className="font-black text-red-300">
                   Rejection reason:
                 </span>{" "}
                 {withdrawal.rejection_reason}
@@ -1420,11 +1370,10 @@ function WithdrawalStatus({
 }: {
   status: string;
 }) {
-  const normalized =
-    status.toLowerCase();
+  const normalized = status.toLowerCase();
 
   let classes =
-    "border-gray-200 bg-gray-100 text-gray-600";
+    "border-white/10 bg-white/[0.04] text-white/40";
 
   if (
     normalized.includes("completed") ||
@@ -1433,7 +1382,7 @@ function WithdrawalStatus({
     normalized === "successful"
   ) {
     classes =
-      "border-emerald-200 bg-emerald-50 text-emerald-700";
+      "border-emerald-400/10 bg-emerald-400/[0.07] text-emerald-300";
   } else if (
     normalized.includes("rejected") ||
     normalized.includes("failed") ||
@@ -1441,19 +1390,19 @@ function WithdrawalStatus({
     normalized.includes("canceled")
   ) {
     classes =
-      "border-red-200 bg-red-50 text-red-700";
+      "border-red-400/10 bg-red-400/[0.07] text-red-300";
   } else if (
     normalized.includes("approved")
   ) {
     classes =
-      "border-blue-200 bg-blue-50 text-blue-700";
+      "border-blue-400/10 bg-blue-400/[0.07] text-blue-300";
   } else if (
     normalized.includes("pending") ||
     normalized.includes("review") ||
     normalized.includes("processing")
   ) {
     classes =
-      "border-amber-200 bg-amber-50 text-amber-700";
+      "border-amber-400/10 bg-amber-400/[0.07] text-amber-300";
   }
 
   return (
@@ -1475,7 +1424,7 @@ function AccountSkeleton() {
       {[1, 2, 3].map((item) => (
         <div
           key={item}
-          className="h-[73px] animate-pulse rounded-2xl bg-white/10"
+          className="h-[73px] animate-pulse rounded-2xl bg-white/[0.05]"
         />
       ))}
     </div>
@@ -1488,7 +1437,7 @@ function WithdrawalHistorySkeleton() {
       {[1, 2, 3].map((item) => (
         <div
           key={item}
-          className="h-[112px] animate-pulse rounded-2xl bg-gray-100"
+          className="h-[110px] animate-pulse rounded-2xl bg-white/[0.04]"
         />
       ))}
     </div>
@@ -1501,17 +1450,17 @@ function WithdrawalHistorySkeleton() {
 
 function EmptyWithdrawals() {
   return (
-    <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-gray-50 px-5">
+    <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.02] px-5">
       <div className="max-w-sm text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white text-xl font-black text-gray-300 shadow-sm">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.04] text-xl font-black text-white/15">
           ₦
         </div>
 
-        <p className="mt-4 text-sm font-black text-gray-800">
+        <p className="mt-4 text-sm font-black text-white/70">
           No withdrawals yet
         </p>
 
-        <p className="mt-1 text-xs leading-5 text-gray-400">
+        <p className="mt-1 text-xs leading-5 text-white/25">
           Your withdrawal requests will appear here
           after you make your first request.
         </p>
@@ -1582,7 +1531,7 @@ function formatBalanceType(
   }
 
   return balanceType
-    .replace(/_/g, " ")
+    .replace(/\_/g, " ")
     .replace(/\b\w/g, (letter) =>
       letter.toUpperCase(),
     );
@@ -1590,7 +1539,7 @@ function formatBalanceType(
 
 function formatStatus(status: string): string {
   return status
-    .replace(/_/g, " ")
+    .replace(/\_/g, " ")
     .replace(/\b\w/g, (letter) =>
       letter.toUpperCase(),
     );
@@ -1599,8 +1548,7 @@ function formatStatus(status: string): string {
 function maskAccountNumber(
   accountNumber: string,
 ): string {
-  const clean =
-    accountNumber.replace(/\s/g, "");
+  const clean = accountNumber.replace(/\s/g, "");
 
   if (clean.length <= 4) {
     return "*".repeat(clean.length);

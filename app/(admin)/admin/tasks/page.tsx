@@ -12,6 +12,10 @@ import {
   type AdminTaskUpdateRequest,
 } from "@/lib/api";
 
+/* ============================================================
+   TYPES
+============================================================ */
+
 type TaskForm = {
   title: string;
   description: string;
@@ -30,6 +34,16 @@ type TaskForm = {
   claim_duration_minutes: string;
   allow_repeat: boolean;
 };
+
+type StatusFilter =
+  | "ALL"
+  | "ACTIVE"
+  | "INACTIVE";
+
+type EditorMode =
+  | "create"
+  | "edit"
+  | null;
 
 const EMPTY_FORM: TaskForm = {
   title: "",
@@ -50,42 +64,163 @@ const EMPTY_FORM: TaskForm = {
   allow_repeat: false,
 };
 
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function formatNaira(
+  value: string | number | null | undefined,
+) {
+  const amount = Number(value ?? 0);
+
+  if (!Number.isFinite(amount)) {
+    return "₦0.00";
+  }
+
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
+
+function formatCategory(value: string) {
+  return String(value || "")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (letter) =>
+      letter.toUpperCase(),
+    );
+}
+
+function getTaskStatusClasses(
+  isActive: boolean,
+) {
+  return isActive
+    ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+    : "border-white/10 bg-white/[0.04] text-white/35";
+}
+
+function getCategoryClasses(
+  category: string,
+) {
+  const normalized =
+    category.toLowerCase();
+
+  if (
+    normalized.includes("telegram")
+  ) {
+    return "bg-sky-400/10 text-sky-300 border-sky-400/15";
+  }
+
+  if (
+    normalized.includes("whatsapp")
+  ) {
+    return "bg-emerald-400/10 text-emerald-300 border-emerald-400/15";
+  }
+
+  if (
+    normalized.includes("social")
+  ) {
+    return "bg-violet-400/10 text-violet-300 border-violet-400/15";
+  }
+
+  if (
+    normalized.includes("survey")
+  ) {
+    return "bg-amber-400/10 text-amber-300 border-amber-400/15";
+  }
+
+  if (
+    normalized.includes("app")
+  ) {
+    return "bg-blue-400/10 text-blue-300 border-blue-400/15";
+  }
+
+  return "bg-white/[0.04] text-white/35 border-white/10";
+}
+
+function getTierClasses(tier: string) {
+  const normalized =
+    tier.toLowerCase();
+
+  if (
+    normalized.includes("premium")
+  ) {
+    return "bg-amber-400/10 text-amber-300 border-amber-400/15";
+  }
+
+  if (
+    normalized.includes("pro")
+  ) {
+    return "bg-emerald-400/10 text-emerald-300 border-emerald-400/15";
+  }
+
+  if (
+    normalized.includes("advanced")
+  ) {
+    return "bg-blue-400/10 text-blue-300 border-blue-400/15";
+  }
+
+  return "bg-white/[0.04] text-white/35 border-white/10";
+}
+
+/* ============================================================
+   PAGE
+============================================================ */
+
 export default function AdminTasksPage() {
-  const [tasks, setTasks] = useState<AdminTask[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
+  const [tasks, setTasks] =
+    useState<AdminTask[]>([]);
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [loading, setLoading] =
+    useState(true);
 
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<
-    "ALL" | "ACTIVE" | "INACTIVE"
-  >("ALL");
+  const [saving, setSaving] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [success, setSuccess] =
+    useState("");
+
+  const [search, setSearch] =
+    useState("");
+
+  const [statusFilter, setStatusFilter] =
+    useState<StatusFilter>("ALL");
 
   const [categoryFilter, setCategoryFilter] =
     useState("ALL");
 
-  const [modal, setModal] = useState<
-    "create" | "edit" | null
-  >(null);
+  const [modal, setModal] =
+    useState<EditorMode>(null);
 
   const [selectedTask, setSelectedTask] =
     useState<AdminTask | null>(null);
 
-  const [form, setForm] = useState<TaskForm>(
-    EMPTY_FORM,
-  );
+  const [form, setForm] =
+    useState<TaskForm>(EMPTY_FORM);
 
-  const [confirmDeactivate, setConfirmDeactivate] =
-    useState<AdminTask | null>(null);
+  const [
+    confirmDeactivate,
+    setConfirmDeactivate,
+  ] = useState<AdminTask | null>(null);
+
+  /* ==========================================================
+     LOAD
+  ========================================================== */
 
   async function loadTasks() {
     try {
       setLoading(true);
       setError("");
 
-      const result = await getAdminTasks();
+      const result =
+        await getAdminTasks();
 
       setTasks(result);
     } catch (err) {
@@ -103,11 +238,17 @@ export default function AdminTasksPage() {
     void loadTasks();
   }, []);
 
+  /* ==========================================================
+     FILTERS
+  ========================================================== */
+
   const categories = useMemo(() => {
     return Array.from(
       new Set(
         tasks
-          .map((task) => task.category)
+          .map(
+            (task) => task.category,
+          )
           .filter(Boolean),
       ),
     ).sort();
@@ -142,7 +283,8 @@ export default function AdminTasksPage() {
 
       const matchesCategory =
         categoryFilter === "ALL" ||
-        task.category === categoryFilter;
+        task.category ===
+          categoryFilter;
 
       return (
         matchesSearch &&
@@ -157,50 +299,84 @@ export default function AdminTasksPage() {
     categoryFilter,
   ]);
 
-  const activeCount = tasks.filter(
-    (task) => task.is_active,
-  ).length;
+  const activeCount =
+    tasks.filter(
+      (task) => task.is_active,
+    ).length;
 
-  const inactiveCount = tasks.filter(
-    (task) => !task.is_active,
-  ).length;
+  const inactiveCount =
+    tasks.filter(
+      (task) => !task.is_active,
+    ).length;
+
+  const totalCompletions =
+    tasks.reduce(
+      (total, task) =>
+        total +
+        Number(
+          task.completion_count ?? 0,
+        ),
+      0,
+    );
+
+  /* ==========================================================
+     EDITOR
+  ========================================================== */
 
   function openCreate() {
     setSelectedTask(null);
-    setForm(EMPTY_FORM);
+    setForm({
+      ...EMPTY_FORM,
+    });
     setError("");
     setSuccess("");
     setModal("create");
   }
 
-  function openEdit(task: AdminTask) {
+  function openEdit(
+    task: AdminTask,
+  ) {
     setSelectedTask(task);
 
     setForm({
       title: task.title,
-      description: task.description,
+      description:
+        task.description,
       category: task.category,
       tier: task.tier,
-      access_price: String(task.access_price),
+      access_price: String(
+        task.access_price,
+      ),
       reward: String(task.reward),
       verification_type:
         task.verification_type,
-      proof_required: task.proof_required,
+      proof_required:
+        task.proof_required,
       proof_instructions:
-        task.proof_instructions ?? "",
+        task.proof_instructions ??
+        "",
       verification_target:
-        task.verification_target ?? "",
-      task_url: task.task_url ?? "",
-      instructions: task.instructions ?? "",
-      is_active: task.is_active,
+        task.verification_target ??
+        "",
+      task_url:
+        task.task_url ?? "",
+      instructions:
+        task.instructions ?? "",
+      is_active:
+        task.is_active,
       max_completions:
-        task.max_completions === null
+        task.max_completions ===
+        null
           ? ""
-          : String(task.max_completions),
-      claim_duration_minutes: String(
-        task.claim_duration_minutes,
-      ),
-      allow_repeat: task.allow_repeat,
+          : String(
+              task.max_completions,
+            ),
+      claim_duration_minutes:
+        String(
+          task.claim_duration_minutes,
+        ),
+      allow_repeat:
+        task.allow_repeat,
     });
 
     setError("");
@@ -208,7 +384,9 @@ export default function AdminTasksPage() {
     setModal("edit");
   }
 
-  function updateField<K extends keyof TaskForm>(
+  function updateField<
+    K extends keyof TaskForm,
+  >(
     key: K,
     value: TaskForm[K],
   ) {
@@ -218,35 +396,60 @@ export default function AdminTasksPage() {
     }));
   }
 
+  function closeEditor() {
+    if (saving) {
+      return;
+    }
+
+    setModal(null);
+    setSelectedTask(null);
+  }
+
+  /* ==========================================================
+     SAVE
+  ========================================================== */
+
   async function handleSave() {
+    setError("");
+
     if (!form.title.trim()) {
-      setError("Task title is required.");
+      setError(
+        "Task title is required.",
+      );
       return;
     }
 
     if (!form.description.trim()) {
-      setError("Task description is required.");
+      setError(
+        "Task description is required.",
+      );
       return;
     }
 
     if (!form.category.trim()) {
-      setError("Task category is required.");
+      setError(
+        "Task category is required.",
+      );
       return;
     }
 
     if (!form.tier.trim()) {
-      setError("Task tier is required.");
+      setError(
+        "Task tier is required.",
+      );
       return;
     }
 
-    const accessPrice = Number(
-      form.access_price,
-    );
+    const accessPrice =
+      Number(form.access_price);
 
-    const reward = Number(form.reward);
+    const reward =
+      Number(form.reward);
 
     if (
-      !Number.isFinite(accessPrice) ||
+      !Number.isFinite(
+        accessPrice,
+      ) ||
       accessPrice < 0
     ) {
       setError(
@@ -255,19 +458,25 @@ export default function AdminTasksPage() {
       return;
     }
 
-    if (!Number.isFinite(reward) || reward <= 0) {
+    if (
+      !Number.isFinite(reward) ||
+      reward <= 0
+    ) {
       setError(
         "Task reward must be greater than zero.",
       );
       return;
     }
 
-    const claimDuration = Number(
-      form.claim_duration_minutes,
-    );
+    const claimDuration =
+      Number(
+        form.claim_duration_minutes,
+      );
 
     if (
-      !Number.isInteger(claimDuration) ||
+      !Number.isInteger(
+        claimDuration,
+      ) ||
       claimDuration <= 0
     ) {
       setError(
@@ -277,13 +486,18 @@ export default function AdminTasksPage() {
     }
 
     const maxCompletions =
-      form.max_completions.trim() === ""
+      form.max_completions.trim() ===
+      ""
         ? null
-        : Number(form.max_completions);
+        : Number(
+            form.max_completions,
+          );
 
     if (
       maxCompletions !== null &&
-      (!Number.isInteger(maxCompletions) ||
+      (!Number.isInteger(
+        maxCompletions,
+      ) ||
         maxCompletions <= 0)
     ) {
       setError(
@@ -294,75 +508,112 @@ export default function AdminTasksPage() {
 
     try {
       setSaving(true);
-      setError("");
       setSuccess("");
 
       if (modal === "create") {
-        const payload: AdminTaskCreateRequest = {
-          title: form.title.trim(),
-          description: form.description.trim(),
-          category: form.category.trim(),
-          tier: form.tier.trim(),
-          access_price: accessPrice,
-          reward,
-          verification_type:
-            form.verification_type.trim().toUpperCase(),
-          proof_required: form.proof_required,
-          proof_instructions:
-            form.proof_instructions.trim() || null,
-          verification_target:
-            form.verification_target.trim() || null,
-          task_url:
-            form.task_url.trim() || null,
-          instructions:
-            form.instructions.trim() || null,
-          is_active: form.is_active,
-          max_completions: maxCompletions,
-          claim_duration_minutes:
-            claimDuration,
-          allow_repeat: form.allow_repeat,
-        };
+        const payload: AdminTaskCreateRequest =
+          {
+            title:
+              form.title.trim(),
+            description:
+              form.description.trim(),
+            category:
+              form.category.trim(),
+            tier:
+              form.tier.trim(),
+            access_price:
+              accessPrice,
+            reward,
+            verification_type:
+              form.verification_type
+                .trim()
+                .toUpperCase(),
+            proof_required:
+              form.proof_required,
+            proof_instructions:
+              form.proof_instructions.trim() ||
+              null,
+            verification_target:
+              form.verification_target.trim() ||
+              null,
+            task_url:
+              form.task_url.trim() ||
+              null,
+            instructions:
+              form.instructions.trim() ||
+              null,
+            is_active:
+              form.is_active,
+            max_completions:
+              maxCompletions,
+            claim_duration_minutes:
+              claimDuration,
+            allow_repeat:
+              form.allow_repeat,
+          };
 
-        await createAdminTask(payload);
+        await createAdminTask(
+          payload,
+        );
 
-        setSuccess("Task created successfully.");
+        setSuccess(
+          "Task created successfully.",
+        );
       }
 
       if (
         modal === "edit" &&
         selectedTask
       ) {
-        const payload: AdminTaskUpdateRequest = {
-          title: form.title.trim(),
-          description: form.description.trim(),
-          category: form.category.trim(),
-          tier: form.tier.trim(),
-          access_price: accessPrice,
-          reward,
-          verification_type:
-            form.verification_type.trim().toUpperCase(),
-          proof_required: form.proof_required,
-          proof_instructions:
-            form.proof_instructions.trim() || null,
-          verification_target:
-            form.verification_target.trim() || null,
-          task_url:
-            form.task_url.trim() || null,
-          instructions:
-            form.instructions.trim() || null,
-          is_active: form.is_active,
-          max_completions: maxCompletions,
-          claim_duration_minutes:
-            claimDuration,
-          allow_repeat: form.allow_repeat,
-        };
+        const payload: AdminTaskUpdateRequest =
+          {
+            title:
+              form.title.trim(),
+            description:
+              form.description.trim(),
+            category:
+              form.category.trim(),
+            tier:
+              form.tier.trim(),
+            access_price:
+              accessPrice,
+            reward,
+            verification_type:
+              form.verification_type
+                .trim()
+                .toUpperCase(),
+            proof_required:
+              form.proof_required,
+            proof_instructions:
+              form.proof_instructions.trim() ||
+              null,
+            verification_target:
+              form.verification_target.trim() ||
+              null,
+            task_url:
+              form.task_url.trim() ||
+              null,
+            instructions:
+              form.instructions.trim() ||
+              null,
+            is_active:
+              form.is_active,
+            max_completions:
+              maxCompletions,
+            claim_duration_minutes:
+              claimDuration,
+            allow_repeat:
+              form.allow_repeat,
+          };
 
         await updateAdminTask(
           selectedTask.id,
           payload,
         );
 
-        setSuccess("Task updated successfully.");
+        setSuccess(
+          "Task updated successfully.",
+        );
       }
 
       await loadTasks();
@@ -379,6 +630,10 @@ export default function AdminTasksPage() {
       setSaving(false);
     }
   }
+
+  /* ==========================================================
+     STATUS
+  ========================================================== */
 
   async function handleStatusChange(
     task: AdminTask,
@@ -413,209 +668,391 @@ export default function AdminTasksPage() {
     }
   }
 
+  /* ==========================================================
+     RENDER
+  ========================================================== */
+
   return (
-    <main className="min-h-screen bg-[#f5f8f6] text-[#102018]">
-      <div className="mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* HEADER */}
+    <main className="min-h-screen overflow-x-hidden bg-[#080b0a] text-white">
+      {/* ========================================================
+          AMBIENT BACKGROUND
+      ======================================================== */}
+
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 top-0 h-[430px] w-[430px] rounded-full bg-violet-600/10 blur-[130px]" />
+
+        <div className="absolute right-[-100px] top-[30%] h-[380px] w-[380px] rounded-full bg-emerald-500/5 blur-[130px]" />
+
+        <div className="absolute bottom-[-160px] left-[45%] h-[360px] w-[360px] rounded-full bg-blue-500/5 blur-[130px]" />
+
+        <div
+          className="absolute inset-0 opacity-[0.028]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize:
+              "40px 40px",
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+        {/* ====================================================
+            HEADER
+        ==================================================== */}
 
         <header className="mb-7">
-          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#16834b]">
-                PayNova administration
-              </p>
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-lg shadow-violet-500/20">
+                  ✓
+                </div>
 
-              <h1 className="mt-2 text-3xl font-black tracking-[-0.045em] sm:text-4xl">
-                Task Management
-              </h1>
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
+                    PayNova administration
+                  </p>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-gray-500">
-                Create, edit, price, activate, and
-                manage every task available to
-                PayNova users.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={openCreate}
-              className="min-h-12 rounded-2xl bg-[#16834b] px-5 text-xs font-black text-white shadow-lg shadow-[#16834b]/15 transition hover:bg-[#116d3e]"
-            >
-              + Create task
-            </button>
-          </div>
-        </header>
-
-        {/* FEEDBACK */}
-
-        {error && (
-          <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4">
-            <p className="text-xs font-black text-red-800">
-              Something went wrong
-            </p>
-
-            <p className="mt-1 text-xs leading-5 text-red-700">
-              {error}
-            </p>
-          </div>
-        )}
-
-        {success && (
-          <div className="mb-5 rounded-2xl border border-[#b9dfc9] bg-[#eaf7f0] p-4">
-            <p className="text-xs font-black text-[#116d3e]">
-              {success}
-            </p>
-          </div>
-        )}
-
-        {/* OVERVIEW */}
-
-        <section className="grid gap-3 sm:grid-cols-3">
-          <OverviewCard
-            label="Total tasks"
-            value={tasks.length}
-            description="All configured tasks"
-          />
-
-          <OverviewCard
-            label="Active"
-            value={activeCount}
-            description="Currently available"
-            positive
-          />
-
-          <OverviewCard
-            label="Inactive"
-            value={inactiveCount}
-            description="Currently unavailable"
-          />
-        </section>
-
-        {/* FILTERS */}
-
-        <section className="mt-6 rounded-[24px] border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
-          <div className="grid gap-3 lg:grid-cols-[1fr_auto_auto]">
-            <div className="relative">
-              <input
-                value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
-                placeholder="Search tasks, categories, tiers..."
-                className="min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-4 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#16834b] focus:bg-white focus:ring-4 focus:ring-[#16834b]/10"
-              />
-            </div>
-
-            <select
-              value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(
-                  event.target.value as
-                    | "ALL"
-                    | "ACTIVE"
-                    | "INACTIVE",
-                )
-              }
-              className="min-h-11 rounded-xl border border-gray-200 bg-gray-50 px-4 text-xs font-bold outline-none focus:border-[#16834b]"
-            >
-              <option value="ALL">
-                All statuses
-              </option>
-              <option value="ACTIVE">
-                Active
-              </option>
-              <option value="INACTIVE">
-                Inactive
-              </option>
-            </select>
-
-            <select
-              value={categoryFilter}
-              onChange={(event) =>
-                setCategoryFilter(
-                  event.target.value,
-                )
-              }
-              className="min-h-11 rounded-xl border border-gray-200 bg-gray-50 px-4 text-xs font-bold outline-none focus:border-[#16834b]"
-            >
-              <option value="ALL">
-                All categories
-              </option>
-
-              {categories.map((category) => (
-                <option
-                  key={category}
-                  value={category}
-                >
-                  {category}
-                </option>
-              ))}
-            </select>
-          </div>
-        </section>
-
-        {/* TASK LIST */}
-
-        <section className="mt-5">
-          {loading ? (
-            <div className="rounded-[28px] border border-gray-200 bg-white p-10 text-center shadow-sm">
-              <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-gray-200 border-t-[#16834b]" />
-
-              <p className="mt-4 text-sm font-black">
-                Loading tasks...
-              </p>
-            </div>
-          ) : filteredTasks.length === 0 ? (
-            <div className="rounded-[28px] border border-dashed border-gray-200 bg-white p-12 text-center">
-              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eaf7f0] text-lg font-black text-[#16834b]">
-                T
+                  <p className="text-[10px] font-bold text-white/25">
+                    Task marketplace
+                  </p>
+                </div>
               </div>
 
-              <h2 className="mt-4 text-lg font-black">
-                No tasks found
-              </h2>
+              <div className="mt-6">
+                <div className="flex flex-wrap gap-2">
+                  <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-violet-300">
+                    Task control
+                  </span>
 
-              <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-gray-400">
-                Try changing your filters or create
-                your first PayNova task.
-              </p>
+                  <span className="rounded-full border border-emerald-400/15 bg-emerald-400/5 px-2.5 py-1.5 text-[9px] font-black text-emerald-300">
+                    Marketplace management
+                  </span>
+                </div>
+
+                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] sm:text-4xl lg:text-5xl">
+                  Task management.
+                </h1>
+
+                <p className="mt-3 max-w-2xl text-sm font-medium leading-6 text-white/35">
+                  Create and manage the earning opportunities
+                  available to PayNova users, including pricing,
+                  rewards, verification, and availability.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <a
+                href="/admin"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+              >
+                Dashboard
+              </a>
+
+              <a
+                href="/admin/users"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white"
+              >
+                Users
+              </a>
 
               <button
                 type="button"
                 onClick={openCreate}
-                className="mt-5 min-h-11 rounded-xl bg-[#16834b] px-5 text-xs font-black text-white"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-500 px-5 text-xs font-black text-white shadow-lg shadow-violet-500/20 transition hover:bg-violet-400"
               >
+                <span className="text-base">
+                  +
+                </span>
                 Create task
               </button>
             </div>
+          </div>
+        </header>
+
+        {/* ====================================================
+            ALERTS
+        ==================================================== */}
+
+        {error && (
+          <Alert
+            type="error"
+            message={error}
+            onClose={() =>
+              setError("")
+            }
+          />
+        )}
+
+        {success && (
+          <Alert
+            type="success"
+            message={success}
+            onClose={() =>
+              setSuccess("")
+            }
+          />
+        )}
+
+        {/* ====================================================
+            OVERVIEW
+        ==================================================== */}
+
+        <section>
+          <div className="mb-4">
+            <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
+              Marketplace overview
+            </p>
+
+            <h2 className="mt-1 text-xl font-black tracking-tight">
+              Task activity
+            </h2>
+
+            <p className="mt-1 text-xs leading-5 text-white/30">
+              A live summary of configured tasks and marketplace
+              activity.
+            </p>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <OverviewCard
+              label="Total tasks"
+              value={tasks.length}
+              description="All configured tasks"
+              icon="T"
+              tone="purple"
+            />
+
+            <OverviewCard
+              label="Active"
+              value={activeCount}
+              description="Currently available"
+              icon="✓"
+              tone="green"
+            />
+
+            <OverviewCard
+              label="Inactive"
+              value={inactiveCount}
+              description="Currently unavailable"
+              icon="−"
+              tone="neutral"
+            />
+
+            <OverviewCard
+              label="Completions"
+              value={totalCompletions}
+              description="Recorded task completions"
+              icon="↗"
+              tone="blue"
+            />
+          </div>
+        </section>
+
+        {/* ====================================================
+            FILTERS
+        ==================================================== */}
+
+        <section className="mt-6 rounded-[26px] border border-white/10 bg-white/[0.035] p-4 sm:p-5">
+          <div className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.17em] text-violet-300">
+                Task directory
+              </p>
+
+              <h2 className="mt-1 text-lg font-black">
+                Find a task
+              </h2>
+            </div>
+
+            <div className="flex flex-col gap-3 lg:flex-row">
+              <div className="relative lg:w-[340px]">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-white/25">
+                  ⌕
+                </span>
+
+                <input
+                  value={search}
+                  onChange={(event) =>
+                    setSearch(
+                      event.target.value,
+                    )
+                  }
+                  placeholder="Search tasks, categories, tiers..."
+                  className="h-11 w-full rounded-xl border border-white/10 bg-black/15 pl-10 pr-4 text-sm font-medium text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10"
+                />
+              </div>
+
+              <select
+                value={statusFilter}
+                onChange={(event) =>
+                  setStatusFilter(
+                    event.target
+                      .value as StatusFilter,
+                  )
+                }
+                className="h-11 rounded-xl border border-white/10 bg-black/15 px-4 text-xs font-bold text-white outline-none focus:border-violet-400/40"
+              >
+                <option
+                  value="ALL"
+                  className="bg-[#111514]"
+                >
+                  All statuses
+                </option>
+
+                <option
+                  value="ACTIVE"
+                  className="bg-[#111514]"
+                >
+                  Active
+                </option>
+
+                <option
+                  value="INACTIVE"
+                  className="bg-[#111514]"
+                >
+                  Inactive
+                </option>
+              </select>
+
+              <select
+                value={categoryFilter}
+                onChange={(event) =>
+                  setCategoryFilter(
+                    event.target.value,
+                  )
+                }
+                className="h-11 rounded-xl border border-white/10 bg-black/15 px-4 text-xs font-bold text-white outline-none focus:border-violet-400/40"
+              >
+                <option
+                  value="ALL"
+                  className="bg-[#111514]"
+                >
+                  All categories
+                </option>
+
+                {categories.map(
+                  (category) => (
+                    <option
+                      key={category}
+                      value={category}
+                      className="bg-[#111514]"
+                    >
+                      {formatCategory(
+                        category,
+                      )}
+                    </option>
+                  ),
+                )}
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-[9px] font-black uppercase tracking-[0.14em] text-white/20">
+              Showing
+            </span>
+
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9px] font-black text-white/45">
+              {filteredTasks.length}{" "}
+              {filteredTasks.length ===
+              1
+                ? "task"
+                : "tasks"}
+            </span>
+
+            {search && (
+              <button
+                type="button"
+                onClick={() =>
+                  setSearch("")
+                }
+                className="text-[9px] font-black text-violet-300 transition hover:text-violet-200"
+              >
+                Clear search
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* ====================================================
+            TASK LIST
+        ==================================================== */}
+
+        <section className="mt-5">
+          {loading ? (
+            <LoadingState />
+          ) : filteredTasks.length ===
+            0 ? (
+            <EmptyState
+              hasFilters={
+                Boolean(
+                  search.trim(),
+                ) ||
+                statusFilter !==
+                  "ALL" ||
+                categoryFilter !==
+                  "ALL"
+              }
+              onCreate={
+                openCreate
+              }
+            />
           ) : (
             <>
               {/* DESKTOP */}
 
-              <div className="hidden overflow-hidden rounded-[28px] border border-gray-200 bg-white shadow-sm lg:block">
+              <div className="hidden overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035] shadow-[0_20px_70px_rgba(0,0,0,0.08)] lg:block">
+                <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] p-5">
+                  <div>
+                    <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+                      Marketplace tasks
+                    </p>
+
+                    <h2 className="mt-1 text-lg font-black">
+                      Configured tasks
+                    </h2>
+
+                    <p className="mt-1 text-xs text-white/25">
+                      Edit task economics, verification, and availability.
+                    </p>
+                  </div>
+
+                  <span className="rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-white/35">
+                    {filteredTasks.length}{" "}
+                    visible
+                  </span>
+                </div>
+
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[1050px]">
+                  <table className="w-full min-w-[1120px]">
                     <thead>
-                      <tr className="border-b border-gray-100 bg-[#fbfcfb] text-left">
-                        <th className="px-5 py-4 text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                      <tr className="border-b border-white/[0.06] bg-white/[0.02]">
+                        <TableHeader>
                           Task
-                        </th>
+                        </TableHeader>
 
-                        <th className="px-5 py-4 text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
-                          Pricing
-                        </th>
+                        <TableHeader>
+                          Economics
+                        </TableHeader>
 
-                        <th className="px-5 py-4 text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <TableHeader>
                           Completion
-                        </th>
+                        </TableHeader>
 
-                        <th className="px-5 py-4 text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <TableHeader>
+                          Verification
+                        </TableHeader>
+
+                        <TableHeader>
                           Status
-                        </th>
+                        </TableHeader>
 
-                        <th className="px-5 py-4 text-right text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <TableHeader align="right">
                           Actions
-                        </th>
+                        </TableHeader>
                       </tr>
                     </thead>
 
@@ -627,7 +1064,9 @@ export default function AdminTasksPage() {
                             task={task}
                             saving={saving}
                             onEdit={() =>
-                              openEdit(task)
+                              openEdit(
+                                task,
+                              )
                             }
                             onToggle={() => {
                               if (
@@ -684,9 +1123,43 @@ export default function AdminTasksPage() {
             </>
           )}
         </section>
+
+        {/* ====================================================
+            FOOTER
+        ==================================================== */}
+
+        <footer className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[10px] font-black text-white/30">
+              PayNova Admin
+            </p>
+
+            <p className="mt-1 text-[9px] text-white/15">
+              Task marketplace control center
+            </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/admin"
+              className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
+            >
+              Dashboard
+            </a>
+
+            <a
+              href="/admin/investments"
+              className="rounded-xl bg-white/[0.05] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-violet-500 hover:text-white"
+            >
+              Investments
+            </a>
+          </div>
+        </footer>
       </div>
 
-      {/* CREATE / EDIT MODAL */}
+      {/* ====================================================
+          CREATE / EDIT MODAL
+      ==================================================== */}
 
       {modal && (
         <TaskEditor
@@ -694,72 +1167,35 @@ export default function AdminTasksPage() {
           setField={updateField}
           mode={modal}
           saving={saving}
-          onClose={() => {
-            if (!saving) {
-              setModal(null);
-            }
-          }}
-          onSave={() => void handleSave()}
+          onClose={closeEditor}
+          onSave={() =>
+            void handleSave()
+          }
         />
       )}
 
-      {/* DEACTIVATE CONFIRMATION */}
+      {/* ====================================================
+          DEACTIVATE MODAL
+      ==================================================== */}
 
       {confirmDeactivate && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#07150e]/50 p-3 backdrop-blur-sm sm:items-center sm:p-6">
-          <div className="w-full max-w-md rounded-[28px] bg-white p-6 shadow-2xl">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-600">
-              Task management
-            </p>
-
-            <h2 className="mt-2 text-xl font-black">
-              Deactivate task?
-            </h2>
-
-            <p className="mt-2 text-sm leading-6 text-gray-500">
-              <span className="font-black text-gray-700">
-                {confirmDeactivate.title}
-              </span>{" "}
-              will no longer be available for
-              new users. Existing task records are
-              not deleted.
-            </p>
-
-            <div className="mt-6 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  setConfirmDeactivate(null)
-                }
-                className="min-h-11 rounded-xl border border-gray-200 text-xs font-black text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="button"
-                disabled={saving}
-                onClick={() =>
-                  void handleStatusChange(
-                    confirmDeactivate,
-                    false,
-                  )
-                }
-                className="min-h-11 rounded-xl bg-red-600 text-xs font-black text-white hover:bg-red-700 disabled:opacity-50"
-              >
-                {saving
-                  ? "Deactivating..."
-                  : "Deactivate"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeactivateModal
+          task={confirmDeactivate}
+          saving={saving}
+          onClose={() =>
+            setConfirmDeactivate(null)
+          }
+          onConfirm={() =>
+            void handleStatusChange(
+              confirmDeactivate,
+              false,
+            )
+          }
+        />
       )}
     </main>
   );
 }
-
 
 /* ============================================================
    OVERVIEW CARD
@@ -769,39 +1205,81 @@ function OverviewCard({
   label,
   value,
   description,
-  positive = false,
+  icon,
+  tone,
 }: {
   label: string;
   value: number;
   description: string;
-  positive?: boolean;
+  icon: string;
+  tone:
+    | "purple"
+    | "green"
+    | "blue"
+    | "neutral";
 }) {
+  const iconClasses = {
+    purple:
+      "bg-violet-400/10 text-violet-300",
+    green:
+      "bg-emerald-400/10 text-emerald-300",
+    blue:
+      "bg-blue-400/10 text-blue-300",
+    neutral:
+      "bg-white/[0.05] text-white/35",
+  }[tone];
+
   return (
-    <div className="rounded-[22px] border border-gray-200 bg-white p-5 shadow-sm">
-      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
-        {label}
-      </p>
+    <div className="group rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.05]">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+            {label}
+          </p>
 
-      <p
-        className={`mt-3 text-2xl font-black tracking-[-0.04em] ${
-          positive
-            ? "text-[#16834b]"
-            : "text-[#102018]"
-        }`}
-      >
-        {value.toLocaleString("en-NG")}
-      </p>
+          <p className="mt-3 text-2xl font-black tracking-[-0.045em] text-white">
+            {value.toLocaleString(
+              "en-NG",
+            )}
+          </p>
 
-      <p className="mt-1 text-xs text-gray-400">
-        {description}
-      </p>
+          <p className="mt-1 text-[10px] leading-5 text-white/25">
+            {description}
+          </p>
+        </div>
+
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-xl text-sm font-black ${iconClasses}`}
+        >
+          {icon}
+        </div>
+      </div>
     </div>
   );
 }
 
+/* ============================================================
+   TABLE HEADER
+============================================================ */
+
+function TableHeader({
+  children,
+  align = "left",
+}: {
+  children: React.ReactNode;
+  align?: "left" | "right";
+}) {
+  return (
+    <th
+      className={`px-5 py-4 text-${align} text-[9px] font-black uppercase tracking-[0.14em] text-white/25`}
+    >
+      {children}
+    </th>
+  );
+}
 
 /* ============================================================
-   TABLE ROW
+   TASK TABLE ROW
 ============================================================ */
 
 function TaskTableRow({
@@ -815,106 +1293,161 @@ function TaskTableRow({
   onEdit: () => void;
   onToggle: () => void;
 }) {
-  const margin =
-    Number(task.reward) > Number(task.access_price)
-      ? Number(task.reward) -
-        Number(task.access_price)
-      : Number(task.access_price) -
-        Number(task.reward);
-
   const completionPercent =
     task.max_completions &&
     task.max_completions > 0
       ? Math.min(
           100,
-          (task.completion_count /
+          (Number(
+            task.completion_count,
+          ) /
             task.max_completions) *
             100,
         )
       : 0;
 
   return (
-    <tr className="border-b border-gray-100 last:border-0">
-      <td className="px-5 py-4">
+    <tr className="group border-b border-white/[0.06] transition last:border-0 hover:bg-white/[0.025]">
+      <td className="px-5 py-5">
         <div className="max-w-[330px]">
-          <p className="text-sm font-black">
-            {task.title}
-          </p>
-
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-gray-100 px-2 py-1 text-[9px] font-black text-gray-500">
+          <div className="flex flex-wrap gap-1.5">
+            <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-[8px] font-black text-white/30">
               #{task.id}
             </span>
 
-            <span className="rounded-full bg-[#eaf7f0] px-2 py-1 text-[9px] font-black text-[#16834b]">
-              {task.category}
+            <span
+              className={`rounded-full border px-2 py-1 text-[8px] font-black ${getCategoryClasses(
+                task.category,
+              )}`}
+            >
+              {formatCategory(
+                task.category,
+              )}
             </span>
 
-            <span className="rounded-full bg-gray-100 px-2 py-1 text-[9px] font-black text-gray-500">
-              {task.tier}
+            <span
+              className={`rounded-full border px-2 py-1 text-[8px] font-black ${getTierClasses(
+                task.tier,
+              )}`}
+            >
+              {formatCategory(
+                task.tier,
+              )}
             </span>
           </div>
+
+          <p className="mt-3 truncate text-sm font-black text-white/80">
+            {task.title}
+          </p>
+
+          <p className="mt-1 line-clamp-2 text-[10px] leading-5 text-white/25">
+            {task.description}
+          </p>
         </div>
       </td>
 
-      <td className="px-5 py-4">
-        <p className="text-xs font-black">
-          Access: {formatNaira(task.access_price)}
+      <td className="px-5 py-5">
+        <p className="text-xs font-black text-white/70">
+          Access:{" "}
+          {formatNaira(
+            task.access_price,
+          )}
         </p>
 
-        <p className="mt-1 text-xs font-black text-[#16834b]">
-          Reward: {formatNaira(task.reward)}
+        <p className="mt-1 text-xs font-black text-emerald-300">
+          Reward:{" "}
+          {formatNaira(
+            task.reward,
+          )}
         </p>
 
-        <p className="mt-1 text-[9px] font-bold text-gray-400">
-          Difference: {formatNaira(margin)}
+        <p className="mt-1 text-[9px] font-bold text-white/20">
+          Net difference:{" "}
+          {formatNaira(
+            Math.abs(
+              Number(
+                task.reward,
+              ) -
+                Number(
+                  task.access_price,
+                ),
+            ),
+          )}
         </p>
       </td>
 
-      <td className="px-5 py-4">
-        <p className="text-xs font-black">
-          {task.completion_count.toLocaleString(
+      <td className="px-5 py-5">
+        <p className="text-xs font-black text-white/65">
+          {Number(
+            task.completion_count,
+          ).toLocaleString(
             "en-NG",
           )}
           {task.max_completions
             ? ` / ${task.max_completions.toLocaleString(
                 "en-NG",
               )}`
-            : " completions"}
+            : " completed"}
         </p>
 
         {task.max_completions && (
-          <div className="mt-2 h-1.5 w-32 overflow-hidden rounded-full bg-gray-100">
+          <div className="mt-2 h-1.5 w-32 overflow-hidden rounded-full bg-white/[0.07]">
             <div
-              className="h-full rounded-full bg-[#16834b]"
+              className="h-full rounded-full bg-emerald-400 transition-all"
               style={{
                 width: `${completionPercent}%`,
               }}
             />
           </div>
         )}
+
+        <p className="mt-2 text-[9px] font-medium text-white/20">
+          {task.claim_duration_minutes} min claim
+        </p>
       </td>
 
-      <td className="px-5 py-4">
+      <td className="px-5 py-5">
+        <div>
+          <span className="rounded-full border border-violet-400/15 bg-violet-400/10 px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.08em] text-violet-300">
+            {formatCategory(
+              task.verification_type,
+            )}
+          </span>
+
+          <p className="mt-2 text-[9px] text-white/25">
+            {task.proof_required
+              ? "Proof required"
+              : "Proof optional"}
+          </p>
+        </div>
+      </td>
+
+      <td className="px-5 py-5">
         <span
-          className={`rounded-full px-2.5 py-1.5 text-[9px] font-black ${
-            task.is_active
-              ? "bg-[#eaf7f0] text-[#16834b]"
-              : "bg-gray-100 text-gray-500"
-          }`}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.08em] ${getTaskStatusClasses(
+            task.is_active,
+          )}`}
         >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              task.is_active
+                ? "bg-emerald-400"
+                : "bg-white/25"
+            }`}
+          />
+
           {task.is_active
             ? "Active"
             : "Inactive"}
         </span>
       </td>
 
-      <td className="px-5 py-4">
+      <td className="px-5 py-5 text-right">
         <div className="flex justify-end gap-2">
           <button
             type="button"
             onClick={onEdit}
-            className="rounded-xl border border-gray-200 px-3 py-2 text-[10px] font-black text-gray-700 hover:border-[#b9dfc9] hover:text-[#16834b]"
+            className="rounded-xl border border-white/10 bg-white/[0.035] px-3 py-2.5 text-[10px] font-black text-white/55 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white"
           >
             Edit
           </button>
@@ -923,11 +1456,12 @@ function TaskTableRow({
             type="button"
             disabled={saving}
             onClick={onToggle}
-            className={`rounded-xl px-3 py-2 text-[10px] font-black ${
+            className={[
+              "rounded-xl px-3 py-2.5 text-[10px] font-black transition disabled:cursor-not-allowed disabled:opacity-40",
               task.is_active
-                ? "border border-red-200 text-red-600 hover:bg-red-50"
-                : "bg-[#16834b] text-white hover:bg-[#116d3e]"
-            }`}
+                ? "border border-red-400/20 bg-red-400/[0.05] text-red-300 hover:bg-red-400/10"
+                : "bg-emerald-500 text-white hover:bg-emerald-400",
+            ].join(" ")}
           >
             {task.is_active
               ? "Deactivate"
@@ -938,7 +1472,6 @@ function TaskTableRow({
     </tr>
   );
 }
-
 
 /* ============================================================
    MOBILE CARD
@@ -960,117 +1493,170 @@ function TaskMobileCard({
     task.max_completions > 0
       ? Math.min(
           100,
-          (task.completion_count /
+          (Number(
+            task.completion_count,
+          ) /
             task.max_completions) *
             100,
         )
       : 0;
 
   return (
-    <article className="rounded-[24px] border border-gray-200 bg-white p-4 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap gap-1.5">
-            <span className="rounded-full bg-gray-100 px-2 py-1 text-[9px] font-black text-gray-500">
-              #{task.id}
-            </span>
+    <article className="overflow-hidden rounded-[26px] border border-white/10 bg-white/[0.035] shadow-[0_15px_45px_rgba(0,0,0,0.06)]">
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap gap-1.5">
+              <span className="rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-[8px] font-black text-white/30">
+                #{task.id}
+              </span>
 
-            <span className="rounded-full bg-[#eaf7f0] px-2 py-1 text-[9px] font-black text-[#16834b]">
-              {task.category}
-            </span>
+              <span
+                className={`rounded-full border px-2 py-1 text-[8px] font-black ${getCategoryClasses(
+                  task.category,
+                )}`}
+              >
+                {formatCategory(
+                  task.category,
+                )}
+              </span>
+            </div>
+
+            <h2 className="mt-3 text-base font-black leading-6 text-white/80">
+              {task.title}
+            </h2>
+
+            <p className="mt-1 text-[10px] text-white/25">
+              {formatCategory(
+                task.tier,
+              )}{" "}
+              tier
+            </p>
           </div>
 
-          <h2 className="mt-3 text-base font-black">
-            {task.title}
-          </h2>
-
-          <p className="mt-1 text-xs text-gray-400">
-            {task.tier} tier
-          </p>
+          <span
+            className={`shrink-0 rounded-full border px-2.5 py-1.5 text-[8px] font-black uppercase ${getTaskStatusClasses(
+              task.is_active,
+            )}`}
+          >
+            {task.is_active
+              ? "Active"
+              : "Inactive"}
+          </span>
         </div>
 
-        <span
-          className={`shrink-0 rounded-full px-2.5 py-1.5 text-[9px] font-black ${
-            task.is_active
-              ? "bg-[#eaf7f0] text-[#16834b]"
-              : "bg-gray-100 text-gray-500"
-          }`}
-        >
-          {task.is_active
-            ? "Active"
-            : "Inactive"}
-        </span>
-      </div>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Metric
+            label="Access price"
+            value={formatNaira(
+              task.access_price,
+            )}
+          />
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <Metric
-          label="Access price"
-          value={formatNaira(
-            task.access_price,
+          <Metric
+            label="Reward"
+            value={formatNaira(
+              task.reward,
+            )}
+            positive
+          />
+        </div>
+
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Metric
+            label="Verification"
+            value={formatCategory(
+              task.verification_type,
+            )}
+          />
+
+          <Metric
+            label="Claim duration"
+            value={`${task.claim_duration_minutes} min`}
+          />
+        </div>
+
+        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-black/10 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[9px] font-black uppercase tracking-[0.12em] text-white/20">
+              Completions
+            </p>
+
+            <p className="text-xs font-black text-white/60">
+              {task.completion_count}
+              {task.max_completions
+                ? ` / ${task.max_completions}`
+                : ""}
+            </p>
+          </div>
+
+          {task.max_completions ? (
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+              <div
+                className="h-full rounded-full bg-emerald-400"
+                style={{
+                  width: `${completionPercent}%`,
+                }}
+              />
+            </div>
+          ) : (
+            <p className="mt-2 text-[9px] text-white/20">
+              Unlimited completions
+            </p>
           )}
-        />
-
-        <Metric
-          label="Reward"
-          value={formatNaira(task.reward)}
-          positive
-        />
-      </div>
-
-      <div className="mt-3 rounded-xl bg-[#fbfcfb] p-3">
-        <div className="flex items-center justify-between">
-          <p className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-            Completions
-          </p>
-
-          <p className="text-xs font-black">
-            {task.completion_count}
-            {task.max_completions
-              ? ` / ${task.max_completions}`
-              : ""}
-          </p>
         </div>
 
-        {task.max_completions && (
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-gray-200">
-            <div
-              className="h-full rounded-full bg-[#16834b]"
-              style={{
-                width: `${completionPercent}%`,
-              }}
-            />
+        <div className="mt-3 rounded-2xl border border-white/[0.06] bg-black/10 p-3">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-[9px] font-black uppercase tracking-[0.12em] text-white/20">
+              Proof
+            </p>
+
+            <p className="text-[10px] font-black text-white/50">
+              {task.proof_required
+                ? "Required"
+                : "Optional"}
+            </p>
           </div>
-        )}
-      </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2">
-        <button
-          type="button"
-          onClick={onEdit}
-          className="min-h-10 rounded-xl border border-gray-200 text-[10px] font-black text-gray-700"
-        >
-          Edit task
-        </button>
+          {task.allow_repeat && (
+            <div className="mt-2">
+              <span className="rounded-full border border-violet-400/15 bg-violet-400/10 px-2 py-1 text-[8px] font-black text-violet-300">
+                Repeatable
+              </span>
+            </div>
+          )}
+        </div>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={onToggle}
-          className={`min-h-10 rounded-xl text-[10px] font-black ${
-            task.is_active
-              ? "border border-red-200 text-red-600"
-              : "bg-[#16834b] text-white"
-          }`}
-        >
-          {task.is_active
-            ? "Deactivate"
-            : "Activate"}
-        </button>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            onClick={onEdit}
+            className="min-h-11 rounded-xl border border-white/10 bg-white/[0.035] text-[10px] font-black text-white/60 transition hover:bg-white/[0.06] hover:text-white"
+          >
+            Edit task
+          </button>
+
+          <button
+            type="button"
+            disabled={saving}
+            onClick={onToggle}
+            className={[
+              "min-h-11 rounded-xl text-[10px] font-black transition disabled:cursor-not-allowed disabled:opacity-40",
+              task.is_active
+                ? "border border-red-400/20 bg-red-400/[0.05] text-red-300 hover:bg-red-400/10"
+                : "bg-emerald-500 text-white hover:bg-emerald-400",
+            ].join(" ")}
+          >
+            {task.is_active
+              ? "Deactivate"
+              : "Activate"}
+          </button>
+        </div>
       </div>
     </article>
   );
 }
-
 
 /* ============================================================
    METRIC
@@ -1086,16 +1672,16 @@ function Metric({
   positive?: boolean;
 }) {
   return (
-    <div className="rounded-xl bg-[#fbfcfb] p-3">
-      <p className="text-[9px] font-black uppercase tracking-[0.12em] text-gray-400">
+    <div className="rounded-xl border border-white/[0.06] bg-black/10 p-3">
+      <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
         {label}
       </p>
 
       <p
-        className={`mt-1 text-sm font-black ${
+        className={`mt-1 truncate text-sm font-black ${
           positive
-            ? "text-[#16834b]"
-            : ""
+            ? "text-emerald-300"
+            : "text-white/65"
         }`}
       >
         {value}
@@ -1103,7 +1689,6 @@ function Metric({
     </div>
   );
 }
-
 
 /* ============================================================
    TASK EDITOR
@@ -1118,7 +1703,9 @@ function TaskEditor({
   onSave,
 }: {
   form: TaskForm;
-  setField: <K extends keyof TaskForm>(
+  setField: <
+    K extends keyof TaskForm,
+  >(
     key: K,
     value: TaskForm[K],
   ) => void;
@@ -1128,32 +1715,41 @@ function TaskEditor({
   onSave: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-[#07150e]/50 p-3 backdrop-blur-sm sm:p-6">
-      <div className="mx-auto my-4 w-full max-w-3xl rounded-[30px] bg-white shadow-2xl sm:my-8">
-        <div className="border-b border-gray-100 p-5 sm:p-6">
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-black/75 p-3 backdrop-blur-md sm:p-6">
+      <div className="mx-auto my-2 w-full max-w-4xl overflow-hidden rounded-[30px] border border-white/10 bg-[#111514] shadow-2xl shadow-black/50 sm:my-6">
+        <div className="border-b border-white/[0.07] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#16834b]">
-                Task management
-              </p>
-
-              <h2 className="mt-2 text-xl font-black sm:text-2xl">
+            <div className="flex items-start gap-3">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-violet-400/10 text-sm font-black text-violet-300">
                 {mode === "create"
-                  ? "Create task"
-                  : "Edit task"}
-              </h2>
+                  ? "+"
+                  : "✎"}
+              </div>
 
-              <p className="mt-1 text-xs leading-5 text-gray-400">
-                Configure the task, pricing,
-                verification, and availability.
-              </p>
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+                  Task marketplace
+                </p>
+
+                <h2 className="mt-1 text-xl font-black sm:text-2xl">
+                  {mode === "create"
+                    ? "Create task"
+                    : "Edit task"}
+                </h2>
+
+                <p className="mt-1 text-xs leading-5 text-white/30">
+                  Configure the task, pricing, verification,
+                  and marketplace availability.
+                </p>
+              </div>
             </div>
 
             <button
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="flex h-9 w-9 items-center justify-center rounded-xl bg-gray-100 text-sm font-black text-gray-500 hover:bg-gray-200"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-sm font-black text-white/35 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
+              aria-label="Close task editor"
             >
               ×
             </button>
@@ -1161,28 +1757,34 @@ function TaskEditor({
         </div>
 
         <div className="max-h-[72vh] overflow-y-auto p-5 sm:p-6">
-          <div className="space-y-6">
-            {/* BASIC */}
-
+          <div className="space-y-7">
             <EditorSection
               title="Basic information"
-              description="Define what users see."
+              description="Define what users see in the task marketplace."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   label="Task title"
                   value={form.title}
                   onChange={(value) =>
-                    setField("title", value)
+                    setField(
+                      "title",
+                      value,
+                    )
                   }
                   placeholder="Follow our Telegram channel"
                 />
 
                 <Input
                   label="Category"
-                  value={form.category}
+                  value={
+                    form.category
+                  }
                   onChange={(value) =>
-                    setField("category", value)
+                    setField(
+                      "category",
+                      value,
+                    )
                   }
                   placeholder="Social"
                 />
@@ -1191,16 +1793,24 @@ function TaskEditor({
                   label="Tier"
                   value={form.tier}
                   onChange={(value) =>
-                    setField("tier", value)
+                    setField(
+                      "tier",
+                      value,
+                    )
                   }
                   placeholder="Basic"
                 />
 
                 <Input
                   label="Task URL"
-                  value={form.task_url}
+                  value={
+                    form.task_url
+                  }
                   onChange={(value) =>
-                    setField("task_url", value)
+                    setField(
+                      "task_url",
+                      value,
+                    )
                   }
                   placeholder="https://..."
                 />
@@ -1208,7 +1818,9 @@ function TaskEditor({
 
               <Textarea
                 label="Description"
-                value={form.description}
+                value={
+                  form.description
+                }
                 onChange={(value) =>
                   setField(
                     "description",
@@ -1220,29 +1832,31 @@ function TaskEditor({
 
               <Textarea
                 label="Instructions"
-                value={form.instructions}
+                value={
+                  form.instructions
+                }
                 onChange={(value) =>
                   setField(
                     "instructions",
                     value,
                   )
                 }
-                placeholder="Step-by-step instructions..."
+                placeholder="Give users clear step-by-step instructions..."
               />
             </EditorSection>
 
-            {/* ECONOMICS */}
-
             <EditorSection
               title="Task economics"
-              description="Control what users pay and earn."
+              description="Set access pricing and user rewards."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
                   label="Access price (₦)"
                   type="number"
                   min="0"
-                  value={form.access_price}
+                  value={
+                    form.access_price
+                  }
                   onChange={(value) =>
                     setField(
                       "access_price",
@@ -1258,24 +1872,27 @@ function TaskEditor({
                   min="0"
                   value={form.reward}
                   onChange={(value) =>
-                    setField("reward", value)
+                    setField(
+                      "reward",
+                      value,
+                    )
                   }
                   placeholder="250"
                 />
               </div>
 
-              <div className="rounded-2xl bg-[#eaf7f0] p-4">
-                <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#16834b]">
+              <div className="rounded-[22px] border border-emerald-400/15 bg-emerald-400/[0.05] p-4">
+                <p className="text-[9px] font-black uppercase tracking-[0.14em] text-emerald-300">
                   Pricing preview
                 </p>
 
-                <div className="mt-3 grid grid-cols-2 gap-3">
+                <div className="mt-3 grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[10px] text-gray-500">
-                      Access
+                    <p className="text-[9px] text-white/25">
+                      Access price
                     </p>
 
-                    <p className="mt-1 text-sm font-black">
+                    <p className="mt-1 text-sm font-black text-white/70">
                       {formatNaira(
                         Number(
                           form.access_price,
@@ -1285,14 +1902,15 @@ function TaskEditor({
                   </div>
 
                   <div>
-                    <p className="text-[10px] text-gray-500">
-                      Reward
+                    <p className="text-[9px] text-white/25">
+                      User reward
                     </p>
 
-                    <p className="mt-1 text-sm font-black text-[#16834b]">
+                    <p className="mt-1 text-sm font-black text-emerald-300">
                       {formatNaira(
-                        Number(form.reward) ||
-                          0,
+                        Number(
+                          form.reward,
+                        ) || 0,
                       )}
                     </p>
                   </div>
@@ -1300,11 +1918,9 @@ function TaskEditor({
               </div>
             </EditorSection>
 
-            {/* VERIFICATION */}
-
             <EditorSection
               title="Verification"
-              description="Control how task submissions are verified."
+              description="Define how submitted tasks are verified."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Select
@@ -1337,7 +1953,7 @@ function TaskEditor({
                     },
                     {
                       value: "MANUAL",
-                      label: "Manual",
+                      label: "Manual review",
                     },
                     {
                       value: "NONE",
@@ -1371,7 +1987,7 @@ function TaskEditor({
                     value,
                   )
                 }
-                placeholder="Tell users what proof to submit."
+                placeholder="Tell users exactly what proof to submit..."
               />
 
               <Input
@@ -1389,11 +2005,9 @@ function TaskEditor({
               />
             </EditorSection>
 
-            {/* AVAILABILITY */}
-
             <EditorSection
               title="Availability"
-              description="Control task capacity and claiming."
+              description="Control task capacity, claiming time, and repeat behavior."
             >
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
@@ -1432,7 +2046,9 @@ function TaskEditor({
               <div className="grid gap-3 sm:grid-cols-2">
                 <Toggle
                   label="Task active"
-                  checked={form.is_active}
+                  checked={
+                    form.is_active
+                  }
                   onChange={(value) =>
                     setField(
                       "is_active",
@@ -1443,7 +2059,9 @@ function TaskEditor({
 
                 <Toggle
                   label="Allow repeat"
-                  checked={form.allow_repeat}
+                  checked={
+                    form.allow_repeat
+                  }
                   onChange={(value) =>
                     setField(
                       "allow_repeat",
@@ -1456,12 +2074,12 @@ function TaskEditor({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t border-gray-100 p-5 sm:p-6">
+        <div className="grid grid-cols-2 gap-2 border-t border-white/[0.07] p-5 sm:p-6">
           <button
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="min-h-11 rounded-xl border border-gray-200 text-xs font-black text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+            className="min-h-11 rounded-xl border border-white/10 bg-white/[0.035] text-xs font-black text-white/55 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
           >
             Cancel
           </button>
@@ -1470,7 +2088,7 @@ function TaskEditor({
             type="button"
             disabled={saving}
             onClick={onSave}
-            className="min-h-11 rounded-xl bg-[#16834b] text-xs font-black text-white hover:bg-[#116d3e] disabled:opacity-50"
+            className="min-h-11 rounded-xl bg-violet-500 text-xs font-black text-white shadow-lg shadow-violet-500/15 transition hover:bg-violet-400 disabled:opacity-40"
           >
             {saving
               ? "Saving..."
@@ -1483,7 +2101,6 @@ function TaskEditor({
     </div>
   );
 }
-
 
 /* ============================================================
    EDITOR SECTION
@@ -1501,11 +2118,11 @@ function EditorSection({
   return (
     <section>
       <div className="mb-4">
-        <h3 className="text-sm font-black">
+        <h3 className="text-sm font-black text-white/80">
           {title}
         </h3>
 
-        <p className="mt-1 text-xs text-gray-400">
+        <p className="mt-1 text-[10px] leading-5 text-white/25">
           {description}
         </p>
       </div>
@@ -1516,7 +2133,6 @@ function EditorSection({
     </section>
   );
 }
-
 
 /* ============================================================
    INPUT
@@ -1532,14 +2148,16 @@ function Input({
 }: {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (
+    value: string,
+  ) => void;
   placeholder?: string;
   type?: string;
   min?: string;
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-500">
+      <span className="text-[9px] font-black uppercase tracking-[0.12em] text-white/30">
         {label}
       </span>
 
@@ -1548,15 +2166,18 @@ function Input({
         min={min}
         value={value}
         onChange={(event) =>
-          onChange(event.target.value)
+          onChange(
+            event.target.value,
+          )
         }
-        placeholder={placeholder}
-        className="mt-2 min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#16834b] focus:bg-white focus:ring-4 focus:ring-[#16834b]/10"
+        placeholder={
+          placeholder
+        }
+        className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/15 px-3.5 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10"
       />
     </label>
   );
 }
-
 
 /* ============================================================
    TEXTAREA
@@ -1570,12 +2191,14 @@ function Textarea({
 }: {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (
+    value: string,
+  ) => void;
   placeholder?: string;
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-500">
+      <span className="text-[9px] font-black uppercase tracking-[0.12em] text-white/30">
         {label}
       </span>
 
@@ -1583,15 +2206,18 @@ function Textarea({
         rows={4}
         value={value}
         onChange={(event) =>
-          onChange(event.target.value)
+          onChange(
+            event.target.value,
+          )
         }
-        placeholder={placeholder}
-        className="mt-2 w-full resize-y rounded-xl border border-gray-200 bg-gray-50 p-3.5 text-sm outline-none transition placeholder:text-gray-400 focus:border-[#16834b] focus:bg-white focus:ring-4 focus:ring-[#16834b]/10"
+        placeholder={
+          placeholder
+        }
+        className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/15 p-3.5 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10"
       />
     </label>
   );
 }
-
 
 /* ============================================================
    SELECT
@@ -1605,7 +2231,9 @@ function Select({
 }: {
   label: string;
   value: string;
-  onChange: (value: string) => void;
+  onChange: (
+    value: string,
+  ) => void;
   options: {
     value: string;
     label: string;
@@ -1613,30 +2241,38 @@ function Select({
 }) {
   return (
     <label className="block">
-      <span className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-500">
+      <span className="text-[9px] font-black uppercase tracking-[0.12em] text-white/30">
         {label}
       </span>
 
       <select
         value={value}
         onChange={(event) =>
-          onChange(event.target.value)
+          onChange(
+            event.target.value,
+          )
         }
-        className="mt-2 min-h-11 w-full rounded-xl border border-gray-200 bg-gray-50 px-3.5 text-sm font-medium outline-none focus:border-[#16834b]"
+        className="mt-2 min-h-11 w-full rounded-xl border border-white/10 bg-black/15 px-3.5 text-sm font-medium text-white outline-none focus:border-violet-400/40"
       >
-        {options.map((option) => (
-          <option
-            key={option.value}
-            value={option.value}
-          >
-            {option.label}
-          </option>
-        ))}
+        {options.map(
+          (option) => (
+            <option
+              key={
+                option.value
+              }
+              value={
+                option.value
+              }
+              className="bg-[#111514] text-white"
+            >
+              {option.label}
+            </option>
+          ),
+        )}
       </select>
     </label>
   );
 }
-
 
 /* ============================================================
    TOGGLE
@@ -1649,55 +2285,257 @@ function Toggle({
 }: {
   label: string;
   checked: boolean;
-  onChange: (value: boolean) => void;
+  onChange: (
+    value: boolean,
+  ) => void;
 }) {
   return (
     <button
       type="button"
-      onClick={() => onChange(!checked)}
-      className="flex min-h-11 items-center justify-between rounded-xl border border-gray-200 bg-gray-50 px-4 text-left transition hover:border-[#b9dfc9]"
+      onClick={() =>
+        onChange(!checked)
+      }
+      className="flex min-h-12 items-center justify-between rounded-xl border border-white/10 bg-black/15 px-4 text-left transition hover:border-white/15 hover:bg-white/[0.03]"
     >
-      <span className="text-xs font-black">
+      <span className="text-xs font-black text-white/65">
         {label}
       </span>
 
       <span
-        className={`relative h-6 w-11 rounded-full transition ${
+        className={[
+          "relative h-6 w-11 rounded-full transition",
           checked
-            ? "bg-[#16834b]"
-            : "bg-gray-300"
-        }`}
+            ? "bg-violet-500"
+            : "bg-white/15",
+        ].join(" ")}
       >
         <span
-          className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition ${
+          className={[
+            "absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition",
             checked
               ? "left-6"
-              : "left-1"
-          }`}
+              : "left-1",
+          ].join(" ")}
         />
       </span>
     </button>
   );
 }
 
-
 /* ============================================================
-   FORMAT
+   ALERT
 ============================================================ */
 
-function formatNaira(
-  value: string | number,
-) {
-  const amount = Number(value);
+function Alert({
+  type,
+  message,
+  onClose,
+}: {
+  type: "success" | "error";
+  message: string;
+  onClose: () => void;
+}) {
+  const success =
+    type === "success";
 
-  if (!Number.isFinite(amount)) {
-    return "₦0.00";
-  }
+  return (
+    <div
+      className={[
+        "mb-5 flex items-start gap-3 rounded-[22px] border p-4",
+        success
+          ? "border-emerald-400/20 bg-emerald-500/[0.07]"
+          : "border-red-400/20 bg-red-500/[0.07]",
+      ].join(" ")}
+      role="alert"
+    >
+      <div
+        className={[
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black",
+          success
+            ? "bg-emerald-400/10 text-emerald-300"
+            : "bg-red-400/10 text-red-300",
+        ].join(" ")}
+      >
+        {success ? "✓" : "!"}
+      </div>
 
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+      <div className="min-w-0 flex-1">
+        <p
+          className={`text-xs font-black ${
+            success
+              ? "text-emerald-300"
+              : "text-red-300"
+          }`}
+        >
+          {success
+            ? "Operation completed"
+            : "Something went wrong"}
+        </p>
+
+        <p
+          className={`mt-1 break-words text-[11px] leading-5 ${
+            success
+              ? "text-emerald-200/55"
+              : "text-red-200/55"
+          }`}
+        >
+          {message}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClose}
+        className="text-lg font-bold text-white/25 transition hover:text-white/70"
+        aria-label="Dismiss notification"
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================
+   EMPTY STATE
+============================================================ */
+
+function EmptyState({
+  hasFilters,
+  onCreate,
+}: {
+  hasFilters: boolean;
+  onCreate: () => void;
+}) {
+  return (
+    <div className="rounded-[28px] border border-dashed border-white/10 bg-white/[0.025] px-6 py-20 text-center">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-violet-400/10 text-xl font-black text-violet-300">
+        T
+      </div>
+
+      <h2 className="mt-5 text-lg font-black">
+        {hasFilters
+          ? "No matching tasks"
+          : "No tasks found"}
+      </h2>
+
+      <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-white/30">
+        {hasFilters
+          ? "Try changing your search or filters."
+          : "Create your first PayNova task to start building the marketplace."}
+      </p>
+
+      <button
+        type="button"
+        onClick={onCreate}
+        className="mt-5 min-h-11 rounded-xl bg-violet-500 px-5 text-xs font-black text-white shadow-lg shadow-violet-500/15 transition hover:bg-violet-400"
+      >
+        Create task
+      </button>
+    </div>
+  );
+}
+
+/* ============================================================
+   LOADING
+============================================================ */
+
+function LoadingState() {
+  return (
+    <div className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035] p-5 sm:p-6">
+      <div className="animate-pulse">
+        <div className="h-4 w-48 rounded bg-white/[0.06]" />
+
+        <div className="mt-4 space-y-2">
+          {Array.from({
+            length: 6,
+          }).map((_, index) => (
+            <div
+              key={index}
+              className="h-[72px] rounded-2xl bg-white/[0.04]"
+            />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   CONFIRM DEACTIVATE
+============================================================ */
+
+function ConfirmDeactivateModal({
+  task,
+  saving,
+  onClose,
+  onConfirm,
+}: {
+  task: AdminTask;
+  saving: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center sm:p-6">
+      <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-white/10 bg-[#111514] shadow-2xl shadow-black/50">
+        <div className="p-5 sm:p-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-400/10 text-sm font-black text-red-300">
+              !
+            </div>
+
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-red-300">
+                Task management
+              </p>
+
+              <h2 className="mt-1 text-xl font-black">
+                Deactivate task?
+              </h2>
+            </div>
+          </div>
+
+          <p className="mt-4 text-sm leading-6 text-white/35">
+            <span className="font-black text-white/70">
+              {task.title}
+            </span>{" "}
+            will no longer be available for new users.
+            Existing task records are not deleted.
+          </p>
+
+          <div className="mt-5 rounded-2xl border border-white/[0.06] bg-black/10 p-4">
+            <p className="text-[9px] font-black uppercase tracking-[0.13em] text-white/20">
+              Task ID
+            </p>
+
+            <p className="mt-1 font-mono text-xs font-black text-white/55">
+              #{task.id}
+            </p>
+          </div>
+
+          <div className="mt-6 grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onClose}
+              className="min-h-11 rounded-xl border border-white/10 bg-white/[0.035] text-xs font-black text-white/55 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onConfirm}
+              className="min-h-11 rounded-xl bg-red-500 text-xs font-black text-white transition hover:bg-red-400 disabled:opacity-40"
+            >
+              {saving
+                ? "Deactivating..."
+                : "Deactivate"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -1,10 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 
 import { getToken } from "@/lib/auth";
+
+/* ============================================================
+   TYPES
+============================================================ */
 
 type AdminUser = {
   id: number;
@@ -31,7 +35,13 @@ type UserDetailsResponse = {
   wallet: AdminWallet | null;
 };
 
-function formatMoney(value: number | string | null | undefined) {
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function formatMoney(
+  value: number | string | null | undefined,
+) {
   const amount = Number(value ?? 0);
 
   if (!Number.isFinite(amount)) {
@@ -46,7 +56,7 @@ function formatMoney(value: number | string | null | undefined) {
   }).format(amount);
 }
 
-function formatDate(value?: string) {
+function formatDate(value?: string | null) {
   if (!value) {
     return "—";
   }
@@ -63,14 +73,32 @@ function formatDate(value?: string) {
   }).format(date);
 }
 
-function getInitials(firstName: string, lastName: string) {
+function getInitials(
+  firstName: string,
+  lastName: string,
+) {
   const first = firstName?.charAt(0) ?? "";
   const last = lastName?.charAt(0) ?? "";
 
-  return `${first}${last}`.toUpperCase() || "U";
+  return (
+    `${first}${last}`.toUpperCase() || "U"
+  );
 }
 
-function getErrorMessage(data: unknown, fallback: string) {
+function formatRole(role: string) {
+  return String(role || "")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (letter) =>
+      letter.toUpperCase(),
+    );
+}
+
+function getErrorMessage(
+  data: unknown,
+  fallback: string,
+) {
   if (
     typeof data === "object" &&
     data !== null &&
@@ -103,8 +131,28 @@ function getErrorMessage(data: unknown, fallback: string) {
     }
   }
 
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "message" in data
+  ) {
+    const message = (
+      data as {
+        message?: unknown;
+      }
+    ).message;
+
+    if (typeof message === "string") {
+      return message;
+    }
+  }
+
   return fallback;
 }
+
+/* ============================================================
+   STATUS PILL
+============================================================ */
 
 function StatusPill({
   active,
@@ -117,16 +165,16 @@ function StatusPill({
     <span
       className={[
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1",
-        "text-[10px] font-black uppercase tracking-[0.08em]",
+        "text-[9px] font-black uppercase tracking-[0.1em]",
         active
-          ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-          : "border-gray-200 bg-gray-100 text-gray-500",
+          ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+          : "border-white/10 bg-white/[0.04] text-white/35",
       ].join(" ")}
     >
       <span
         className={[
           "h-1.5 w-1.5 rounded-full",
-          active ? "bg-emerald-500" : "bg-gray-400",
+          active ? "bg-emerald-400" : "bg-white/25",
         ].join(" ")}
       />
 
@@ -135,81 +183,129 @@ function StatusPill({
   );
 }
 
-function InfoCard({
-  label,
-  value,
-  description,
-  accent = "default",
+/* ============================================================
+   MINI ICON
+============================================================ */
+
+function MiniIcon({
+  children,
+  tone = "purple",
 }: {
-  label: string;
-  value: string;
-  description?: string;
-  accent?: "default" | "purple" | "green" | "red";
+  children: React.ReactNode;
+  tone?: "purple" | "green" | "red" | "blue";
 }) {
-  const valueClass =
-    accent === "purple"
-      ? "text-[#635BFF]"
-      : accent === "green"
-        ? "text-emerald-600"
-        : accent === "red"
-          ? "text-red-600"
-          : "text-gray-950";
+  const classes = {
+    purple: "bg-violet-400/10 text-violet-300",
+    green: "bg-emerald-400/10 text-emerald-300",
+    red: "bg-red-400/10 text-red-300",
+    blue: "bg-blue-400/10 text-blue-300",
+  }[tone];
 
   return (
-    <div className="group rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-gray-300 hover:shadow-md">
-      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
-        {label}
-      </p>
-
-      <p
-        className={`mt-2 break-words text-xl font-black tracking-tight ${valueClass}`}
-      >
-        {value}
-      </p>
-
-      {description && (
-        <p className="mt-1 text-xs font-medium leading-5 text-gray-400">
-          {description}
-        </p>
-      )}
+    <div
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${classes}`}
+    >
+      {children}
     </div>
   );
 }
+
+/* ============================================================
+   OVERVIEW CARD
+============================================================ */
+
+function OverviewCard({
+  label,
+  value,
+  description,
+  tone = "neutral",
+  icon,
+}: {
+  label: string;
+  value: string;
+  description: string;
+  tone?: "neutral" | "purple" | "green" | "red";
+  icon: React.ReactNode;
+}) {
+  const toneClass = {
+    neutral: "text-white",
+    purple: "text-violet-300",
+    green: "text-emerald-300",
+    red: "text-red-300",
+  }[tone];
+
+  return (
+    <div className="group rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.05]">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+            {label}
+          </p>
+
+          <p
+            className={`mt-3 break-words text-2xl font-black tracking-[-0.05em] ${toneClass}`}
+          >
+            {value}
+          </p>
+
+          <p className="mt-1 text-xs leading-5 text-white/30">
+            {description}
+          </p>
+        </div>
+
+        {icon}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   WALLET CARD
+============================================================ */
 
 function WalletCard({
   label,
   value,
   description,
-  accent = "default",
+  tone = "neutral",
 }: {
   label: string;
   value: string;
   description: string;
-  accent?: "default" | "purple" | "green";
+  tone?: "neutral" | "purple" | "green" | "blue";
 }) {
-  const accentClass =
-    accent === "purple"
-      ? "text-[#635BFF]"
-      : accent === "green"
-        ? "text-emerald-600"
-        : "text-gray-950";
+  const toneClass = {
+    neutral: "text-white",
+    purple: "text-violet-300",
+    green: "text-emerald-300",
+    blue: "text-blue-300",
+  }[tone];
+
+  const glowClass = {
+    neutral: "bg-white/[0.025]",
+    purple: "bg-violet-500/10",
+    green: "bg-emerald-500/10",
+    blue: "bg-blue-500/10",
+  }[tone];
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
-      <div className="absolute right-0 top-0 h-20 w-20 translate-x-8 -translate-y-8 rounded-full bg-[#635BFF]/5" />
+    <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/15">
+      <div
+        className={`absolute -right-8 -top-8 h-24 w-24 rounded-full blur-2xl ${glowClass}`}
+      />
 
       <div className="relative">
-        <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
+        <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
           {label}
         </p>
 
         <p
-          className={`mt-2 text-2xl font-black tracking-tight ${accentClass}`}
+          className={`mt-3 break-words text-xl font-black tracking-[-0.04em] ${toneClass} sm:text-2xl`}
         >
           {value}
         </p>
 
-        <p className="mt-1 text-xs font-medium text-gray-400">
+        <p className="mt-1 text-xs leading-5 text-white/30">
           {description}
         </p>
       </div>
@@ -217,51 +313,86 @@ function WalletCard({
   );
 }
 
-function LoadingState() {
+/* ============================================================
+   DETAIL ROW
+============================================================ */
+
+function DetailRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
   return (
-    <div className="min-h-screen bg-gray-50">
-      <div className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
-          <div className="h-4 w-28 animate-pulse rounded bg-gray-200" />
+    <div className="flex items-start justify-between gap-5 border-b border-white/[0.06] py-4 last:border-b-0">
+      <span className="shrink-0 text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
+        {label}
+      </span>
 
-          <div className="mt-6 flex items-center gap-4">
-            <div className="h-14 w-14 animate-pulse rounded-2xl bg-gray-200" />
-
-            <div className="space-y-2">
-              <div className="h-6 w-48 animate-pulse rounded bg-gray-200" />
-              <div className="h-4 w-64 animate-pulse rounded bg-gray-100" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-32 animate-pulse rounded-2xl border border-gray-200 bg-white"
-            />
-          ))}
-        </div>
-
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, index) => (
-            <div
-              key={index}
-              className="h-32 animate-pulse rounded-2xl border border-gray-200 bg-white"
-            />
-          ))}
-        </div>
-      </main>
+      <span className="max-w-[68%] break-words text-right text-xs font-black text-white/75">
+        {value}
+      </span>
     </div>
   );
 }
 
+/* ============================================================
+   LOADING
+============================================================ */
+
+function LoadingState() {
+  return (
+    <main className="min-h-screen bg-[#080b0a] px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1500px] animate-pulse">
+        <div className="h-10 w-32 rounded-xl bg-white/[0.05]" />
+
+        <div className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.035] p-6 sm:p-8">
+          <div className="flex gap-4">
+            <div className="h-16 w-16 rounded-2xl bg-white/[0.06]" />
+
+            <div className="flex-1">
+              <div className="h-7 w-64 max-w-full rounded bg-white/[0.06]" />
+              <div className="mt-3 h-4 w-80 max-w-full rounded bg-white/[0.04]" />
+
+              <div className="mt-4 flex gap-2">
+                <div className="h-7 w-20 rounded-full bg-white/[0.04]" />
+                <div className="h-7 w-24 rounded-full bg-white/[0.04]" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-32 rounded-[24px] border border-white/10 bg-white/[0.035]"
+            />
+          ))}
+        </div>
+
+        <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-32 rounded-[24px] border border-white/10 bg-white/[0.035]"
+            />
+          ))}
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/* ============================================================
+   PAGE
+============================================================ */
+
 export default function AdminUserDetailsPage() {
   const params = useParams();
 
-  const userId = String(params.userId);
+  const userId = String(params.userId ?? "");
 
   const [data, setData] =
     useState<UserDetailsResponse | null>(null);
@@ -273,7 +404,17 @@ export default function AdminUserDetailsPage() {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
+  /* ==========================================================
+     LOAD USER
+  ========================================================== */
+
   const loadUser = useCallback(async () => {
+    if (!userId) {
+      setError("Invalid user identifier.");
+      setLoading(false);
+      return;
+    }
+
     try {
       setLoading(true);
       setError("");
@@ -282,7 +423,7 @@ export default function AdminUserDetailsPage() {
 
       if (!token) {
         throw new Error(
-          "Authentication session not found."
+          "Authentication session not found.",
         );
       }
 
@@ -295,7 +436,7 @@ export default function AdminUserDetailsPage() {
             "Content-Type": "application/json",
           },
           cache: "no-store",
-        }
+        },
       );
 
       const result = await response
@@ -306,8 +447,8 @@ export default function AdminUserDetailsPage() {
         throw new Error(
           getErrorMessage(
             result,
-            "Unable to load user details."
-          )
+            "Unable to load user details.",
+          ),
         );
       }
 
@@ -316,7 +457,7 @@ export default function AdminUserDetailsPage() {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load user."
+          : "Unable to load user.",
       );
     } finally {
       setLoading(false);
@@ -324,20 +465,25 @@ export default function AdminUserDetailsPage() {
   }, [userId]);
 
   useEffect(() => {
-    loadUser();
+    void loadUser();
   }, [loadUser]);
+
+  /* ==========================================================
+     UPDATE USER STATUS
+  ========================================================== */
 
   async function updateUserStatus() {
     if (!data || actionLoading) {
       return;
     }
 
-    const currentlyActive = data.user.is_active;
+    const currentlyActive =
+      data.user.is_active;
 
     const confirmed = window.confirm(
       currentlyActive
-        ? `Deactivate ${data.user.first_name} ${data.user.last_name}'s account? The user will no longer be able to use the account while it is inactive.`
-        : `Activate ${data.user.first_name} ${data.user.last_name}'s account?`
+        ? `Deactivate ${data.user.first_name} ${data.user.last_name}'s account?`
+        : `Activate ${data.user.first_name} ${data.user.last_name}'s account?`,
     );
 
     if (!confirmed) {
@@ -353,7 +499,7 @@ export default function AdminUserDetailsPage() {
 
       if (!token) {
         throw new Error(
-          "Authentication session not found."
+          "Authentication session not found.",
         );
       }
 
@@ -369,7 +515,7 @@ export default function AdminUserDetailsPage() {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-        }
+        },
       );
 
       const result = await response
@@ -380,8 +526,8 @@ export default function AdminUserDetailsPage() {
         throw new Error(
           getErrorMessage(
             result,
-            `Unable to ${action} user.`
-          )
+            `Unable to ${action} user.`,
+          ),
         );
       }
 
@@ -393,46 +539,75 @@ export default function AdminUserDetailsPage() {
               ...current,
               user: updatedUser,
             }
-          : current
+          : current,
       );
 
       setSuccess(
         currentlyActive
           ? "User account deactivated successfully."
-          : "User account activated successfully."
+          : "User account activated successfully.",
       );
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to update user."
+          : "Unable to update user.",
       );
     } finally {
       setActionLoading(false);
     }
   }
 
+  /* ==========================================================
+     DERIVED DATA
+  ========================================================== */
+
+  const user = data?.user ?? null;
+  const wallet = data?.wallet ?? null;
+
+  const initials = useMemo(() => {
+    if (!user) {
+      return "U";
+    }
+
+    return getInitials(
+      user.first_name,
+      user.last_name,
+    );
+  }, [user]);
+
+  const isOwner =
+    user?.role?.toUpperCase() === "OWNER";
+
+  /* ==========================================================
+     LOADING
+  ========================================================== */
+
   if (loading) {
     return <LoadingState />;
   }
 
-  if (!data) {
+  /* ==========================================================
+     ERROR STATE
+  ========================================================== */
+
+  if (!data || !user) {
     return (
-      <div className="min-h-screen bg-gray-50 px-4 py-10 sm:px-6 lg:px-8">
-        <div className="mx-auto max-w-[800px]">
-          <div className="overflow-hidden rounded-3xl border border-red-200 bg-white shadow-sm">
-            <div className="border-b border-red-100 bg-red-50 px-6 py-5">
+      <main className="min-h-screen bg-[#080b0a] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mx-auto flex min-h-[70vh] max-w-xl items-center justify-center">
+          <div className="w-full overflow-hidden rounded-[30px] border border-red-400/20 bg-white/[0.035] shadow-2xl">
+            <div className="border-b border-red-400/10 bg-red-500/[0.06] p-6">
               <div className="flex items-center gap-3">
-                <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-100 text-lg font-black text-red-600">
+                <MiniIcon tone="red">
                   !
-                </div>
+                </MiniIcon>
 
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.16em] text-red-500">
+                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-red-300">
                     Account management
                   </p>
 
-                  <h1 className="mt-1 text-xl font-black text-red-900">
+                  <h1 className="mt-1 text-xl font-black">
                     User unavailable
                   </h1>
                 </div>
@@ -440,160 +615,107 @@ export default function AdminUserDetailsPage() {
             </div>
 
             <div className="p-6">
-              <p className="text-sm font-medium leading-6 text-gray-500">
-                {error || "Unable to load this user."}
+              <p className="text-sm leading-6 text-white/40">
+                {error ||
+                  "Unable to load this user."}
               </p>
 
-              <Link
-                href="/admin/users"
-                className="mt-6 inline-flex items-center rounded-xl bg-gray-950 px-5 py-3 text-sm font-black text-white transition hover:bg-[#635BFF]"
-              >
-                ← Back to users
-              </Link>
+              <div className="mt-6 flex flex-col gap-2 sm:flex-row">
+                <button
+                  type="button"
+                  onClick={() => void loadUser()}
+                  className="min-h-11 rounded-xl bg-violet-500 px-5 text-xs font-black text-white transition hover:bg-violet-400"
+                >
+                  Try again
+                </button>
+
+                <Link
+                  href="/admin/users"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 text-xs font-black text-white/70 transition hover:bg-white/[0.07] hover:text-white"
+                >
+                  ← Back to users
+                </Link>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </main>
     );
   }
 
-  const user = data.user;
-  const wallet = data.wallet;
-
-  const initials = getInitials(
-    user.first_name,
-    user.last_name
-  );
-
-  const isOwner = user.role.toUpperCase() === "OWNER";
+  /* ==========================================================
+     MAIN UI
+  ========================================================== */
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* ================================================== */}
-      {/* HEADER */}
-      {/* ================================================== */}
+    <main className="min-h-screen bg-[#080b0a] text-white">
+      {/* BACKGROUND */}
 
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 top-0 h-[420px] w-[420px] rounded-full bg-violet-600/10 blur-[130px]" />
+        <div className="absolute right-0 top-[35%] h-[360px] w-[360px] rounded-full bg-emerald-500/5 blur-[120px]" />
+
+        <div
+          className="absolute inset-0 opacity-[0.03]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+        {/* TOP NAV */}
+
+        <header className="mb-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/admin/users"
-              className="inline-flex items-center gap-2 text-xs font-black text-gray-400 transition hover:text-[#635BFF]"
+              className="group inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-3.5 py-2.5 text-xs font-black text-white/55 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white"
             >
-              <span className="text-base">←</span>
-              Back to users
+              <span className="transition-transform group-hover:-translate-x-0.5">
+                ←
+              </span>
+
+              Users
             </Link>
 
-            <button
-              type="button"
-              onClick={loadUser}
-              disabled={loading || actionLoading}
-              className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-black text-gray-600 shadow-sm transition hover:border-[#635BFF]/30 hover:text-[#635BFF] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              Refresh
-            </button>
-          </div>
-
-          <div className="mt-7 flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex min-w-0 items-center gap-4">
-              <div className="relative shrink-0">
-                <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gray-950 text-lg font-black text-white shadow-lg sm:h-[72px] sm:w-[72px]">
-                  {initials}
-                </div>
-
-                <span
-                  className={[
-                    "absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white",
-                    user.is_active
-                      ? "bg-emerald-500"
-                      : "bg-gray-400",
-                  ].join(" ")}
-                />
-              </div>
-
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="truncate text-2xl font-black tracking-[-0.035em] text-gray-950 sm:text-3xl">
-                    {user.first_name} {user.last_name}
-                  </h1>
-
-                  <span className="rounded-full border border-[#635BFF]/10 bg-[#635BFF]/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.08em] text-[#635BFF]">
-                    {user.role}
-                  </span>
-                </div>
-
-                <p className="mt-1 truncate text-sm font-medium text-gray-400">
-                  {user.email}
-                </p>
-
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <StatusPill active={user.is_active}>
-                    {user.is_active ? "Active" : "Inactive"}
-                  </StatusPill>
-
-                  <StatusPill active={user.is_verified}>
-                    {user.is_verified
-                      ? "Verified"
-                      : "Unverified"}
-                  </StatusPill>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Link
-                href={`/admin/wallets/${user.id}`}
-                className="inline-flex items-center justify-center rounded-xl border border-gray-200 bg-white px-5 py-3 text-sm font-black text-gray-700 shadow-sm transition hover:border-[#635BFF]/30 hover:text-[#635BFF]"
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void loadUser()}
+                disabled={loading || actionLoading}
+                className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-xs font-black text-white/55 transition hover:border-white/15 hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
               >
-                Manage wallet
-                <span className="ml-2">→</span>
-              </Link>
+                ↻ Refresh
+              </button>
 
-              {!isOwner && (
-                <button
-                  type="button"
-                  onClick={updateUserStatus}
-                  disabled={actionLoading}
-                  className={[
-                    "rounded-xl px-5 py-3 text-sm font-black text-white shadow-sm transition",
-                    "disabled:cursor-not-allowed disabled:opacity-50",
-                    user.is_active
-                      ? "bg-red-600 shadow-red-600/10 hover:bg-red-700"
-                      : "bg-emerald-600 shadow-emerald-600/10 hover:bg-emerald-700",
-                  ].join(" ")}
-                >
-                  {actionLoading
-                    ? "Updating..."
-                    : user.is_active
-                      ? "Deactivate account"
-                      : "Activate account"}
-                </button>
-              )}
+              <Link
+                href="/admin"
+                className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-xs font-black text-white/55 transition hover:border-violet-400/20 hover:bg-violet-400/10 hover:text-white"
+              >
+                Dashboard
+              </Link>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* ================================================== */}
-      {/* CONTENT */}
-      {/* ================================================== */}
-
-      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
         {/* ALERTS */}
 
         {error && (
-          <div className="mb-5 overflow-hidden rounded-2xl border border-red-200 bg-white shadow-sm">
-            <div className="flex items-start gap-3 border-l-4 border-red-500 bg-red-50 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 font-black text-red-600">
+          <div className="mb-5 rounded-2xl border border-red-400/20 bg-red-500/[0.07] p-4">
+            <div className="flex items-start gap-3">
+              <MiniIcon tone="red">
                 !
-              </div>
+              </MiniIcon>
 
-              <div className="min-w-0">
-                <p className="text-sm font-black text-red-900">
-                  Something went wrong
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-black text-red-300">
+                  Action failed
                 </p>
 
-                <p className="mt-1 text-sm font-medium leading-5 text-red-600">
+                <p className="mt-1 text-[11px] leading-5 text-red-200/55">
                   {error}
                 </p>
               </div>
@@ -601,7 +723,7 @@ export default function AdminUserDetailsPage() {
               <button
                 type="button"
                 onClick={() => setError("")}
-                className="ml-auto text-lg font-bold text-red-400 transition hover:text-red-600"
+                className="text-lg text-red-300/50 transition hover:text-red-300"
                 aria-label="Dismiss error"
               >
                 ×
@@ -611,18 +733,18 @@ export default function AdminUserDetailsPage() {
         )}
 
         {success && (
-          <div className="mb-5 overflow-hidden rounded-2xl border border-emerald-200 bg-white shadow-sm">
-            <div className="flex items-start gap-3 border-l-4 border-emerald-500 bg-emerald-50 p-4">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 font-black text-emerald-600">
+          <div className="mb-5 rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.07] p-4">
+            <div className="flex items-start gap-3">
+              <MiniIcon tone="green">
                 ✓
-              </div>
+              </MiniIcon>
 
-              <div className="min-w-0">
-                <p className="text-sm font-black text-emerald-900">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-black text-emerald-300">
                   Action completed
                 </p>
 
-                <p className="mt-1 text-sm font-medium leading-5 text-emerald-600">
+                <p className="mt-1 text-[11px] leading-5 text-emerald-200/55">
                   {success}
                 </p>
               </div>
@@ -630,7 +752,7 @@ export default function AdminUserDetailsPage() {
               <button
                 type="button"
                 onClick={() => setSuccess("")}
-                className="ml-auto text-lg font-bold text-emerald-400 transition hover:text-emerald-600"
+                className="text-lg text-emerald-300/50 transition hover:text-emerald-300"
                 aria-label="Dismiss success"
               >
                 ×
@@ -639,44 +761,197 @@ export default function AdminUserDetailsPage() {
           </div>
         )}
 
-        {/* ================================================== */}
-        {/* ACCOUNT OVERVIEW */}
-        {/* ================================================== */}
+        {/* PROFILE HERO */}
 
-        <section>
+        <section className="overflow-hidden rounded-[30px] border border-white/10 bg-white/[0.035]">
+          <div className="relative p-5 sm:p-7 lg:p-8">
+            <div className="absolute right-0 top-0 h-64 w-64 rounded-full bg-violet-500/[0.07] blur-[80px]" />
+
+            <div className="relative flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+              <div className="flex min-w-0 items-start gap-4 sm:gap-5">
+                <div className="relative shrink-0">
+                  <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-gradient-to-br from-violet-500 to-fuchsia-500 text-lg font-black shadow-xl shadow-violet-500/20 sm:h-20 sm:w-20 sm:text-xl">
+                    {initials}
+                  </div>
+
+                  <span
+                    className={[
+                      "absolute -bottom-1.5 -right-1.5 h-5 w-5 rounded-full border-[3px] border-[#111514]",
+                      user.is_active
+                        ? "bg-emerald-400"
+                        : "bg-white/25",
+                    ].join(" ")}
+                  />
+                </div>
+
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+                      PayNova user
+                    </p>
+
+                    {isOwner && (
+                      <span className="rounded-full border border-amber-400/20 bg-amber-400/10 px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-amber-300">
+                        Protected
+                      </span>
+                    )}
+                  </div>
+
+                  <h1 className="mt-2 break-words text-2xl font-black tracking-[-0.045em] sm:text-3xl">
+                    {user.first_name}{" "}
+                    {user.last_name}
+                  </h1>
+
+                  <p className="mt-1 break-all text-sm text-white/35">
+                    {user.email}
+                  </p>
+
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <StatusPill active={user.is_active}>
+                      {user.is_active
+                        ? "Active"
+                        : "Inactive"}
+                    </StatusPill>
+
+                    <StatusPill active={user.is_verified}>
+                      {user.is_verified
+                        ? "Verified"
+                        : "Unverified"}
+                    </StatusPill>
+
+                    <span className="inline-flex items-center rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.1em] text-white/35">
+                      {formatRole(user.role)}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto">
+                <Link
+                  href={`/admin/wallets/${user.id}`}
+                  className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 text-xs font-black text-white/65 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white xl:flex-none"
+                >
+                  Manage wallet
+                  <span className="ml-2">
+                    →
+                  </span>
+                </Link>
+
+                {!isOwner && (
+                  <button
+                    type="button"
+                    onClick={updateUserStatus}
+                    disabled={actionLoading}
+                    className={[
+                      "min-h-11 flex-1 rounded-xl px-5 text-xs font-black transition disabled:cursor-not-allowed disabled:opacity-40 xl:flex-none",
+                      user.is_active
+                        ? "border border-red-400/20 bg-red-500/10 text-red-300 hover:bg-red-500/15"
+                        : "bg-emerald-500 text-white hover:bg-emerald-400",
+                    ].join(" ")}
+                  >
+                    {actionLoading
+                      ? "Updating..."
+                      : user.is_active
+                        ? "Deactivate account"
+                        : "Activate account"}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid border-t border-white/[0.07] sm:grid-cols-3">
+            <div className="border-b border-white/[0.07] p-4 sm:border-b-0 sm:border-r">
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
+                User ID
+              </p>
+
+              <p className="mt-1 font-mono text-sm font-black text-white/75">
+                #{user.id}
+              </p>
+            </div>
+
+            <div className="border-b border-white/[0.07] p-4 sm:border-b-0 sm:border-r">
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
+                Joined
+              </p>
+
+              <p className="mt-1 text-sm font-black text-white/75">
+                {formatDate(user.created_at)}
+              </p>
+            </div>
+
+            <div className="p-4">
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
+                Account access
+              </p>
+
+              <p
+                className={`mt-1 text-sm font-black ${
+                  user.is_active
+                    ? "text-emerald-300"
+                    : "text-red-300"
+                }`}
+              >
+                {user.is_active
+                  ? "Access enabled"
+                  : "Access restricted"}
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ACCOUNT OVERVIEW */}
+
+        <section className="mt-7">
           <div className="mb-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-              User overview
+            <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+              Account overview
             </p>
 
-            <h2 className="mt-1 text-xl font-black tracking-tight text-gray-950">
-              Account information
+            <h2 className="mt-1 text-xl font-black tracking-tight">
+              User status
             </h2>
 
-            <p className="mt-1 text-sm font-medium text-gray-400">
-              Identity, account state, and verification details.
+            <p className="mt-1 text-xs leading-5 text-white/30">
+              Key identity and account-state information.
             </p>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <InfoCard
-              label="User ID"
-              value={`#${user.id}`}
-              description="Unique PayNova account identifier"
-            />
-
-            <InfoCard
-              label="Account status"
-              value={user.is_active ? "Active" : "Inactive"}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <OverviewCard
+              label="Account"
+              value={
+                user.is_active
+                  ? "Active"
+                  : "Inactive"
+              }
               description={
                 user.is_active
-                  ? "Account can access PayNova"
-                  : "Account access is restricted"
+                  ? "User can access PayNova"
+                  : "Access is currently restricted"
               }
-              accent={user.is_active ? "green" : "red"}
+              icon={
+                <MiniIcon
+                  tone={
+                    user.is_active
+                      ? "green"
+                      : "red"
+                  }
+                >
+                  {user.is_active
+                    ? "✓"
+                    : "!"}
+                </MiniIcon>
+              }
+              tone={
+                user.is_active
+                  ? "green"
+                  : "red"
+              }
             />
 
-            <InfoCard
+            <OverviewCard
               label="Verification"
               value={
                 user.is_verified
@@ -685,45 +960,77 @@ export default function AdminUserDetailsPage() {
               }
               description={
                 user.is_verified
-                  ? "Account verification completed"
-                  : "Verification is still pending"
+                  ? "Verification completed"
+                  : "Verification pending"
               }
-              accent={
-                user.is_verified ? "green" : "default"
+              icon={
+                <MiniIcon
+                  tone={
+                    user.is_verified
+                      ? "green"
+                      : "purple"
+                  }
+                >
+                  {user.is_verified
+                    ? "✓"
+                    : "?"}
+                </MiniIcon>
+              }
+              tone={
+                user.is_verified
+                  ? "green"
+                  : "purple"
               }
             />
 
-            <InfoCard
-              label="Joined"
-              value={formatDate(user.created_at)}
-              description="Account registration date"
+            <OverviewCard
+              label="Role"
+              value={formatRole(user.role)}
+              description="Current platform permission level"
+              icon={
+                <MiniIcon>
+                  R
+                </MiniIcon>
+              }
+              tone="purple"
+            />
+
+            <OverviewCard
+              label="Member since"
+              value={formatDate(
+                user.created_at,
+              )}
+              description="Account registration timestamp"
+              icon={
+                <MiniIcon tone="blue">
+                  #
+                </MiniIcon>
+              }
             />
           </div>
         </section>
 
-        {/* ================================================== */}
         {/* WALLET */}
-        {/* ================================================== */}
 
-        <section className="mt-9">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <section className="mt-7">
+          <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
+              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
                 Financial overview
               </p>
 
-              <h2 className="mt-1 text-xl font-black tracking-tight text-gray-950">
+              <h2 className="mt-1 text-xl font-black tracking-tight">
                 Wallet balances
               </h2>
 
-              <p className="mt-1 text-sm font-medium text-gray-400">
-                Current balances associated with this account.
+              <p className="mt-1 text-xs leading-5 text-white/30">
+                Current wallet balances associated with this user.
               </p>
             </div>
 
             <Link
               href={`/admin/wallets/${user.id}`}
-              className="inline-flex items-center text-xs font-black text-[#635BFF] transition hover:text-[#5148e8]"
+              className="inline-flex text-xs font-black text-violet-300 transition hover:text-violet-200"
             >
               Open wallet management
               <span className="ml-1">→</span>
@@ -732,56 +1039,62 @@ export default function AdminUserDetailsPage() {
 
           {wallet ? (
             <>
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <WalletCard
                   label="Main balance"
-                  value={formatMoney(wallet.main_balance)}
-                  description="Primary wallet balance"
+                  value={formatMoney(
+                    wallet.main_balance,
+                  )}
+                  description="Primary wallet funds"
+                  tone="neutral"
                 />
 
                 <WalletCard
                   label="Available balance"
                   value={formatMoney(
-                    wallet.available_balance
+                    wallet.available_balance,
                   )}
                   description="Currently available funds"
-                  accent="green"
+                  tone="green"
                 />
 
                 <WalletCard
                   label="Task balance"
-                  value={formatMoney(wallet.task_balance)}
+                  value={formatMoney(
+                    wallet.task_balance,
+                  )}
                   description="Task-related earnings"
-                  accent="purple"
+                  tone="purple"
                 />
 
                 <WalletCard
                   label="Investment balance"
                   value={formatMoney(
-                    wallet.investment_balance
+                    wallet.investment_balance,
                   )}
                   description="Investment-related funds"
+                  tone="blue"
                 />
               </div>
 
-              <div className="mt-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <div>
-                    <p className="text-xs font-black text-gray-900">
+                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
                       Wallet ID
                     </p>
 
-                    <p className="mt-0.5 text-xs font-medium text-gray-400">
+                    <p className="mt-1 font-mono text-xs font-black text-white/65">
                       #{wallet.id}
                     </p>
                   </div>
 
-                  <div className="text-left sm:text-right">
-                    <p className="text-xs font-black text-gray-900">
-                      User ID
+                  <div className="sm:text-right">
+                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
+                      Linked user
                     </p>
 
-                    <p className="mt-0.5 text-xs font-medium text-gray-400">
+                    <p className="mt-1 font-mono text-xs font-black text-white/65">
                       #{wallet.user_id}
                     </p>
                   </div>
@@ -789,23 +1102,23 @@ export default function AdminUserDetailsPage() {
               </div>
             </>
           ) : (
-            <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
-              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gray-100 text-xl font-black text-gray-400">
+            <div className="rounded-[24px] border border-dashed border-white/10 bg-white/[0.025] p-10 text-center">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.05] text-xl font-black text-white/25">
                 —
               </div>
 
-              <h3 className="mt-4 text-sm font-black text-gray-950">
+              <h3 className="mt-4 text-sm font-black">
                 No wallet found
               </h3>
 
-              <p className="mx-auto mt-1 max-w-sm text-xs font-medium leading-5 text-gray-400">
-                This user does not currently have a wallet
-                associated with their account.
+              <p className="mx-auto mt-1 max-w-md text-xs leading-5 text-white/30">
+                No wallet is currently associated with this
+                account.
               </p>
 
               <Link
                 href={`/admin/wallets/${user.id}`}
-                className="mt-5 inline-flex rounded-xl bg-gray-950 px-5 py-3 text-xs font-black text-white transition hover:bg-[#635BFF]"
+                className="mt-5 inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-500 px-5 text-xs font-black text-white transition hover:bg-violet-400"
               >
                 Open wallet management
               </Link>
@@ -813,96 +1126,142 @@ export default function AdminUserDetailsPage() {
           )}
         </section>
 
-        {/* ================================================== */}
-        {/* ACCOUNT DETAILS */}
-        {/* ================================================== */}
+        {/* DETAILS */}
 
-        <section className="mt-9">
-          <div className="mb-4">
-            <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-              Account details
-            </p>
+        <section className="mt-7 grid gap-5 lg:grid-cols-[1.2fr_0.8fr]">
+          <div className="rounded-[28px] border border-white/10 bg-white/[0.035] p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <MiniIcon>U</MiniIcon>
 
-            <h2 className="mt-1 text-xl font-black tracking-tight text-gray-950">
-              User information
-            </h2>
-          </div>
-
-          <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
-            <div className="grid divide-y divide-gray-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              <div className="p-5">
-                <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
-                  Full name
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.17em] text-violet-300">
+                  Identity
                 </p>
 
-                <p className="mt-2 text-sm font-black text-gray-950">
-                  {user.first_name} {user.last_name}
-                </p>
-              </div>
-
-              <div className="p-5">
-                <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
-                  Email address
-                </p>
-
-                <p className="mt-2 break-all text-sm font-black text-gray-950">
-                  {user.email}
-                </p>
+                <h2 className="mt-1 text-lg font-black">
+                  User information
+                </h2>
               </div>
             </div>
 
-            <div className="grid border-t border-gray-100 divide-y divide-gray-100 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
-              <div className="p-5">
-                <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
-                  Role
+            <div className="mt-4">
+              <DetailRow
+                label="Full name"
+                value={`${user.first_name} ${user.last_name}`}
+              />
+
+              <DetailRow
+                label="Email"
+                value={user.email}
+              />
+
+              <DetailRow
+                label="Role"
+                value={formatRole(user.role)}
+              />
+
+              <DetailRow
+                label="Account ID"
+                value={`#${user.id}`}
+              />
+
+              <DetailRow
+                label="Created"
+                value={formatDate(
+                  user.created_at,
+                )}
+              />
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-violet-400/15 bg-gradient-to-br from-violet-500/[0.08] to-white/[0.02] p-5 sm:p-6">
+            <div className="flex items-center gap-3">
+              <MiniIcon>ⓘ</MiniIcon>
+
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.17em] text-violet-300">
+                  Administration
                 </p>
 
-                <p className="mt-2 text-sm font-black uppercase text-[#635BFF]">
-                  {user.role}
+                <h2 className="mt-1 text-lg font-black">
+                  Account controls
+                </h2>
+              </div>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              <div className="rounded-2xl border border-white/10 bg-black/15 p-4">
+                <p className="text-xs font-black text-white/75">
+                  Account access
+                </p>
+
+                <p className="mt-1 text-[10px] leading-5 text-white/30">
+                  {user.is_active
+                    ? "This account currently has access to PayNova."
+                    : "This account is currently restricted from accessing PayNova."}
                 </p>
               </div>
 
-              <div className="p-5">
-                <p className="text-[10px] font-black uppercase tracking-[0.15em] text-gray-400">
-                  Account created
+              <div className="rounded-2xl border border-white/10 bg-black/15 p-4">
+                <p className="text-xs font-black text-white/75">
+                  Verification
                 </p>
 
-                <p className="mt-2 text-sm font-black text-gray-950">
-                  {formatDate(user.created_at)}
+                <p className="mt-1 text-[10px] leading-5 text-white/30">
+                  {user.is_verified
+                    ? "The account is marked as verified."
+                    : "The account is not currently marked as verified."}
                 </p>
               </div>
+
+              {isOwner && (
+                <div className="rounded-2xl border border-amber-400/15 bg-amber-400/[0.06] p-4">
+                  <p className="text-xs font-black text-amber-300">
+                    Protected owner account
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-amber-200/40">
+                    Activation and deactivation controls are
+                    unavailable for the owner account.
+                  </p>
+                </div>
+              )}
             </div>
           </div>
         </section>
 
-        {/* ================================================== */}
-        {/* ADMIN SAFETY */}
-        {/* ================================================== */}
+        {/* FOOTER */}
 
-        {isOwner && (
-          <section className="mt-9">
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
-              <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-sm font-black text-amber-700">
-                  !
-                </div>
+        <section className="mt-7">
+          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-xs font-black text-white/65">
+                User #{user.id}
+              </p>
 
-                <div>
-                  <p className="text-sm font-black text-amber-900">
-                    Protected account
-                  </p>
-
-                  <p className="mt-1 text-sm font-medium leading-6 text-amber-700">
-                    This account has the OWNER role. Account
-                    activation and deactivation controls are
-                    intentionally unavailable from this page.
-                  </p>
-                </div>
-              </div>
+              <p className="mt-1 text-[10px] text-white/25">
+                PayNova administrator view
+              </p>
             </div>
-          </section>
-        )}
-      </main>
-    </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/admin/users"
+                className="rounded-xl border border-white/10 bg-white/[0.04] px-4 py-2.5 text-[10px] font-black text-white/55 transition hover:bg-white/[0.07] hover:text-white"
+              >
+                All users
+              </Link>
+
+              <Link
+                href="/admin"
+                className="rounded-xl bg-violet-500 px-4 py-2.5 text-[10px] font-black text-white transition hover:bg-violet-400"
+              >
+                Admin dashboard
+              </Link>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
   );
 }

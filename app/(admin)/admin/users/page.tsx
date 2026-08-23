@@ -10,6 +10,10 @@ import {
 
 import { getToken } from "@/lib/auth";
 
+/* ============================================================
+   TYPES
+============================================================ */
+
 type AdminUser = {
   id: number;
   email: string;
@@ -21,11 +25,20 @@ type AdminUser = {
   created_at?: string;
 };
 
-function getInitials(user: AdminUser) {
-  const first = user.first_name?.charAt(0) || "";
-  const last = user.last_name?.charAt(0) || "";
+/* ============================================================
+   HELPERS
+============================================================ */
 
-  return `${first}${last}`.toUpperCase() || "U";
+function getInitials(user: AdminUser) {
+  const first =
+    user.first_name?.charAt(0) || "";
+
+  const last =
+    user.last_name?.charAt(0) || "";
+
+  return (
+    `${first}${last}`.toUpperCase() || "U"
+  );
 }
 
 function formatDate(value?: string) {
@@ -44,19 +57,40 @@ function formatDate(value?: string) {
   }).format(date);
 }
 
+function formatRole(role: string) {
+  return String(role || "")
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\b\w/g, (letter) =>
+      letter.toUpperCase(),
+    );
+}
+
 function getRoleClasses(role: string) {
-  const normalized = role.toUpperCase();
+  const normalized =
+    role.toUpperCase();
+
+  if (normalized === "OWNER") {
+    return "border-amber-400/20 bg-amber-400/10 text-amber-300";
+  }
+
+  if (
+    normalized === "SUPER_ADMIN"
+  ) {
+    return "border-violet-400/20 bg-violet-400/10 text-violet-300";
+  }
 
   if (normalized === "ADMIN") {
-    return "border-purple-100 bg-purple-50 text-purple-700";
+    return "border-blue-400/20 bg-blue-400/10 text-blue-300";
   }
 
-  if (normalized === "SUPER_ADMIN") {
-    return "border-[#635BFF]/20 bg-[#635BFF]/10 text-[#635BFF]";
-  }
-
-  return "border-gray-200 bg-gray-50 text-gray-600";
+  return "border-white/10 bg-white/[0.04] text-white/40";
 }
+
+/* ============================================================
+   STATUS BADGE
+============================================================ */
 
 function StatusBadge({
   active,
@@ -67,16 +101,18 @@ function StatusBadge({
     <span
       className={[
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1",
-        "text-[10px] font-black uppercase tracking-[0.08em]",
+        "text-[9px] font-black uppercase tracking-[0.09em]",
         active
-          ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-          : "border-red-100 bg-red-50 text-red-700",
+          ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+          : "border-red-400/20 bg-red-400/10 text-red-300",
       ].join(" ")}
     >
       <span
         className={[
           "h-1.5 w-1.5 rounded-full",
-          active ? "bg-emerald-500" : "bg-red-500",
+          active
+            ? "bg-emerald-400"
+            : "bg-red-400",
         ].join(" ")}
       />
 
@@ -84,6 +120,10 @@ function StatusBadge({
     </span>
   );
 }
+
+/* ============================================================
+   VERIFICATION BADGE
+============================================================ */
 
 function VerificationBadge({
   verified,
@@ -94,65 +134,131 @@ function VerificationBadge({
     <span
       className={[
         "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1",
-        "text-[10px] font-black uppercase tracking-[0.08em]",
+        "text-[9px] font-black uppercase tracking-[0.09em]",
         verified
-          ? "border-emerald-100 bg-emerald-50 text-emerald-700"
-          : "border-amber-100 bg-amber-50 text-amber-700",
+          ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
+          : "border-amber-400/20 bg-amber-400/10 text-amber-300",
       ].join(" ")}
     >
-      <span>{verified ? "✓" : "!"}</span>
-      {verified ? "Verified" : "Unverified"}
+      <span>
+        {verified ? "✓" : "!"}
+      </span>
+
+      {verified
+        ? "Verified"
+        : "Unverified"}
     </span>
   );
 }
+
+/* ============================================================
+   ICON BOX
+============================================================ */
+
+function IconBox({
+  children,
+  tone = "purple",
+}: {
+  children: React.ReactNode;
+  tone?:
+    | "purple"
+    | "green"
+    | "blue"
+    | "amber";
+}) {
+  const toneClasses = {
+    purple:
+      "bg-violet-400/10 text-violet-300",
+    green:
+      "bg-emerald-400/10 text-emerald-300",
+    blue:
+      "bg-blue-400/10 text-blue-300",
+    amber:
+      "bg-amber-400/10 text-amber-300",
+  }[tone];
+
+  return (
+    <div
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${toneClasses}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* ============================================================
+   STAT CARD
+============================================================ */
 
 function StatCard({
   label,
   value,
   description,
+  icon,
+  tone = "purple",
 }: {
   label: string;
   value: number;
   description: string;
+  icon: string;
+  tone?:
+    | "purple"
+    | "green"
+    | "blue"
+    | "amber";
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <p className="text-[10px] font-black uppercase tracking-[0.16em] text-gray-400">
-        {label}
-      </p>
+    <div className="group rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.05]">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+            {label}
+          </p>
 
-      <p className="mt-2 text-3xl font-black tracking-tight text-gray-950">
-        {value}
-      </p>
+          <p className="mt-3 text-3xl font-black tracking-[-0.05em] text-white">
+            {value}
+          </p>
 
-      <p className="mt-1 text-xs font-medium text-gray-400">
-        {description}
-      </p>
+          <p className="mt-1 text-[10px] font-medium leading-5 text-white/25">
+            {description}
+          </p>
+        </div>
+
+        <IconBox tone={tone}>
+          {icon}
+        </IconBox>
+      </div>
     </div>
   );
 }
 
+/* ============================================================
+   SKELETON
+============================================================ */
+
 function DesktopSkeleton() {
   return (
     <div className="hidden animate-pulse lg:block">
-      <div className="h-14 border-b border-gray-100 bg-gray-50" />
+      <div className="h-14 border-b border-white/[0.06] bg-white/[0.015]" />
 
-      {Array.from({ length: 7 }).map((_, index) => (
+      {Array.from({
+        length: 7,
+      }).map((_, index) => (
         <div
           key={index}
-          className="flex h-[78px] items-center gap-6 border-b border-gray-100 px-5 last:border-0"
+          className="flex h-[78px] items-center gap-6 border-b border-white/[0.06] px-5"
         >
-          <div className="h-10 w-10 rounded-xl bg-gray-100" />
+          <div className="h-10 w-10 rounded-xl bg-white/[0.05]" />
 
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-40 rounded bg-gray-100" />
-            <div className="h-2.5 w-56 rounded bg-gray-100" />
+            <div className="h-3 w-40 rounded bg-white/[0.05]" />
+            <div className="h-2.5 w-56 rounded bg-white/[0.035]" />
           </div>
 
-          <div className="h-6 w-20 rounded-full bg-gray-100" />
-          <div className="h-6 w-20 rounded-full bg-gray-100" />
-          <div className="h-6 w-20 rounded-full bg-gray-100" />
-          <div className="h-9 w-16 rounded-xl bg-gray-100" />
+          <div className="h-6 w-20 rounded-full bg-white/[0.05]" />
+          <div className="h-6 w-20 rounded-full bg-white/[0.05]" />
+          <div className="h-6 w-20 rounded-full bg-white/[0.05]" />
+          <div className="h-9 w-16 rounded-xl bg-white/[0.05]" />
         </div>
       ))}
     </div>
@@ -162,15 +268,21 @@ function DesktopSkeleton() {
 function MobileSkeleton() {
   return (
     <div className="space-y-3 p-4 lg:hidden">
-      {Array.from({ length: 5 }).map((_, index) => (
+      {Array.from({
+        length: 5,
+      }).map((_, index) => (
         <div
           key={index}
-          className="h-48 animate-pulse rounded-2xl bg-gray-100"
+          className="h-48 animate-pulse rounded-[24px] bg-white/[0.04]"
         />
       ))}
     </div>
   );
 }
+
+/* ============================================================
+   EMPTY STATE
+============================================================ */
 
 function EmptyState({
   hasSearch,
@@ -180,20 +292,20 @@ function EmptyState({
   onClear: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center shadow-sm">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[#635BFF]/10 text-2xl font-black text-[#635BFF]">
+    <div className="rounded-[28px] border border-dashed border-white/10 bg-white/[0.025] px-6 py-16 text-center">
+      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-violet-400/10 text-xl font-black text-violet-300">
         {hasSearch ? "⌕" : "U"}
       </div>
 
-      <h3 className="mt-5 text-lg font-black tracking-tight text-gray-950">
+      <h3 className="mt-5 text-lg font-black tracking-tight text-white">
         {hasSearch
           ? "No matching users"
           : "No users found"}
       </h3>
 
-      <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-6 text-gray-400">
+      <p className="mx-auto mt-2 max-w-md text-xs font-medium leading-6 text-white/30">
         {hasSearch
-          ? "Try a different name or email address."
+          ? "Try searching with another name or email address."
           : "There are currently no user accounts available to display."}
       </p>
 
@@ -201,7 +313,7 @@ function EmptyState({
         <button
           type="button"
           onClick={onClear}
-          className="mt-5 rounded-xl bg-gray-950 px-5 py-3 text-xs font-black text-white transition hover:bg-[#635BFF]"
+          className="mt-5 rounded-xl bg-violet-500 px-5 py-3 text-xs font-black text-white transition hover:bg-violet-400"
         >
           Clear search
         </button>
@@ -210,11 +322,22 @@ function EmptyState({
   );
 }
 
+/* ============================================================
+   PAGE
+============================================================ */
+
 export default function AdminUsersPage() {
-  const [users, setUsers] = useState<AdminUser[]>([]);
-  const [search, setSearch] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [users, setUsers] =
+    useState<AdminUser[]>([]);
+
+  const [search, setSearch] =
+    useState("");
+
+  const [loading, setLoading] =
+    useState(true);
+
+  const [error, setError] =
+    useState("");
 
   const loadUsers = useCallback(
     async (searchValue = "") => {
@@ -226,15 +349,16 @@ export default function AdminUsersPage() {
 
         if (!token) {
           throw new Error(
-            "Authentication session not found."
+            "Authentication session not found.",
           );
         }
 
-        const trimmedSearch = searchValue.trim();
+        const trimmedSearch =
+          searchValue.trim();
 
         const query = trimmedSearch
           ? `?search=${encodeURIComponent(
-              trimmedSearch
+              trimmedSearch,
             )}`
           : "";
 
@@ -247,7 +371,7 @@ export default function AdminUsersPage() {
               "Content-Type": "application/json",
             },
             cache: "no-store",
-          }
+          },
         );
 
         const data = await response
@@ -255,128 +379,187 @@ export default function AdminUsersPage() {
           .catch(() => null);
 
         if (!response.ok) {
-          throw new Error(
-            data?.detail ||
-              "Unable to load users."
-          );
+          const detail =
+            typeof data?.detail ===
+            "string"
+              ? data.detail
+              : "Unable to load users.";
+
+          throw new Error(detail);
         }
 
         setUsers(
           Array.isArray(data)
             ? (data as AdminUser[])
-            : []
+            : [],
         );
       } catch (err) {
         setError(
           err instanceof Error
             ? err.message
-            : "Unable to load users."
+            : "Unable to load users.",
         );
       } finally {
         setLoading(false);
       }
     },
-    []
+    [],
   );
 
   useEffect(() => {
-    loadUsers();
+    void loadUsers();
   }, [loadUsers]);
 
   function handleSearch(
-    event: React.FormEvent<HTMLFormElement>
+    event: React.FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-    loadUsers(search);
+    void loadUsers(search);
   }
 
   const stats = useMemo(() => {
+    const normalizedUsers =
+      users;
+
     return {
-      total: users.length,
-      active: users.filter(
-        (user) => user.is_active
+      total: normalizedUsers.length,
+
+      active: normalizedUsers.filter(
+        (user) => user.is_active,
       ).length,
-      verified: users.filter(
-        (user) => user.is_verified
-      ).length,
-      admins: users.filter(
-        (user) =>
-          user.role.toUpperCase() === "ADMIN" ||
-          user.role.toUpperCase() === "SUPER_ADMIN"
-      ).length,
+
+      verified:
+        normalizedUsers.filter(
+          (user) => user.is_verified,
+        ).length,
+
+      admins:
+        normalizedUsers.filter(
+          (user) => {
+            const role =
+              user.role.toUpperCase();
+
+            return (
+              role === "ADMIN" ||
+              role === "SUPER_ADMIN" ||
+              role === "OWNER"
+            );
+          },
+        ).length,
     };
   }, [users]);
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* ================================================== */}
-      {/* HEADER */}
-      {/* ================================================== */}
+    <main className="min-h-screen overflow-x-hidden bg-[#080b0a] text-white">
+      {/* ==========================================================
+          AMBIENT BACKGROUND
+      ========================================================== */}
 
-      <header className="border-b border-gray-200 bg-white">
-        <div className="mx-auto max-w-[1500px] px-4 py-7 sm:px-6 lg:px-8">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-            <div>
-              <div className="mb-2 flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-[#635BFF]" />
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -left-40 top-0 h-[430px] w-[430px] rounded-full bg-violet-600/10 blur-[130px]" />
 
-                <span className="text-[10px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-                  Account management
-                </span>
+        <div className="absolute right-[-100px] top-[35%] h-[380px] w-[380px] rounded-full bg-emerald-500/5 blur-[130px]" />
+
+        <div className="absolute bottom-[-160px] left-[45%] h-[360px] w-[360px] rounded-full bg-blue-500/5 blur-[130px]" />
+
+        <div
+          className="absolute inset-0 opacity-[0.028]"
+          style={{
+            backgroundImage:
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "40px 40px",
+          }}
+        />
+      </div>
+
+      <div className="relative mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+        {/* ========================================================
+            HEADER
+        ======================================================== */}
+
+        <header className="mb-7">
+          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-lg shadow-violet-500/20">
+                  P
+                </div>
+
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
+                    PayNova administration
+                  </p>
+
+                  <p className="text-[10px] font-bold text-white/25">
+                    Account management
+                  </p>
+                </div>
               </div>
 
-              <h1 className="text-3xl font-black tracking-[-0.04em] text-gray-950 sm:text-4xl">
-                Users
-              </h1>
+              <div className="mt-6">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-violet-300">
+                    Users
+                  </span>
 
-              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-gray-500">
-                Manage PayNova accounts, monitor account
-                status, and quickly access individual user
-                profiles.
-              </p>
+                  <span className="rounded-full border border-emerald-400/15 bg-emerald-400/5 px-2.5 py-1.5 text-[9px] font-black text-emerald-300">
+                    Account management
+                  </span>
+                </div>
+
+                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] sm:text-4xl lg:text-5xl">
+                  User directory.
+                </h1>
+
+                <p className="mt-3 max-w-2xl text-sm font-medium leading-6 text-white/35">
+                  Manage PayNova accounts, monitor account
+                  status, and quickly open individual user
+                  management profiles.
+                </p>
+              </div>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap gap-2">
               <Link
                 href="/admin"
-                className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-black text-gray-600 shadow-sm transition hover:border-[#635BFF]/30 hover:text-[#635BFF]"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
               >
                 Dashboard
               </Link>
 
               <button
                 type="button"
-                onClick={() => loadUsers(search)}
+                onClick={() =>
+                  void loadUsers(search)
+                }
                 disabled={loading}
-                className="rounded-xl bg-gray-950 px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-[#635BFF] disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-500 px-5 text-xs font-black text-white shadow-lg shadow-violet-500/20 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading ? "Refreshing..." : "Refresh"}
+                {loading
+                  ? "Refreshing..."
+                  : "Refresh users"}
               </button>
             </div>
           </div>
-        </div>
-      </header>
+        </header>
 
-      {/* ================================================== */}
-      {/* CONTENT */}
-      {/* ================================================== */}
-
-      <main className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:px-8">
-        {/* ERROR */}
+        {/* ========================================================
+            ERROR
+        ======================================================== */}
 
         {error && (
-          <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 p-4">
+          <div className="mb-6 rounded-[22px] border border-red-400/20 bg-red-500/[0.07] p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 font-black text-red-600">
+              <IconBox tone="amber">
                 !
-              </div>
+              </IconBox>
 
-              <div className="min-w-0">
-                <p className="text-sm font-black text-red-800">
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-black text-red-300">
                   Unable to load users
                 </p>
 
-                <p className="mt-1 text-sm font-medium leading-5 text-red-600">
+                <p className="mt-1 break-words text-[11px] leading-5 text-red-200/55">
                   {error}
                 </p>
               </div>
@@ -384,7 +567,7 @@ export default function AdminUsersPage() {
               <button
                 type="button"
                 onClick={() => setError("")}
-                className="ml-auto text-lg font-bold text-red-400 transition hover:text-red-600"
+                className="text-lg font-bold text-red-300/50 transition hover:text-red-300"
                 aria-label="Dismiss error"
               >
                 ×
@@ -393,48 +576,78 @@ export default function AdminUsersPage() {
           </div>
         )}
 
-        {/* ================================================== */}
-        {/* SUMMARY */}
-        {/* ================================================== */}
+        {/* ========================================================
+            SUMMARY
+        ======================================================== */}
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            label="Users"
-            value={loading ? 0 : stats.total}
-            description="Accounts in current view"
-          />
+        <section>
+          <div className="mb-4">
+            <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
+              Directory overview
+            </p>
 
-          <StatCard
-            label="Active"
-            value={loading ? 0 : stats.active}
-            description="Currently active accounts"
-          />
+            <h2 className="mt-1 text-xl font-black tracking-tight">
+              Users at a glance
+            </h2>
 
-          <StatCard
-            label="Verified"
-            value={loading ? 0 : stats.verified}
-            description="Verified user accounts"
-          />
+            <p className="mt-1 text-xs leading-5 text-white/30">
+              Counts below reflect the current search result set.
+            </p>
+          </div>
 
-          <StatCard
-            label="Administrators"
-            value={loading ? 0 : stats.admins}
-            description="Admin accounts in current view"
-          />
-        </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard
+              label="Users"
+              value={loading ? 0 : stats.total}
+              description="Accounts in current view"
+              icon="U"
+              tone="purple"
+            />
 
-        {/* ================================================== */}
-        {/* SEARCH */}
-        {/* ================================================== */}
+            <StatCard
+              label="Active"
+              value={
+                loading ? 0 : stats.active
+              }
+              description="Currently active accounts"
+              icon="✓"
+              tone="green"
+            />
 
-        <section className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
+            <StatCard
+              label="Verified"
+              value={
+                loading ? 0 : stats.verified
+              }
+              description="Verified accounts"
+              icon="✓"
+              tone="blue"
+            />
+
+            <StatCard
+              label="Administrators"
+              value={
+                loading ? 0 : stats.admins
+              }
+              description="Privileged accounts"
+              icon="A"
+              tone="amber"
+            />
+          </div>
+        </section>
+
+        {/* ========================================================
+            SEARCH
+        ======================================================== */}
+
+        <section className="mt-6 rounded-[26px] border border-white/10 bg-white/[0.035] p-4 sm:p-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
             <form
               onSubmit={handleSearch}
               className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row"
             >
               <div className="relative flex-1">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-sm font-bold text-gray-400">
+                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-base text-white/25">
                   ⌕
                 </span>
 
@@ -442,19 +655,23 @@ export default function AdminUsersPage() {
                   type="search"
                   value={search}
                   onChange={(event) =>
-                    setSearch(event.target.value)
+                    setSearch(
+                      event.target.value,
+                    )
                   }
                   placeholder="Search by name or email..."
-                  className="h-12 w-full rounded-xl border border-gray-200 bg-gray-50 pl-10 pr-4 text-sm font-semibold text-gray-900 outline-none transition placeholder:text-gray-400 focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
+                  className="h-12 w-full rounded-xl border border-white/10 bg-black/15 pl-10 pr-4 text-sm font-semibold text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:bg-black/20 focus:ring-4 focus:ring-violet-500/10"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="h-12 rounded-xl bg-gray-950 px-6 text-sm font-black text-white shadow-sm transition hover:bg-[#635BFF] disabled:cursor-not-allowed disabled:opacity-50"
+                className="h-12 rounded-xl bg-white px-6 text-sm font-black text-[#101414] transition hover:bg-violet-400 hover:text-white disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading ? "Searching..." : "Search"}
+                {loading
+                  ? "Searching..."
+                  : "Search"}
               </button>
             </form>
 
@@ -463,68 +680,75 @@ export default function AdminUsersPage() {
                 type="button"
                 onClick={() => {
                   setSearch("");
-                  loadUsers("");
+                  void loadUsers("");
                 }}
-                className="h-12 rounded-xl border border-gray-200 bg-white px-5 text-sm font-black text-gray-600 transition hover:bg-gray-50"
+                className="h-12 rounded-xl border border-white/10 bg-white/[0.025] px-5 text-sm font-black text-white/45 transition hover:bg-white/[0.06] hover:text-white"
               >
                 Clear
               </button>
             )}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-medium text-gray-400">
-              Search across user names and email addresses.
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[10px] font-medium leading-5 text-white/25">
+              Search across names and email addresses.
             </p>
 
             {!loading && (
-              <p className="text-xs font-black text-gray-500">
+              <p className="text-[10px] font-black text-white/35">
                 {users.length}{" "}
-                {users.length === 1 ? "user" : "users"}{" "}
+                {users.length === 1
+                  ? "user"
+                  : "users"}{" "}
                 found
               </p>
             )}
           </div>
         </section>
 
-        {/* ================================================== */}
-        {/* USERS */}
-        {/* ================================================== */}
+        {/* ========================================================
+            USER LIST
+        ======================================================== */}
 
         <section className="mt-6">
           {loading ? (
-            <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+            <div className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035]">
               <DesktopSkeleton />
               <MobileSkeleton />
             </div>
           ) : users.length === 0 ? (
             <EmptyState
-              hasSearch={Boolean(search.trim())}
+              hasSearch={Boolean(
+                search.trim(),
+              )}
               onClear={() => {
                 setSearch("");
-                loadUsers("");
+                void loadUsers("");
               }}
             />
           ) : (
             <>
-              {/* ================================================== */}
-              {/* DESKTOP TABLE */}
-              {/* ================================================== */}
+              {/* ==================================================
+                  DESKTOP
+              ================================================== */}
 
-              <div className="hidden overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm lg:block">
-                <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
+              <div className="hidden overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035] shadow-[0_20px_70px_rgba(0,0,0,0.08)] lg:block">
+                <div className="flex items-center justify-between gap-4 border-b border-white/[0.07] p-5">
                   <div>
-                    <h2 className="text-lg font-black tracking-tight text-gray-950">
+                    <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
                       User accounts
+                    </p>
+
+                    <h2 className="mt-2 text-lg font-black">
+                      Account directory
                     </h2>
 
-                    <p className="mt-1 text-xs font-medium text-gray-400">
-                      Review account status and open a
-                      user's management profile.
+                    <p className="mt-1 text-xs text-white/25">
+                      Review status and open individual management profiles.
                     </p>
                   </div>
 
-                  <span className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1.5 text-[10px] font-black uppercase tracking-[0.1em] text-gray-500">
+                  <span className="rounded-full border border-white/10 bg-white/[0.035] px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-white/35">
                     {users.length}{" "}
                     {users.length === 1
                       ? "account"
@@ -535,28 +759,28 @@ export default function AdminUsersPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[950px]">
                     <thead>
-                      <tr className="border-b border-gray-100 bg-gray-50/80">
-                        <th className="px-5 py-4 text-left text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                      <tr className="border-b border-white/[0.06] bg-white/[0.02]">
+                        <th className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
                           User
                         </th>
 
-                        <th className="px-5 py-4 text-left text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <th className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
                           Role
                         </th>
 
-                        <th className="px-5 py-4 text-left text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
-                          Account status
+                        <th className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
+                          Account
                         </th>
 
-                        <th className="px-5 py-4 text-left text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <th className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
                           Verification
                         </th>
 
-                        <th className="px-5 py-4 text-left text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <th className="px-5 py-4 text-left text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
                           Joined
                         </th>
 
-                        <th className="px-5 py-4 text-right text-[10px] font-black uppercase tracking-[0.14em] text-gray-400">
+                        <th className="px-5 py-4 text-right text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
                           Action
                         </th>
                       </tr>
@@ -566,85 +790,78 @@ export default function AdminUsersPage() {
                       {users.map((user) => (
                         <tr
                           key={user.id}
-                          className="group border-b border-gray-100 transition last:border-0 hover:bg-gray-50/70"
+                          className="group border-b border-white/[0.06] transition last:border-0 hover:bg-white/[0.025]"
                         >
-                          {/* USER */}
-
                           <td className="px-5 py-5">
                             <div className="flex items-center gap-3">
-                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-950 text-xs font-black text-white shadow-sm">
+                              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xs font-black text-white shadow-lg shadow-violet-500/10">
                                 {getInitials(user)}
                               </div>
 
                               <div className="min-w-0">
-                                <p className="truncate text-sm font-black text-gray-950">
+                                <p className="truncate text-sm font-black text-white/80">
                                   {user.first_name}{" "}
                                   {user.last_name}
                                 </p>
 
-                                <p className="mt-0.5 truncate text-xs font-medium text-gray-400">
+                                <p className="mt-0.5 truncate text-xs font-medium text-white/25">
                                   {user.email}
                                 </p>
 
-                                <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-gray-300">
+                                <p className="mt-1 text-[9px] font-black uppercase tracking-[0.1em] text-white/15">
                                   User #{user.id}
                                 </p>
                               </div>
                             </div>
                           </td>
 
-                          {/* ROLE */}
-
                           <td className="px-5 py-5">
                             <span
                               className={[
                                 "inline-flex rounded-full border px-2.5 py-1",
-                                "text-[10px] font-black uppercase tracking-[0.08em]",
-                                getRoleClasses(user.role),
+                                "text-[9px] font-black uppercase tracking-[0.08em]",
+                                getRoleClasses(
+                                  user.role,
+                                ),
                               ].join(" ")}
                             >
-                              {user.role.replace(
-                                /_/g,
-                                " "
+                              {formatRole(
+                                user.role,
                               )}
                             </span>
                           </td>
 
-                          {/* STATUS */}
-
                           <td className="px-5 py-5">
                             <StatusBadge
-                              active={user.is_active}
+                              active={
+                                user.is_active
+                              }
                             />
                           </td>
-
-                          {/* VERIFICATION */}
 
                           <td className="px-5 py-5">
                             <VerificationBadge
-                              verified={user.is_verified}
+                              verified={
+                                user.is_verified
+                              }
                             />
                           </td>
 
-                          {/* CREATED */}
-
                           <td className="px-5 py-5">
-                            <p className="text-xs font-bold text-gray-600">
+                            <p className="text-xs font-bold text-white/45">
                               {formatDate(
-                                user.created_at
+                                user.created_at,
                               )}
                             </p>
                           </td>
 
-                          {/* ACTION */}
-
                           <td className="px-5 py-5 text-right">
                             <Link
                               href={`/admin/users/${user.id}`}
-                              className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-black text-gray-600 shadow-sm transition hover:border-[#635BFF]/30 hover:text-[#635BFF]"
+                              className="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-xs font-black text-white/55 transition hover:border-violet-400/30 hover:bg-violet-400/10 hover:text-white"
                             >
                               View
-                              <span className="transition group-hover:translate-x-0.5">
+                              <span className="transition-transform group-hover:translate-x-0.5">
                                 →
                               </span>
                             </Link>
@@ -656,33 +873,33 @@ export default function AdminUsersPage() {
                 </div>
               </div>
 
-              {/* ================================================== */}
-              {/* MOBILE CARDS */}
-              {/* ================================================== */}
+              {/* ==================================================
+                  MOBILE
+              ================================================== */}
 
               <div className="space-y-3 lg:hidden">
                 {users.map((user) => (
                   <article
                     key={user.id}
-                    className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm transition hover:shadow-md"
+                    className="rounded-[26px] border border-white/10 bg-white/[0.035] p-5 shadow-[0_15px_45px_rgba(0,0,0,0.06)]"
                   >
                     <div className="flex items-start justify-between gap-4">
                       <div className="flex min-w-0 items-center gap-3">
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-950 text-xs font-black text-white">
+                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-xs font-black text-white shadow-lg shadow-violet-500/10">
                           {getInitials(user)}
                         </div>
 
                         <div className="min-w-0">
-                          <h2 className="truncate text-sm font-black text-gray-950">
+                          <h2 className="truncate text-sm font-black text-white/80">
                             {user.first_name}{" "}
                             {user.last_name}
                           </h2>
 
-                          <p className="mt-0.5 truncate text-xs font-medium text-gray-400">
+                          <p className="mt-0.5 truncate text-xs font-medium text-white/25">
                             {user.email}
                           </p>
 
-                          <p className="mt-1 text-[10px] font-black uppercase tracking-wider text-gray-300">
+                          <p className="mt-1 text-[9px] font-black uppercase tracking-wider text-white/15">
                             User #{user.id}
                           </p>
                         </div>
@@ -694,27 +911,28 @@ export default function AdminUsersPage() {
                     </div>
 
                     <div className="mt-5 grid grid-cols-2 gap-3">
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/10 p-3">
+                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-white/25">
                           Role
                         </p>
 
                         <span
                           className={[
                             "mt-2 inline-flex rounded-full border px-2.5 py-1",
-                            "text-[10px] font-black uppercase tracking-[0.08em]",
-                            getRoleClasses(user.role),
+                            "text-[9px] font-black uppercase tracking-[0.08em]",
+                            getRoleClasses(
+                              user.role,
+                            ),
                           ].join(" ")}
                         >
-                          {user.role.replace(
-                            /_/g,
-                            " "
+                          {formatRole(
+                            user.role,
                           )}
                         </span>
                       </div>
 
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/10 p-3">
+                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-white/25">
                           Verification
                         </p>
 
@@ -727,26 +945,32 @@ export default function AdminUsersPage() {
                         </div>
                       </div>
 
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/10 p-3">
+                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-white/25">
                           Account
                         </p>
 
-                        <p className="mt-1 text-xs font-bold text-gray-700">
+                        <p
+                          className={`mt-1 text-xs font-black ${
+                            user.is_active
+                              ? "text-emerald-300"
+                              : "text-red-300"
+                          }`}
+                        >
                           {user.is_active
                             ? "Active account"
                             : "Inactive account"}
                         </p>
                       </div>
 
-                      <div className="rounded-xl bg-gray-50 p-3">
-                        <p className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
+                      <div className="rounded-xl border border-white/[0.06] bg-black/10 p-3">
+                        <p className="text-[9px] font-black uppercase tracking-[0.12em] text-white/25">
                           Joined
                         </p>
 
-                        <p className="mt-1 text-xs font-bold text-gray-700">
+                        <p className="mt-1 text-xs font-black text-white/55">
                           {formatDate(
-                            user.created_at
+                            user.created_at,
                           )}
                         </p>
                       </div>
@@ -754,7 +978,7 @@ export default function AdminUsersPage() {
 
                     <Link
                       href={`/admin/users/${user.id}`}
-                      className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gray-950 px-4 py-3 text-sm font-black text-white transition hover:bg-[#635BFF]"
+                      className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-violet-500 px-4 py-3 text-sm font-black text-white transition hover:bg-violet-400"
                     >
                       Manage user
                       <span>→</span>
@@ -765,7 +989,39 @@ export default function AdminUsersPage() {
             </>
           )}
         </section>
-      </main>
-    </div>
+
+        {/* ========================================================
+            FOOTER
+        ======================================================== */}
+
+        <footer className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[10px] font-black text-white/30">
+              PayNova Admin
+            </p>
+
+            <p className="mt-1 text-[9px] text-white/15">
+              User management control center
+            </p>
+          </div>
+
+          <div className="flex gap-2">
+            <Link
+              href="/admin"
+              className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
+            >
+              Dashboard
+            </Link>
+
+            <Link
+              href="/admin/settings"
+              className="rounded-xl bg-white/[0.05] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-violet-500 hover:text-white"
+            >
+              Settings
+            </Link>
+          </div>
+        </footer>
+      </div>
+    </main>
   );
 }

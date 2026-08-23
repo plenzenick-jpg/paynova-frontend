@@ -1,6 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import {
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  ChevronRight,
+  Copy,
+  Gift,
+  Link2,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  WalletCards,
+} from "lucide-react";
 
 import {
   getMyReferrals,
@@ -11,11 +31,17 @@ import {
   type ReferralSummary,
 } from "@/lib/api";
 
+/* -------------------------------------------------------------------------- */
+/* HELPERS                                                                    */
+/* -------------------------------------------------------------------------- */
+
 function formatNaira(
   value: string | number | null | undefined,
-): string {
+) {
   const amount =
-    typeof value === "number" ? value : Number(value ?? 0);
+    typeof value === "number"
+      ? value
+      : Number(value ?? 0);
 
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -25,7 +51,9 @@ function formatNaira(
   }).format(Number.isFinite(amount) ? amount : 0);
 }
 
-function formatDate(value: string): string {
+function formatDate(value?: string | null) {
+  if (!value) return "—";
+
   const date = new Date(value);
 
   if (Number.isNaN(date.getTime())) {
@@ -39,167 +67,463 @@ function formatDate(value: string): string {
   }).format(date);
 }
 
-function getStatusStyle(status: string): string {
-  const normalized = status.toUpperCase();
+function normalizeText(value: unknown) {
+  return String(value ?? "")
+    .trim()
+    .replace(/_/g, " ")
+    .replace(/\s+/g, " ");
+}
 
-  if (normalized === "REWARDED") {
-    return "bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-100";
+function formatReferralStatus(status?: string) {
+  const value = normalizeText(status);
+
+  if (!value) return "Active";
+
+  return value.replace(
+    /\b\w/g,
+    (letter) => letter.toUpperCase(),
+  );
+}
+
+function getObjectField(
+  object: unknown,
+  keys: string[],
+): unknown {
+  if (
+    !object ||
+    typeof object !== "object"
+  ) {
+    return undefined;
   }
 
-  if (normalized === "QUALIFIED") {
-    return "bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-100";
+  const record =
+    object as Record<string, unknown>;
+
+  for (const key of keys) {
+    if (
+      record[key] !== undefined &&
+      record[key] !== null
+    ) {
+      return record[key];
+    }
+  }
+
+  return undefined;
+}
+
+function getStringField(
+  object: unknown,
+  keys: string[],
+): string {
+  const value = getObjectField(
+    object,
+    keys,
+  );
+
+  if (
+    typeof value === "string" ||
+    typeof value === "number"
+  ) {
+    return String(value);
+  }
+
+  return "";
+}
+
+function getNumberField(
+  object: unknown,
+  keys: string[],
+): number {
+  const value = getObjectField(
+    object,
+    keys,
+  );
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function getReferralStatus(
+  status?: string,
+) {
+  const normalized = String(status || "")
+    .trim()
+    .toUpperCase();
+
+  if (
+    normalized.includes("QUALIFIED") ||
+    normalized.includes("COMPLETED") ||
+    normalized.includes("REWARDED") ||
+    normalized.includes("PAID")
+  ) {
+    return {
+      label: "Rewarded",
+      className:
+        "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
+      dot: "bg-emerald-400",
+    };
   }
 
   if (
-    normalized === "REJECTED" ||
-    normalized === "CANCELLED"
+    normalized.includes("PENDING") ||
+    normalized.includes("WAIT")
   ) {
-    return "bg-red-50 text-red-700 ring-1 ring-inset ring-red-100";
+    return {
+      label: "Pending",
+      className:
+        "border-amber-400/20 bg-amber-400/10 text-amber-300",
+      dot: "bg-amber-400",
+    };
   }
 
-  return "bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-100";
+  return {
+    label: formatReferralStatus(status),
+    className:
+      "border-[#7567ff]/20 bg-[#7567ff]/10 text-[#a78bfa]",
+    dot: "bg-[#7567ff]",
+  };
 }
 
-function formatStatus(status: string): string {
-  return status
-    .replace(/_/g, " ")
-    .toLowerCase()
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+/* -------------------------------------------------------------------------- */
+/* ICONS                                                                      */
+/* -------------------------------------------------------------------------- */
+
+function Icon({
+  name,
+  className = "h-5 w-5",
+}: {
+  name:
+    | "arrow-left"
+    | "arrow-right"
+    | "copy"
+    | "gift"
+    | "link"
+    | "users"
+    | "wallet"
+    | "shield"
+    | "sparkles"
+    | "refresh"
+    | "check";
+  className?: string;
+}) {
+  switch (name) {
+    case "arrow-left":
+      return <ArrowLeft className={className} />;
+
+    case "arrow-right":
+      return <ArrowRight className={className} />;
+
+    case "copy":
+      return <Copy className={className} />;
+
+    case "gift":
+      return <Gift className={className} />;
+
+    case "link":
+      return <Link2 className={className} />;
+
+    case "users":
+      return <Users className={className} />;
+
+    case "wallet":
+      return <WalletCards className={className} />;
+
+    case "shield":
+      return <ShieldCheck className={className} />;
+
+    case "sparkles":
+      return <Sparkles className={className} />;
+
+    case "refresh":
+      return <RefreshCw className={className} />;
+
+    case "check":
+      return <Check className={className} />;
+
+    default:
+      return null;
+  }
 }
 
-function ReferralSkeleton() {
+/* -------------------------------------------------------------------------- */
+/* STATUS BADGE                                                               */
+/* -------------------------------------------------------------------------- */
+
+function StatusBadge({
+  status,
+}: {
+  status?: string;
+}) {
+  const config = getReferralStatus(status);
+
   return (
-    <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="animate-pulse">
-        <div className="h-3 w-28 rounded-full bg-slate-200" />
-        <div className="mt-4 h-8 w-20 rounded-lg bg-slate-100" />
-        <div className="mt-3 h-3 w-36 rounded-full bg-slate-100" />
-      </div>
-    </div>
+    <span
+      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] ${config.className}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${config.dot}`}
+      />
+
+      {config.label}
+    </span>
   );
 }
 
-function PageSkeleton() {
-  return (
-    <div className="space-y-6">
-      <div className="animate-pulse overflow-hidden rounded-[30px] bg-slate-950 p-7 sm:p-10">
-        <div className="h-3 w-40 rounded-full bg-white/10" />
-        <div className="mt-7 h-10 w-3/4 max-w-xl rounded-xl bg-white/10" />
-        <div className="mt-4 h-4 w-full max-w-xl rounded-full bg-white/10" />
-        <div className="mt-2 h-4 w-2/3 max-w-lg rounded-full bg-white/10" />
-        <div className="mt-8 h-14 max-w-2xl rounded-2xl bg-white/10" />
-        <div className="mt-4 h-12 w-48 rounded-xl bg-white/10" />
-      </div>
+/* -------------------------------------------------------------------------- */
+/* SUMMARY CARD                                                               */
+/* -------------------------------------------------------------------------- */
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <ReferralSkeleton />
-        <ReferralSkeleton />
-        <ReferralSkeleton />
-        <ReferralSkeleton />
-      </div>
-    </div>
-  );
-}
-
-function StatCard({
+function SummaryCard({
+  icon,
   label,
   value,
   description,
-  valueClassName = "text-slate-950",
+  accent = "default",
 }: {
+  icon: ReactNode;
   label: string;
-  value: string | number;
+  value: string;
   description: string;
-  valueClassName?: string;
+  accent?: "default" | "purple" | "green";
 }) {
-  return (
-    <div className="group rounded-[24px] border border-slate-200 bg-white p-5 shadow-[0_12px_35px_rgba(16,24,40,0.03)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_18px_45px_rgba(16,24,40,0.06)]">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">
-          {label}
-        </p>
+  const iconClass =
+    accent === "purple"
+      ? "bg-[#7567ff]/10 text-[#a78bfa]"
+      : accent === "green"
+        ? "bg-emerald-400/10 text-emerald-400"
+        : "bg-white/[0.05] text-white/50";
 
-        <span className="h-2 w-2 rounded-full bg-violet-500/20 transition group-hover:bg-violet-500" />
+  const valueClass =
+    accent === "purple"
+      ? "text-[#a78bfa]"
+      : accent === "green"
+        ? "text-emerald-400"
+        : "text-white";
+
+  return (
+    <div className="group rounded-[24px] border border-white/[0.07] bg-[#0c101c] p-5 shadow-[0_15px_45px_rgba(0,0,0,0.08)] transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.11]">
+      <div
+        className={`flex h-10 w-10 items-center justify-center rounded-xl ${iconClass}`}
+      >
+        {icon}
       </div>
 
+      <p className="mt-4 text-[9px] font-black uppercase tracking-[0.16em] text-white/25">
+        {label}
+      </p>
+
       <p
-        className={`mt-3 text-3xl font-black tracking-[-0.045em] ${valueClassName}`}
+        className={`mt-2 break-words text-2xl font-black tracking-tight ${valueClass}`}
       >
         {value}
       </p>
 
-      <p className="mt-1 text-[10px] font-medium leading-5 text-slate-400">
+      <p className="mt-1 text-[10px] font-bold text-white/20">
         {description}
       </p>
     </div>
   );
 }
 
-function StepCard({
-  number,
-  title,
-  description,
-}: {
-  number: string;
-  title: string;
-  description: string;
-}) {
+/* -------------------------------------------------------------------------- */
+/* SKELETON                                                                   */
+/* -------------------------------------------------------------------------- */
+
+function LoadingSkeleton() {
   return (
-    <div className="group rounded-2xl bg-slate-50 p-5 transition duration-200 hover:-translate-y-0.5 hover:bg-slate-100">
-      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-950 text-[10px] font-black text-white">
-        {number}
-      </span>
+    <main className="min-h-screen bg-[#070912] px-4 py-6 text-white sm:px-6 lg:px-10">
+      <div className="mx-auto max-w-7xl animate-pulse">
+        <div className="h-8 w-32 rounded-xl bg-white/[0.05]" />
 
-      <h3 className="mt-5 text-sm font-black text-slate-950">
-        {title}
-      </h3>
+        <div className="mt-8 h-11 w-80 max-w-full rounded-xl bg-white/[0.05]" />
 
-      <p className="mt-2 text-xs leading-5 text-slate-500">
-        {description}
-      </p>
-    </div>
+        <div className="mt-3 h-4 w-full max-w-2xl rounded bg-white/[0.04]" />
+
+        <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[1, 2, 3, 4].map((item) => (
+            <div
+              key={item}
+              className="h-28 rounded-[24px] border border-white/[0.06] bg-white/[0.025]"
+            />
+          ))}
+        </div>
+
+        <div className="mt-6 rounded-[34px] border border-white/[0.06] bg-[#0c101c] p-6">
+          <div className="grid gap-7 lg:grid-cols-2">
+            <div className="space-y-4">
+              <div className="h-6 w-40 rounded bg-white/[0.05]" />
+              <div className="h-10 w-4/5 rounded bg-white/[0.05]" />
+              <div className="h-4 w-full rounded bg-white/[0.04]" />
+              <div className="h-24 rounded-2xl bg-white/[0.04]" />
+            </div>
+
+            <div className="h-72 rounded-[28px] bg-white/[0.04]" />
+          </div>
+        </div>
+
+        <div className="mt-5 h-24 rounded-[30px] bg-white/[0.04]" />
+
+        <div className="mt-6 rounded-[32px] bg-[#0c101c] p-6">
+          <div className="h-6 w-40 rounded bg-white/[0.05]" />
+
+          <div className="mt-5 space-y-3">
+            {[1, 2, 3].map((item) => (
+              <div
+                key={item}
+                className="h-24 rounded-[24px] bg-white/[0.03]"
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* EMPTY REFERRALS                                                            */
+/* -------------------------------------------------------------------------- */
 
 function EmptyReferrals({
-  codeAvailable,
-  copied,
   onCopy,
+  disabled,
 }: {
-  codeAvailable: boolean;
-  copied: boolean;
   onCopy: () => void;
+  disabled: boolean;
 }) {
   return (
-    <div className="rounded-[28px] border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
-      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-50 text-xl font-black text-violet-600">
-        ↗
+    <div className="rounded-[26px] border border-dashed border-white/[0.1] bg-white/[0.02] px-6 py-14 text-center">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7567ff]/10 text-[#a78bfa]">
+        <Icon
+          name="users"
+          className="h-6 w-6"
+        />
       </div>
 
-      <h3 className="mt-5 text-lg font-black text-slate-950">
+      <h3 className="mt-5 text-base font-black text-white/80">
         No referrals yet
       </h3>
 
-      <p className="mx-auto mt-2 max-w-md text-xs leading-5 text-slate-400">
-        Share your PayNova referral link with friends
-        and people in your network to start building
-        your referral rewards.
+      <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-white/25">
+        Share your referral link with friends. People who
+        join through your link will appear here.
       </p>
 
       <button
         type="button"
         onClick={onCopy}
-        disabled={!codeAvailable}
-        className="mt-5 rounded-xl bg-slate-950 px-5 py-3 text-[10px] font-black text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+        disabled={disabled}
+        className="mt-6 inline-flex h-11 items-center gap-2 rounded-xl bg-[#7567ff] px-5 text-[10px] font-black text-white shadow-[0_10px_25px_rgba(117,103,255,0.16)] transition hover:-translate-y-0.5 hover:bg-[#8478ff] disabled:cursor-not-allowed disabled:opacity-40"
       >
-        {copied ? "Link copied ✓" : "Copy referral link"}
+        <Icon
+          name="copy"
+          className="h-4 w-4"
+        />
+
+        Share referral link
       </button>
     </div>
   );
 }
 
-export default function ReferralsPage() {
-  const [codeData, setCodeData] =
+/* -------------------------------------------------------------------------- */
+/* REFERRAL ROW                                                               */
+/* -------------------------------------------------------------------------- */
+
+function ReferralRow({
+  referral,
+  index,
+}: {
+  referral: Referral;
+  index: number;
+}) {
+  const name =
+    getStringField(referral, [
+      "name",
+      "full_name",
+      "first_name",
+      "username",
+      "email",
+    ]) ||
+    `Referral ${index + 1}`;
+
+  const status = getStringField(referral, [
+    "status",
+    "referral_status",
+  ]);
+
+  const reward = getNumberField(referral, [
+    "reward",
+    "reward_amount",
+    "bonus",
+    "earned",
+    "reward_earned",
+  ]);
+
+  const date = getStringField(referral, [
+    "created_at",
+    "joined_at",
+    "registered_at",
+    "date",
+  ]);
+
+  const identifier = getStringField(
+    referral,
+    ["id", "user_id"],
+  );
+
+  return (
+    <div className="rounded-[24px] border border-white/[0.06] bg-white/[0.02] p-4 transition duration-200 hover:border-[#7567ff]/15 hover:bg-white/[0.035] sm:p-5">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#7567ff]/10 text-[#a78bfa]">
+            <Users className="h-5 w-5" />
+          </div>
+
+          <div className="min-w-0">
+            <p className="truncate text-sm font-black text-white/75">
+              {name}
+            </p>
+
+            {identifier && (
+              <p className="mt-1 text-[9px] font-mono text-white/20">
+                ID #{identifier}
+              </p>
+            )}
+
+            {date && (
+              <p className="mt-1 text-[10px] text-white/25">
+                Joined {formatDate(date)}
+              </p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-4 sm:justify-end">
+          <div className="sm:text-right">
+            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
+              Reward
+            </p>
+
+            <p className="mt-1 text-sm font-black text-emerald-400">
+              {formatNaira(reward)}
+            </p>
+          </div>
+
+          <StatusBadge status={status} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* MAIN PAGE                                                                  */
+/* -------------------------------------------------------------------------- */
+
+export default function ReferralPage() {
+  const [code, setCode] =
     useState<ReferralCodeResponse | null>(null);
 
   const [summary, setSummary] =
@@ -209,584 +533,634 @@ export default function ReferralsPage() {
     useState<Referral[]>([]);
 
   const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+  const [refreshing, setRefreshing] =
+    useState(false);
+
+  const [copied, setCopied] = useState<
+    "code" | "link" | null
+  >(null);
+
   const [error, setError] = useState("");
-  const [copied, setCopied] = useState(false);
-  const [sharing, setSharing] = useState(false);
 
-  const loadReferralData = useCallback(
-    async (isRefresh = false) => {
-      try {
-        if (isRefresh) {
-          setRefreshing(true);
-        } else {
-          setLoading(true);
-        }
-
-        setError("");
-
-        const [
-          referralCode,
-          referralSummary,
-          referralList,
-        ] = await Promise.all([
-          getReferralCode(),
-          getReferralSummary(),
-          getMyReferrals(),
-        ]);
-
-        setCodeData(referralCode);
-        setSummary(referralSummary);
-        setReferrals(
-          Array.isArray(referralList)
-            ? referralList
-            : [],
-        );
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : "Unable to load your referral information.",
-        );
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
+  async function loadReferralData(
+    showLoader = true,
+  ) {
+    try {
+      if (showLoader) {
+        setLoading(true);
+      } else {
+        setRefreshing(true);
       }
-    },
-    [],
-  );
+
+      setError("");
+
+      const [
+        codeData,
+        summaryData,
+        referralsData,
+      ] = await Promise.all([
+        getReferralCode(),
+        getReferralSummary(),
+        getMyReferrals(),
+      ]);
+
+      setCode(codeData);
+      setSummary(summaryData);
+
+      setReferrals(
+        Array.isArray(referralsData)
+          ? referralsData
+          : [],
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Unable to load your referral information.",
+      );
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }
 
   useEffect(() => {
     void loadReferralData();
-  }, [loadReferralData]);
+  }, []);
 
-  const referralMessage = useMemo(() => {
-    if (!codeData?.referral_link) {
+  const referralCode = useMemo(() => {
+    return (
+      getStringField(code, [
+        "code",
+        "referral_code",
+        "referralCode",
+      ]) || ""
+    );
+  }, [code]);
+
+  const referralLink = useMemo(() => {
+    if (!referralCode) {
       return "";
     }
 
-    return `Join me on PayNova and start earning. Use my referral link: ${codeData.referral_link}`;
-  }, [codeData]);
-
-  async function copyText(text: string) {
-    if (
-      typeof navigator !== "undefined" &&
-      navigator.clipboard &&
-      window.isSecureContext
-    ) {
-      await navigator.clipboard.writeText(text);
-      return;
+    if (typeof window === "undefined") {
+      return `/register?ref=${encodeURIComponent(
+        referralCode,
+      )}`;
     }
 
-    const textArea = document.createElement("textarea");
+    return `${window.location.origin}/register?ref=${encodeURIComponent(
+      referralCode,
+    )}`;
+  }, [referralCode]);
 
-    textArea.value = text;
-    textArea.style.position = "fixed";
-    textArea.style.left = "-9999px";
-    textArea.style.top = "0";
-    textArea.style.opacity = "0";
+  const totalReferrals = getNumberField(
+    summary,
+    [
+      "total_referrals",
+      "referral_count",
+      "total",
+      "count",
+    ],
+  );
 
-    document.body.appendChild(textArea);
+  const qualifiedReferrals = getNumberField(
+    summary,
+    [
+      "qualified_referrals",
+      "successful_referrals",
+      "completed_referrals",
+      "qualified",
+      "successful",
+    ],
+  );
 
-    textArea.focus();
-    textArea.select();
+  const totalRewards = getNumberField(
+    summary,
+    [
+      "total_rewards",
+      "total_earned",
+      "referral_rewards",
+      "earned",
+      "rewards",
+    ],
+  );
 
-    const successful =
-      document.execCommand("copy");
+  const pendingRewards = getNumberField(
+    summary,
+    [
+      "pending_rewards",
+      "pending",
+      "unpaid_rewards",
+    ],
+  );
 
-    document.body.removeChild(textArea);
-
-    if (!successful) {
-      throw new Error("Copy operation failed.");
-    }
-  }
-
-  async function copyReferralLink() {
-    if (!codeData?.referral_link) {
-      setError(
-        "Your referral link is not available yet.",
-      );
-      return;
-    }
+  async function copyText(
+    text: string,
+    type: "code" | "link",
+  ) {
+    if (!text) return;
 
     try {
+      await navigator.clipboard.writeText(text);
+
       setError("");
-
-      await copyText(codeData.referral_link);
-
-      setCopied(true);
+      setCopied(type);
 
       window.setTimeout(() => {
-        setCopied(false);
-      }, 2200);
+        setCopied(null);
+      }, 1800);
     } catch {
       setError(
-        "Unable to copy the referral link. Please copy it manually.",
+        "Unable to copy automatically. Please copy the referral information manually.",
       );
     }
   }
 
-  async function shareReferral() {
-    if (!codeData?.referral_link) {
-      setError(
-        "Your referral link is not available yet.",
-      );
-      return;
-    }
-
-    try {
-      setSharing(true);
-      setError("");
-
-      if (
-        typeof navigator !== "undefined" &&
-        "share" in navigator
-      ) {
-        await navigator.share({
-          title: "Join PayNova",
-          text: referralMessage,
-          url: codeData.referral_link,
-        });
-
-        return;
-      }
-
-      await copyReferralLink();
-    } catch (err) {
-      if (
-        err instanceof DOMException &&
-        err.name === "AbortError"
-      ) {
-        return;
-      }
-
-      setError(
-        "Unable to share your referral link.",
-      );
-    } finally {
-      setSharing(false);
-    }
+  if (loading) {
+    return <LoadingSkeleton />;
   }
-
-  const hasReferralLink =
-    Boolean(codeData?.referral_link);
 
   return (
-    <main className="min-h-screen w-full bg-slate-50 px-4 py-6 text-slate-950 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-7xl">
-        {/* HEADER */}
+    <main className="min-h-screen overflow-x-hidden bg-[#070912] text-white">
+      {/* ------------------------------------------------------------------ */}
+      {/* V2 BACKGROUND                                                       */}
+      {/* ------------------------------------------------------------------ */}
 
-        <header className="mb-8">
-          <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-600">
-                PayNova Referrals
-              </p>
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-1/2 top-[-270px] h-[520px] w-[740px] -translate-x-1/2 rounded-full bg-[#7567ff]/[0.07] blur-[130px]" />
 
-              <h1 className="mt-2 text-3xl font-black tracking-[-0.045em] text-slate-950 sm:text-4xl">
-                Invite friends. Earn rewards.
-              </h1>
+        <div className="absolute bottom-[-240px] right-[-160px] h-[500px] w-[500px] rounded-full bg-blue-500/[0.035] blur-[130px]" />
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Share PayNova with your friends and earn
-                ₦500 when a referred user qualifies through
-                an eligible Task Access purchase.
-              </p>
-            </div>
+        <div className="absolute left-[-180px] top-[55%] h-[350px] w-[350px] rounded-full bg-purple-500/[0.025] blur-[110px]" />
+      </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                void loadReferralData(true)
-              }
-              disabled={loading || refreshing}
-              className="inline-flex h-11 w-fit items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-xs font-black text-slate-700 shadow-sm transition hover:border-violet-200 hover:text-violet-600 disabled:cursor-wait disabled:opacity-60"
+      <div className="relative mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+        {/* ---------------------------------------------------------------- */}
+        {/* HEADER                                                             */}
+        {/* ---------------------------------------------------------------- */}
+
+        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <Link
+              href="/dashboard"
+              className="group mb-5 inline-flex items-center gap-2 text-[10px] font-black text-white/35 transition hover:text-white"
             >
-              <span
-                className={
-                  refreshing ? "animate-spin" : ""
-                }
-              >
-                ↻
+              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] transition group-hover:-translate-x-0.5">
+                <Icon
+                  name="arrow-left"
+                  className="h-4 w-4"
+                />
               </span>
 
-              {refreshing
-                ? "Refreshing..."
-                : "Refresh"}
-            </button>
+              Dashboard
+            </Link>
+
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#a78bfa]">
+              PayNova Referrals
+            </p>
+
+            <h1 className="mt-2 text-3xl font-black tracking-[-0.055em] sm:text-4xl lg:text-[46px] lg:leading-[1.05]">
+              Grow with your network.
+            </h1>
+
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/35">
+              Invite people to PayNova, track qualifying referrals,
+              and monitor your referral rewards from one place.
+            </p>
           </div>
+
+          <Link
+            href="/dashboard"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-5 text-xs font-black text-white/55 transition hover:-translate-y-0.5 hover:border-[#7567ff]/30 hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
+          >
+            Dashboard
+            <Icon
+              name="arrow-right"
+              className="h-4 w-4"
+            />
+          </Link>
         </header>
 
-        {/* ERROR */}
+        {/* ---------------------------------------------------------------- */}
+        {/* ERROR                                                             */}
+        {/* ---------------------------------------------------------------- */}
 
         {error && (
-          <div className="mb-6 flex flex-col gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-4 text-sm font-semibold text-red-600 sm:flex-row sm:items-center sm:justify-between">
-            <span>{error}</span>
+          <div className="mt-6 rounded-[22px] border border-red-400/15 bg-red-500/[0.06] p-4">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 font-black text-red-400">
+                !
+              </div>
 
-            <button
-              type="button"
-              onClick={() =>
-                void loadReferralData(true)
-              }
-              disabled={refreshing}
-              className="w-fit rounded-lg bg-white px-4 py-2 text-[10px] font-black text-red-600 shadow-sm transition hover:bg-red-100 disabled:opacity-50"
-            >
-              Retry
-            </button>
+              <div className="min-w-0">
+                <p className="text-xs font-black text-red-300">
+                  Referral data needs attention
+                </p>
+
+                <p className="mt-1 break-words text-[11px] leading-5 text-red-300/55">
+                  {error}
+                </p>
+              </div>
+            </div>
           </div>
         )}
 
-        {/* INITIAL LOADING */}
+        {/* ---------------------------------------------------------------- */}
+        {/* SUMMARY                                                           */}
+        {/* ---------------------------------------------------------------- */}
 
-        {loading && !codeData && !summary ? (
-          <PageSkeleton />
-        ) : (
-          <>
-            {/* HERO */}
+        <section className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <SummaryCard
+            icon={
+              <Users className="h-4 w-4" />
+            }
+            label="Total referrals"
+            value={String(totalReferrals)}
+            description="People referred"
+          />
 
-            <section className="overflow-hidden rounded-[30px] bg-slate-950 text-white shadow-[0_25px_70px_rgba(8,11,22,0.16)]">
-              <div className="grid lg:grid-cols-[1.25fr_0.75fr]">
-                {/* HERO CONTENT */}
+          <SummaryCard
+            icon={
+              <Check className="h-4 w-4" />
+            }
+            label="Qualified"
+            value={String(qualifiedReferrals)}
+            description="Successful referrals"
+            accent="green"
+          />
 
-                <div className="relative overflow-hidden p-7 sm:p-9 lg:p-12">
-                  <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl" />
+          <SummaryCard
+            icon={
+              <WalletCards className="h-4 w-4" />
+            }
+            label="Rewards earned"
+            value={formatNaira(totalRewards)}
+            description="Referral rewards earned"
+            accent="purple"
+          />
 
-                  <div className="relative">
-                    <div className="flex items-center gap-3">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-600 text-sm font-black shadow-[0_8px_25px_rgba(99,91,255,0.3)]">
-                        ↗
-                      </span>
+          <SummaryCard
+            icon={
+              <Gift className="h-4 w-4" />
+            }
+            label="Pending rewards"
+            value={formatNaira(pendingRewards)}
+            description="Still qualifying"
+          />
+        </section>
 
-                      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/45">
-                        Your referral program
-                      </p>
-                    </div>
+        {/* ---------------------------------------------------------------- */}
+        {/* HERO                                                              */}
+        {/* ---------------------------------------------------------------- */}
 
-                    <h2 className="mt-7 max-w-xl text-3xl font-black tracking-[-0.05em] sm:text-4xl">
-                      Turn your network into extra earnings.
-                    </h2>
+        <section className="relative mt-6 overflow-hidden rounded-[34px] border border-[#7567ff]/15 bg-gradient-to-br from-[#18142f] via-[#0e101b] to-[#0a0d17] p-5 shadow-[0_35px_110px_rgba(0,0,0,0.25)] sm:p-8 lg:p-10">
+          <div className="pointer-events-none absolute -right-28 -top-28 h-80 w-80 rounded-full bg-[#7567ff]/15 blur-[100px]" />
 
-                    <p className="mt-4 max-w-xl text-sm leading-7 text-white/55">
-                      Share your unique referral link. When
-                      someone joins PayNova through your link
-                      and completes the qualifying Task Access
-                      purchase, you receive a ₦500 reward.
-                    </p>
+          <div className="pointer-events-none absolute bottom-[-100px] left-1/3 h-64 w-64 rounded-full bg-blue-500/[0.05] blur-[100px]" />
 
-                    {/* REFERRAL LINK */}
+          <div className="relative grid gap-8 lg:grid-cols-[1fr_0.72fr] lg:items-center">
+            <div className="min-w-0">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#7567ff]/15 bg-[#7567ff]/10 px-3 py-1.5">
+                <Icon
+                  name="sparkles"
+                  className="h-3.5 w-3.5 text-[#a78bfa]"
+                />
 
-                    <div className="mt-8">
-                      <p className="mb-2 text-[9px] font-black uppercase tracking-[0.16em] text-white/40">
-                        Your referral link
-                      </p>
-
-                      <div className="flex flex-col gap-2 rounded-2xl bg-white/10 p-2 sm:flex-row">
-                        <div className="flex min-h-12 min-w-0 flex-1 items-center overflow-hidden rounded-xl bg-white/5 px-4">
-                          {loading ? (
-                            <div className="h-3 w-full animate-pulse rounded-full bg-white/10" />
-                          ) : (
-                            <span className="truncate text-xs font-bold text-white/75">
-                              {codeData?.referral_link ||
-                                "Referral link unavailable"}
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={!hasReferralLink}
-                          onClick={() =>
-                            void copyReferralLink()
-                          }
-                          className="h-12 shrink-0 rounded-xl bg-white px-5 text-xs font-black text-slate-950 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                        >
-                          {copied
-                            ? "Copied ✓"
-                            : "Copy link"}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* SHARE */}
-
-                    <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                      <button
-                        type="button"
-                        disabled={
-                          !hasReferralLink ||
-                          sharing
-                        }
-                        onClick={() =>
-                          void shareReferral()
-                        }
-                        className="flex h-12 items-center justify-center rounded-xl bg-violet-600 px-7 text-xs font-black text-white shadow-[0_10px_30px_rgba(99,91,255,0.22)] transition hover:bg-violet-500 disabled:cursor-not-allowed disabled:opacity-40"
-                      >
-                        {sharing
-                          ? "Opening share..."
-                          : "Share referral link →"}
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={!hasReferralLink}
-                        onClick={() =>
-                          void copyReferralLink()
-                        }
-                        className="flex h-12 items-center justify-center rounded-xl border border-white/10 bg-white/5 px-6 text-xs font-black text-white/80 transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40 sm:hidden"
-                      >
-                        {copied
-                          ? "Copied ✓"
-                          : "Copy link"}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* REWARD PANEL */}
-
-                <div className="flex items-center justify-center border-t border-white/10 bg-white/[0.03] p-8 lg:border-l lg:border-t-0">
-                  <div className="w-full max-w-xs text-center">
-                    <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-[24px] bg-violet-500/15 text-3xl font-black text-white">
-                      ₦
-                    </div>
-
-                    <p className="mt-6 text-[10px] font-black uppercase tracking-[0.18em] text-white/40">
-                      Reward per qualified referral
-                    </p>
-
-                    <p className="mt-2 text-5xl font-black tracking-[-0.06em]">
-                      ₦500
-                    </p>
-
-                    <p className="mt-3 text-xs leading-5 text-white/45">
-                      Earned when your referred user completes
-                      the qualifying Task Access purchase.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* STATS */}
-
-            <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {!summary ? (
-                <>
-                  <ReferralSkeleton />
-                  <ReferralSkeleton />
-                  <ReferralSkeleton />
-                  <ReferralSkeleton />
-                </>
-              ) : (
-                <>
-                  <StatCard
-                    label="Total referrals"
-                    value={summary.total_referrals}
-                    description="People who joined through you"
-                  />
-
-                  <StatCard
-                    label="Pending"
-                    value={summary.pending_referrals}
-                    description="Waiting for qualification"
-                    valueClassName="text-amber-600"
-                  />
-
-                  <StatCard
-                    label="Rewarded"
-                    value={summary.rewarded_referrals}
-                    description="Successful referrals"
-                    valueClassName="text-emerald-600"
-                  />
-
-                  <StatCard
-                    label="Total earned"
-                    value={formatNaira(
-                      summary.total_rewards,
-                    )}
-                    description="Referral rewards credited"
-                    valueClassName="text-violet-600"
-                  />
-                </>
-              )}
-            </section>
-
-            {/* HOW IT WORKS */}
-
-            <section className="mt-8 rounded-[28px] border border-slate-200 bg-white p-6 shadow-[0_12px_40px_rgba(16,24,40,0.03)] sm:p-8">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-600">
-                    How it works
-                  </p>
-
-                  <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] text-slate-950">
-                    Three simple steps
-                  </h2>
-                </div>
-
-                <span className="text-[10px] font-bold text-slate-400">
-                  Simple. Automatic. Transparent.
+                <span className="text-[9px] font-black uppercase tracking-[0.17em] text-[#a78bfa]">
+                  Your referral program
                 </span>
               </div>
 
-              <div className="mt-7 grid gap-4 md:grid-cols-3">
-                <StepCard
-                  number="01"
-                  title="Share your link"
-                  description="Send your unique PayNova referral link to friends and people in your network."
-                />
+              <h2 className="mt-5 max-w-xl text-3xl font-black tracking-[-0.05em] sm:text-4xl">
+                Invite. Qualify. Earn.
+              </h2>
 
-                <StepCard
-                  number="02"
-                  title="They get started"
-                  description="Your referral creates a pending referral relationship on their PayNova account."
-                />
+              <p className="mt-3 max-w-xl text-sm leading-6 text-white/40">
+                Share your personal referral code or link with
+                people you trust. Your rewards depend on the
+                qualifying activity connected to each referral.
+              </p>
 
-                <StepCard
-                  number="03"
-                  title="You earn ₦500"
-                  description="Once they complete the qualifying Task Access purchase, your reward is credited."
-                />
-              </div>
-            </section>
-
-            {/* REFERRAL HISTORY */}
-
-            <section className="mt-8">
-              <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-600">
-                    Referral activity
+              <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
+                  <p className="text-[8px] font-black uppercase tracking-[0.14em] text-white/25">
+                    Step 01
                   </p>
 
-                  <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] text-slate-950">
-                    Your referrals
-                  </h2>
+                  <p className="mt-2 text-xs font-black text-white/70">
+                    Share your link
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-white/20">
+                    Send your personal referral URL.
+                  </p>
                 </div>
 
-                <p className="text-[10px] font-bold text-slate-400">
-                  {referrals.length} referral
-                  {referrals.length === 1 ? "" : "s"}
+                <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
+                  <p className="text-[8px] font-black uppercase tracking-[0.14em] text-white/25">
+                    Step 02
+                  </p>
+
+                  <p className="mt-2 text-xs font-black text-white/70">
+                    Friend joins
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-white/20">
+                    Their account is connected to you.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
+                  <p className="text-[8px] font-black uppercase tracking-[0.14em] text-white/25">
+                    Step 03
+                  </p>
+
+                  <p className="mt-2 text-xs font-black text-white/70">
+                    Qualification earns
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-white/20">
+                    Qualifying activity unlocks rewards.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* CODE CARD */}
+            <div className="relative overflow-hidden rounded-[30px] border border-white/[0.07] bg-black/20 p-5 sm:p-6">
+              <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#7567ff]/10 blur-3xl" />
+
+              <div className="relative">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#7567ff]/10 text-[#a78bfa]">
+                    <Icon
+                      name="gift"
+                      className="h-5 w-5"
+                    />
+                  </div>
+
+                  <span className="rounded-full border border-white/[0.07] bg-white/[0.04] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-white/30">
+                    PayNova
+                  </span>
+                </div>
+
+                <p className="mt-6 text-[9px] font-black uppercase tracking-[0.17em] text-white/25">
+                  Referral code
                 </p>
+
+                <div className="mt-2 flex min-w-0 items-center gap-2">
+                  <div className="min-w-0 flex-1 truncate font-mono text-xl font-black tracking-[0.08em] text-white">
+                    {referralCode || "Unavailable"}
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={!referralCode}
+                    onClick={() =>
+                      void copyText(
+                        referralCode,
+                        "code",
+                      )
+                    }
+                    className="flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-white/[0.07] bg-white/[0.04] px-3 text-[9px] font-black text-white/50 transition hover:border-[#7567ff]/30 hover:bg-[#7567ff]/10 hover:text-[#a78bfa] disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {copied === "code" ? (
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+
+                    {copied === "code"
+                      ? "Copied"
+                      : "Copy"}
+                  </button>
+                </div>
+
+                <div className="mt-5 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
+                  <p className="text-[8px] font-black uppercase tracking-[0.13em] text-white/20">
+                    Referral code
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-white/30">
+                    Anyone who registers using this code can be
+                    attributed to your referral network.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* REFERRAL LINK                                                     */}
+        {/* ---------------------------------------------------------------- */}
+
+        <section className="mt-5 rounded-[30px] border border-white/[0.07] bg-[#0c101c] p-5 sm:p-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#7567ff]/10 text-[#a78bfa]">
+                <Icon
+                  name="link"
+                  className="h-5 w-5"
+                />
               </div>
 
-              {referrals.length === 0 ? (
-                <EmptyReferrals
-                  codeAvailable={hasReferralLink}
-                  copied={copied}
-                  onCopy={() =>
-                    void copyReferralLink()
-                  }
-                />
+              <div className="min-w-0">
+                <p className="text-xs font-black text-white/75">
+                  Your referral link
+                </p>
+
+                <p className="mt-1 break-all text-[11px] leading-5 text-white/25">
+                  {referralLink ||
+                    "Referral link unavailable"}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              disabled={!referralLink}
+              onClick={() =>
+                void copyText(
+                  referralLink,
+                  "link",
+                )
+              }
+              className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#7567ff] px-5 text-[10px] font-black text-white shadow-[0_10px_25px_rgba(117,103,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#8478ff] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              {copied === "link" ? (
+                <Check className="h-4 w-4" />
               ) : (
-                <div className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-[0_12px_40px_rgba(16,24,40,0.03)]">
-                  {/* DESKTOP HEADER */}
-
-                  <div className="hidden grid-cols-[1.5fr_1fr_1fr_1fr] border-b border-slate-200 bg-slate-50 px-6 py-4 text-[9px] font-black uppercase tracking-[0.13em] text-slate-400 md:grid">
-                    <span>Referral</span>
-                    <span>Status</span>
-                    <span>Reward</span>
-                    <span>Date</span>
-                  </div>
-
-                  {/* REFERRAL LIST */}
-
-                  <div className="divide-y divide-slate-200">
-                    {referrals.map((referral) => (
-                      <div
-                        key={referral.id}
-                        className="grid gap-4 px-5 py-5 md:grid-cols-[1.5fr_1fr_1fr_1fr] md:items-center md:px-6"
-                      >
-                        {/* REFERRAL */}
-
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 md:hidden">
-                            Referral
-                          </p>
-
-                          <p className="mt-1 text-sm font-black text-slate-700">
-                            User #{referral.referred_user_id}
-                          </p>
-
-                          <p className="mt-1 text-[10px] font-medium text-slate-400">
-                            Referral #{referral.id}
-                          </p>
-                        </div>
-
-                        {/* STATUS */}
-
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 md:hidden">
-                            Status
-                          </p>
-
-                          <span
-                            className={`mt-1 inline-flex rounded-full px-2.5 py-1 text-[9px] font-black uppercase ${getStatusStyle(
-                              referral.status,
-                            )}`}
-                          >
-                            {formatStatus(
-                              referral.status,
-                            )}
-                          </span>
-                        </div>
-
-                        {/* REWARD */}
-
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 md:hidden">
-                            Reward
-                          </p>
-
-                          <p className="mt-1 text-sm font-black text-slate-950">
-                            {referral.reward_paid
-                              ? formatNaira(
-                                  referral.reward_amount,
-                                )
-                              : "Pending"}
-                          </p>
-
-                          {referral.reward_paid && (
-                            <p className="mt-1 text-[9px] font-bold text-emerald-600">
-                              Reward credited
-                            </p>
-                          )}
-                        </div>
-
-                        {/* DATE */}
-
-                        <div>
-                          <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 md:hidden">
-                            Date
-                          </p>
-
-                          <p className="mt-1 text-xs font-bold text-slate-500">
-                            {formatDate(
-                              referral.created_at,
-                            )}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
+                <Copy className="h-4 w-4" />
               )}
-            </section>
 
-            {/* FOOTER NOTE */}
+              {copied === "link"
+                ? "Link copied"
+                : "Copy referral link"}
+            </button>
+          </div>
+        </section>
 
-            <div className="mt-8 rounded-2xl border border-slate-200 bg-white px-5 py-4">
-              <p className="text-[10px] leading-5 text-slate-400">
-                Referral rewards are credited automatically
-                after the referred user completes the
-                qualifying Task Access purchase. Referral
-                status and reward information are based on
-                your PayNova account activity.
+        {/* ---------------------------------------------------------------- */}
+        {/* REFERRALS                                                         */}
+        {/* ---------------------------------------------------------------- */}
+
+        <section className="mt-6 rounded-[32px] border border-white/[0.07] bg-[#0c101c] p-4 shadow-[0_30px_100px_rgba(0,0,0,0.16)] sm:p-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
+                Network
+              </p>
+
+              <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] text-white">
+                Your referrals
+              </h2>
+
+              <p className="mt-1.5 text-xs leading-6 text-white/25">
+                People who registered through your referral.
               </p>
             </div>
-          </>
-        )}
+
+            <div className="rounded-2xl bg-white/[0.03] px-3.5 py-2.5">
+              <span className="text-[10px] font-black text-white/40">
+                {referrals.length}{" "}
+                {referrals.length === 1
+                  ? "referral"
+                  : "referrals"}
+              </span>
+            </div>
+          </div>
+
+          {referrals.length === 0 ? (
+            <div className="mt-6">
+              <EmptyReferrals
+                onCopy={() =>
+                  void copyText(
+                    referralLink,
+                    "link",
+                  )
+                }
+                disabled={!referralLink}
+              />
+            </div>
+          ) : (
+            <div className="mt-5 space-y-2.5">
+              {referrals.map(
+                (referral, index) => (
+                  <ReferralRow
+                    key={
+                      getStringField(
+                        referral,
+                        [
+                          "id",
+                          "user_id",
+                          "referral_id",
+                        ],
+                      ) ||
+                      `${index}-${getStringField(
+                        referral,
+                        [
+                          "name",
+                          "email",
+                        ],
+                      )}`
+                    }
+                    referral={referral}
+                    index={index}
+                  />
+                ),
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* INFORMATION                                                       */}
+        {/* ---------------------------------------------------------------- */}
+
+        <section className="mt-5 rounded-[28px] border border-[#7567ff]/10 bg-[#7567ff]/[0.045] p-5 sm:p-6">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
+            <div className="flex items-start gap-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#7567ff]/10 text-[#a78bfa]">
+                <Icon
+                  name="shield"
+                  className="h-5 w-5"
+                />
+              </div>
+
+              <div>
+                <p className="text-sm font-black text-white/80">
+                  Referral rewards are qualification-based
+                </p>
+
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-white/30">
+                  Your referral reward becomes eligible when the
+                  required qualifying activity is completed. This
+                  keeps the program consistent and transparent.
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() =>
+                void loadReferralData(false)
+              }
+              disabled={refreshing}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.035] px-4 text-[10px] font-black text-white/45 transition hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <RefreshCw
+                className={`h-3.5 w-3.5 ${
+                  refreshing
+                    ? "animate-spin"
+                    : ""
+                }`}
+              />
+
+              {refreshing
+                ? "Refreshing"
+                : "Refresh"}
+            </button>
+          </div>
+        </section>
+
+        {/* ---------------------------------------------------------------- */}
+        {/* QUICK NAVIGATION                                                  */}
+        {/* ---------------------------------------------------------------- */}
+
+        <nav className="flex flex-wrap items-center justify-center gap-1 py-7">
+          {[
+            {
+              href: "/dashboard",
+              label: "Dashboard",
+            },
+            {
+              href: "/wallet",
+              label: "Wallet",
+            },
+            {
+              href: "/tasks",
+              label: "Task Wallet",
+            },
+            {
+              href: "/transactions",
+              label: "Transactions",
+            },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group inline-flex items-center gap-1 rounded-xl px-3 py-2 text-[10px] font-bold text-white/25 transition hover:bg-white/[0.035] hover:text-white/60"
+            >
+              {item.label}
+
+              <ChevronRight className="h-3 w-3 opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
+            </Link>
+          ))}
+        </nav>
+
+        <div className="h-16 lg:hidden" />
       </div>
     </main>
   );

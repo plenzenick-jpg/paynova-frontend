@@ -10,7 +10,6 @@ export const API_URL = (
   process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL
 ).replace(/\/+$/, "");
 
-// Maximum time a normal request can remain pending.
 const API_TIMEOUT_MS = 15_000;
 
 // ============================================================
@@ -44,14 +43,10 @@ function extractErrorMessage(data: unknown): string {
   if (typeof data === "object") {
     const error = data as ApiError;
 
-    // FastAPI commonly returns:
-    // { "detail": "..." }
     if (typeof error.detail === "string") {
       return error.detail;
     }
 
-    // Some endpoints may return:
-    // { "message": "..." }
     if (typeof error.message === "string") {
       return error.message;
     }
@@ -60,8 +55,6 @@ function extractErrorMessage(data: unknown): string {
       return error.error;
     }
 
-    // Handle FastAPI validation errors:
-    // { "detail": [{ "loc": [...], "msg": "...", ... }] }
     if (Array.isArray(error.detail)) {
       const messages = error.detail
         .map((item) => {
@@ -74,7 +67,9 @@ function extractErrorMessage(data: unknown): string {
             return item.msg;
           }
 
-          return typeof item === "string" ? item : null;
+          return typeof item === "string"
+            ? item
+            : null;
         })
         .filter(Boolean);
 
@@ -83,7 +78,6 @@ function extractErrorMessage(data: unknown): string {
       }
     }
 
-    // Prevent [object Object] from ever reaching the UI.
     try {
       const serialized = JSON.stringify(data);
 
@@ -102,7 +96,9 @@ function extractErrorMessage(data: unknown): string {
 // RESPONSE PARSER
 // ============================================================
 
-async function parseResponse(response: Response): Promise<unknown> {
+async function parseResponse(
+  response: Response,
+): Promise<unknown> {
   const contentType =
     response.headers.get("content-type") || "";
 
@@ -130,24 +126,38 @@ async function request<T>(
     controller.abort();
   }, API_TIMEOUT_MS);
 
-  const token = authenticated ? getAccessToken() : null;
+  const token = authenticated
+    ? getAccessToken()
+    : null;
 
-  const headers = new Headers(options.headers);
+  const headers = new Headers(
+    options.headers,
+  );
 
   if (!headers.has("Accept")) {
-    headers.set("Accept", "application/json");
+    headers.set(
+      "Accept",
+      "application/json",
+    );
   }
 
-  // Do NOT manually set Content-Type for FormData.
-  // The browser must set the multipart boundary automatically.
   if (!(options.body instanceof FormData)) {
     if (!headers.has("Content-Type")) {
-      headers.set("Content-Type", "application/json");
+      headers.set(
+        "Content-Type",
+        "application/json",
+      );
     }
   }
 
-  if (token && !headers.has("Authorization")) {
-    headers.set("Authorization", `Bearer ${token}`);
+  if (
+    token &&
+    !headers.has("Authorization")
+  ) {
+    headers.set(
+      "Authorization",
+      `Bearer ${token}`,
+    );
   }
 
   try {
@@ -163,21 +173,27 @@ async function request<T>(
     const data = await parseResponse(response);
 
     if (!response.ok) {
-      // Keep authentication errors generic.
       if (
         response.status === 401 &&
         endpoint === "/auth/login"
       ) {
-        throw new Error("Incorrect email or password.");
+        throw new Error(
+          "Incorrect email or password.",
+        );
       }
 
-      if (response.status === 401 && authenticated) {
+      if (
+        response.status === 401 &&
+        authenticated
+      ) {
         throw new Error(
           "Your session has expired. Please log in again.",
         );
       }
 
-      throw new Error(extractErrorMessage(data));
+      throw new Error(
+        extractErrorMessage(data),
+      );
     }
 
     return data as T;
@@ -271,19 +287,23 @@ export async function login(
   );
 }
 
-export async function register(data: {
-  email: string;
-  password: string;
-  first_name: string;
-  last_name: string;
-  referral_code?: string;
-}): Promise<RegisterUser> {
+export async function register(
+  data: {
+    email: string;
+    password: string;
+    first_name: string;
+    last_name: string;
+    referral_code?: string;
+  },
+): Promise<RegisterUser> {
   return request<RegisterUser>(
     "/auth/register",
     {
       method: "POST",
       body: JSON.stringify({
-        email: data.email.trim().toLowerCase(),
+        email: data.email
+          .trim()
+          .toLowerCase(),
         password: data.password,
         first_name: data.first_name.trim(),
         last_name: data.last_name.trim(),
@@ -302,17 +322,21 @@ export async function forgotPassword(
     {
       method: "POST",
       body: JSON.stringify({
-        email: email.trim().toLowerCase(),
+        email: email
+          .trim()
+          .toLowerCase(),
       }),
     },
   );
 }
 
-export async function resetPassword(data: {
-  token: string;
-  new_password: string;
-  confirm_password: string;
-}): Promise<ApiMessage> {
+export async function resetPassword(
+  data: {
+    token: string;
+    new_password: string;
+    confirm_password: string;
+  },
+): Promise<ApiMessage> {
   return request<ApiMessage>(
     "/auth/reset-password",
     {
@@ -322,12 +346,14 @@ export async function resetPassword(data: {
   );
 }
 
-export async function changePassword(data: {
-  token: string;
-  current_password: string;
-  new_password: string;
-  confirm_password: string;
-}): Promise<ApiMessage> {
+export async function changePassword(
+  data: {
+    token: string;
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  },
+): Promise<ApiMessage> {
   return request<ApiMessage>(
     "/auth/change-password",
     {
@@ -336,10 +362,164 @@ export async function changePassword(data: {
         Authorization: `Bearer ${data.token}`,
       },
       body: JSON.stringify({
-        current_password: data.current_password,
-        new_password: data.new_password,
-        confirm_password: data.confirm_password,
+        current_password:
+          data.current_password,
+        new_password:
+          data.new_password,
+        confirm_password:
+          data.confirm_password,
       }),
+    },
+  );
+}
+
+// ============================================================
+// PROFILE / USER SETTINGS
+// ============================================================
+
+export interface Profile {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  telegram_username: string | null;
+  telegram_connected: boolean;
+  is_verified: boolean;
+}
+
+export interface ProfileUpdateRequest {
+  first_name: string;
+  last_name: string;
+}
+
+export interface ProfileUpdateResponse {
+  message: string;
+  profile: Profile;
+}
+
+export interface EmailChangeRequest {
+  new_email: string;
+}
+
+export interface EmailChangeVerifyRequest {
+  token: string;
+}
+
+export interface EmailChangeResponse {
+  message: string;
+}
+
+export async function getMyProfile(): Promise<Profile> {
+  return authenticatedRequest<Profile>(
+    "/profile",
+  );
+}
+
+export async function updateMyProfile(
+  data: ProfileUpdateRequest,
+): Promise<ProfileUpdateResponse> {
+  return authenticatedRequest<ProfileUpdateResponse>(
+    "/profile",
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        first_name:
+          data.first_name.trim(),
+        last_name:
+          data.last_name.trim(),
+      }),
+    },
+  );
+}
+
+export async function requestEmailChange(
+  newEmail: string,
+): Promise<EmailChangeResponse> {
+  return authenticatedRequest<EmailChangeResponse>(
+    "/profile/email/change",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        new_email: newEmail
+          .trim()
+          .toLowerCase(),
+      }),
+    },
+  );
+}
+
+export async function verifyEmailChange(
+  token: string,
+): Promise<EmailChangeResponse> {
+  return authenticatedRequest<EmailChangeResponse>(
+    "/profile/email/verify",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        token: token.trim(),
+      }),
+    },
+  );
+}
+
+// ============================================================
+// USER PASSWORD
+// ============================================================
+
+export interface ChangeMyPasswordRequest {
+  current_password: string;
+  new_password: string;
+  confirm_password?: string;
+}
+
+export async function changeMyPassword(
+  data: ChangeMyPasswordRequest,
+): Promise<ApiMessage> {
+  return authenticatedRequest<ApiMessage>(
+    "/auth/change-password",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        current_password:
+          data.current_password,
+        new_password:
+          data.new_password,
+        ...(data.confirm_password
+          ? {
+              confirm_password:
+                data.confirm_password,
+            }
+          : {}),
+      }),
+    },
+  );
+}
+
+// ============================================================
+// USER NOTIFICATION PREFERENCES
+// ============================================================
+
+export interface NotificationPreferences {
+  emailNotifications: boolean;
+  transactionAlerts: boolean;
+  securityAlerts: boolean;
+  taskNotifications: boolean;
+}
+
+export async function getNotificationPreferences(): Promise<NotificationPreferences> {
+  return authenticatedRequest<NotificationPreferences>(
+    "/settings/notifications",
+  );
+}
+
+export async function updateNotificationPreferences(
+  data: NotificationPreferences,
+): Promise<NotificationPreferences> {
+  return authenticatedRequest<NotificationPreferences>(
+    "/settings/notifications",
+    {
+      method: "PUT",
+      body: JSON.stringify(data),
     },
   );
 }
@@ -447,7 +627,10 @@ export interface Withdrawal {
 
 export interface CreateWithdrawalRequest {
   amount: number;
-  balance_type?: "MAIN" | "TASK" | "INVESTMENT";
+  balance_type?:
+    | "MAIN"
+    | "TASK"
+    | "INVESTMENT";
 }
 
 export async function createWithdrawal(
@@ -484,7 +667,7 @@ export async function getMyWithdrawal(
 }
 
 // ============================================================
-// WITHDRAWAL ACCOUNT
+// USER WITHDRAWAL ACCOUNT
 // ============================================================
 
 export interface WithdrawalAccount {
@@ -503,14 +686,14 @@ export interface CreateWithdrawalAccountRequest {
   account_name: string;
   account_number: string;
   bank_name: string;
-  bank_code?: string;
+  bank_code?: string | null;
 }
 
 export interface UpdateWithdrawalAccountRequest {
   account_name?: string;
   account_number?: string;
   bank_name?: string;
-  bank_code?: string;
+  bank_code?: string | null;
 }
 
 export async function getWithdrawalAccount(): Promise<
@@ -530,7 +713,16 @@ export async function createWithdrawalAccount(
     "/withdrawal-account/",
     {
       method: "POST",
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        account_name:
+          data.account_name.trim(),
+        account_number:
+          data.account_number.trim(),
+        bank_name:
+          data.bank_name.trim(),
+        bank_code:
+          data.bank_code?.trim() || null,
+      }),
     },
   );
 }
@@ -542,7 +734,33 @@ export async function updateWithdrawalAccount(
     "/withdrawal-account/",
     {
       method: "PUT",
-      body: JSON.stringify(data),
+      body: JSON.stringify({
+        ...(data.account_name !== undefined
+          ? {
+              account_name:
+                data.account_name.trim(),
+            }
+          : {}),
+        ...(data.account_number !== undefined
+          ? {
+              account_number:
+                data.account_number.trim(),
+            }
+          : {}),
+        ...(data.bank_name !== undefined
+          ? {
+              bank_name:
+                data.bank_name.trim(),
+            }
+          : {}),
+        ...(data.bank_code !== undefined
+          ? {
+              bank_code:
+                data.bank_code?.trim() ||
+                null,
+            }
+          : {}),
+      }),
     },
   );
 }
@@ -576,9 +794,9 @@ export interface InvestmentPlan {
 export async function getInvestmentPlans(): Promise<
   InvestmentPlan[]
 > {
-  return authenticatedRequest<InvestmentPlan[]>(
-    "/investment-plans/",
-  );
+  return authenticatedRequest<
+    InvestmentPlan[]
+  >("/investment-plans/");
 }
 
 export interface Investment {
@@ -635,7 +853,9 @@ export async function startInvestment(
 export async function getInvestmentPayouts(
   investmentId: number,
 ): Promise<InvestmentPayout[]> {
-  return authenticatedRequest<InvestmentPayout[]>(
+  return authenticatedRequest<
+    InvestmentPayout[]
+  >(
     `/investments/${investmentId}/payouts`,
   );
 }
@@ -731,17 +951,13 @@ export interface TaskAccessPurchaseResponse {
   access: UserTaskAccess;
 }
 
-/**
- * Get all active Task Access plans.
- *
- * This endpoint does not require authentication.
- */
 export async function getTaskAccessPlans(): Promise<
   TaskAccessPlan[]
 > {
-  const response = await request<TaskAccessPlan[]>(
-    "/task-access/plans",
-  );
+  const response =
+    await request<TaskAccessPlan[]>(
+      "/task-access/plans",
+    );
 
   if (!Array.isArray(response)) {
     throw new Error(
@@ -752,11 +968,6 @@ export async function getTaskAccessPlans(): Promise<
   return response;
 }
 
-/**
- * Get the user's currently active Task Access.
- *
- * A missing access returns null.
- */
 export async function getMyTaskAccess(): Promise<
   UserTaskAccess | null
 > {
@@ -778,10 +989,6 @@ export async function getMyTaskAccess(): Promise<
   }
 }
 
-/**
- * Purchase a Task Access plan using
- * the user's main wallet balance.
- */
 export async function purchaseTaskAccess(
   planId: number,
 ): Promise<TaskAccessPurchaseResponse> {
@@ -796,7 +1003,6 @@ export async function purchaseTaskAccess(
   );
 }
 
-
 // ============================================================
 // TASK WALLET
 // ============================================================
@@ -807,26 +1013,19 @@ export interface Task {
   description: string;
   category: string;
   tier: string;
-
   access_price: string | number;
   reward: string | number;
-
   verification_type: string;
-
   proof_required: boolean;
   proof_instructions: string | null;
-
+  verification_target?: string | null;
   task_url: string | null;
   instructions: string | null;
-
   is_active: boolean;
-
   max_completions: number | null;
   completion_count: number;
-
   claim_duration_minutes: number;
   allow_repeat: boolean;
-
   created_at: string;
 }
 
@@ -834,66 +1033,45 @@ export interface TaskClaim {
   id: number;
   user_id: number;
   task_id: number;
-
   status: string;
-
   reward: string | number;
   reward_paid: boolean;
-
   claimed_at: string;
   expires_at: string | null;
-
   proof_submitted_at: string | null;
-
   reviewed_at: string | null;
   rejection_reason: string | null;
-
   completed_at: string | null;
   verified_at: string | null;
-
   created_at: string;
   updated_at: string;
 }
 
 export interface TaskMarketplace {
   is_open: boolean;
-
   opens_at: string;
   closes_at: string;
   timezone: string;
   current_time: string;
-
   completed_today: number;
   daily_limit: number;
-
   tasks: Task[];
 }
 
 export interface TaskHistoryItem {
   claim_id: number;
-
   task_id: number;
   task_title: string;
-
   category: string;
-
   reward: string | number;
-
   status: string;
-
   reward_paid: boolean;
-
   claimed_at: string;
   expires_at: string | null;
-
   proof_submitted_at: string | null;
-
   completed_at: string | null;
-
   reviewed_at: string | null;
-
   rejection_reason: string | null;
-
   proof_type: string | null;
   proof_url: string | null;
 }
@@ -904,12 +1082,15 @@ export interface TaskHistoryResponse {
 }
 
 export async function getTasks(): Promise<TaskMarketplace> {
-  const response = await authenticatedRequest<
-    TaskMarketplace
-  >("/tasks/");
+  const response =
+    await authenticatedRequest<TaskMarketplace>(
+      "/tasks/",
+    );
 
-  // Defensive protection against a malformed backend response.
-  if (!response || typeof response !== "object") {
+  if (
+    !response ||
+    typeof response !== "object"
+  ) {
     throw new Error(
       "The task service returned an invalid response.",
     );
@@ -956,25 +1137,18 @@ export async function getTaskHistory(): Promise<
 
 export interface TaskProof {
   id: number;
-
   claim_id: number;
   user_id: number;
   task_id: number;
-
   proof_type: string;
-
   file_url: string;
   file_name: string | null;
   mime_type: string | null;
   file_size: number | null;
-
   note: string | null;
-
   status: string;
   rejection_reason: string | null;
-
   reviewed_at: string | null;
-
   created_at: string;
   updated_at: string;
 }
@@ -992,10 +1166,16 @@ export async function submitTaskProof(
 ): Promise<TaskProofSubmissionResponse> {
   const formData = new FormData();
 
-  formData.append("file", file);
+  formData.append(
+    "file",
+    file,
+  );
 
   if (note?.trim()) {
-    formData.append("note", note.trim());
+    formData.append(
+      "note",
+      note.trim(),
+    );
   }
 
   return authenticatedRequest<TaskProofSubmissionResponse>(
@@ -1068,17 +1248,12 @@ export async function getMyReferrals(): Promise<
 export interface Notification {
   id: number;
   user_id: number;
-
   type: string;
-
   title: string;
   message: string;
-
   reference_type: string | null;
   reference_id: number | null;
-
   is_read: boolean;
-
   created_at: string;
 }
 
@@ -1163,119 +1338,91 @@ export async function deleteReadNotifications(): Promise<
 }
 
 // ============================================================
-// SETTINGS / PROFILE TYPES
+// SUPPORT
 // ============================================================
 
-export type UserProfile = {
+export interface SupportTicket {
   id: number;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: string;
-  is_active: boolean;
-  is_verified: boolean;
-};
-
-export type UpdateProfileRequest = {
-  first_name: string;
-  last_name: string;
-};
-
-export type ChangePasswordRequest = {
-  current_password: string;
-  new_password: string;
-};
-
-export type NotificationPreferences = {
-  emailNotifications: boolean;
-  transactionAlerts: boolean;
-  securityAlerts: boolean;
-  taskNotifications: boolean;
-};
-
-// ============================================================
-// PROFILE API
-// ============================================================
-
-/**
- * Get the currently authenticated user's profile.
- */
-export async function getMyProfile(): Promise<UserProfile> {
-  return authenticatedRequest<UserProfile>(
-    "/profile",
-    {
-      method: "GET",
-    },
-  );
+  user_id: number;
+  category: string;
+  subject: string;
+  status: string;
+  priority: string;
+  created_at: string;
+  updated_at: string;
 }
 
-/**
- * Update the currently authenticated user's profile.
- */
-export async function updateMyProfile(
-  payload: UpdateProfileRequest,
-): Promise<UserProfile> {
-  return authenticatedRequest<UserProfile>(
-    "/profile",
-    {
-      method: "PUT",
-      body: JSON.stringify({
-        first_name: payload.first_name.trim(),
-        last_name: payload.last_name.trim(),
-      }),
-    },
-  );
+export interface SupportMessage {
+  id: number;
+  ticket_id: number;
+  sender_id: number;
+  sender_role: string;
+  message: string;
+  created_at: string;
 }
 
-// ============================================================
-// PASSWORD API
-// ============================================================
+export interface SupportTicketDetail
+  extends SupportTicket {
+  assigned_to: number | null;
+  message: string;
+  resolved_at: string | null;
+  closed_at: string | null;
+  messages: SupportMessage[];
+}
 
-/**
- * Change the authenticated user's password.
- */
-export async function changeMyPassword(
-  payload: ChangePasswordRequest,
-): Promise<ApiMessage> {
-  return authenticatedRequest<ApiMessage>(
-    "/auth/change-password",
+export interface CreateSupportTicketRequest {
+  category: string;
+  subject: string;
+  message: string;
+}
+
+export interface SupportTicketReplyRequest {
+  message: string;
+}
+
+export async function createSupportTicket(
+  data: CreateSupportTicketRequest,
+): Promise<SupportTicket> {
+  return authenticatedRequest<SupportTicket>(
+    "/support/tickets",
     {
       method: "POST",
       body: JSON.stringify({
-        current_password: payload.current_password,
-        new_password: payload.new_password,
+        category: data.category,
+        subject: data.subject.trim(),
+        message: data.message.trim(),
       }),
     },
   );
 }
 
-// ============================================================
-// NOTIFICATION PREFERENCES API
-// ============================================================
-
-/**
- * Get the authenticated user's notification preferences.
- */
-export async function getNotificationPreferences(): Promise<NotificationPreferences> {
-  return authenticatedRequest<NotificationPreferences>(
-    "/settings/notifications",
-    {
-      method: "GET",
-    },
+export async function getMySupportTickets(): Promise<
+  SupportTicket[]
+> {
+  return authenticatedRequest<SupportTicket[]>(
+    "/support/tickets",
   );
 }
 
-/**
- * Update the authenticated user's notification preferences.
- */
-export async function updateNotificationPreferences(
-  payload: NotificationPreferences,
-): Promise<NotificationPreferences> {
-  return authenticatedRequest<NotificationPreferences>(
-    "/settings/notifications",
+export async function getMySupportTicket(
+  ticketId: number,
+): Promise<SupportTicketDetail> {
+  return authenticatedRequest<SupportTicketDetail>(
+    `/support/tickets/${ticketId}`,
+  );
+}
+
+export async function replyToSupportTicket(
+  ticketId: number,
+  message: string,
+): Promise<SupportMessage> {
+  return authenticatedRequest<SupportMessage>(
+    `/support/tickets/${ticketId}/reply`,
     {
-      method: "PUT",
-      body: JSON.stringify(payload),
+      method: "POST",
+      body: JSON.stringify({
+        message: message.trim(),
+      }),
     },
   );
 }
@@ -1286,27 +1433,20 @@ export async function updateNotificationPreferences(
 
 export type SystemSettings = {
   id: number;
-
   site_name: string;
   support_email: string | null;
   support_phone: string | null;
-
   maintenance: boolean;
   maintenance_message: string | null;
-
   registration_enabled: boolean;
   email_verification_required: boolean;
-
   deposit_account_active: boolean;
   deposit_bank_name: string | null;
   deposit_account_name: string | null;
   deposit_account_number: string | null;
-
   deposits_enabled: boolean;
   withdrawals_enabled: boolean;
-
   minimum_withdrawal: number;
-
   created_at: string;
   updated_at: string;
 };
@@ -1315,42 +1455,42 @@ export type SystemSettingsUpdateRequest = {
   site_name?: string;
   support_email?: string | null;
   support_phone?: string | null;
-
   maintenance?: boolean;
   maintenance_message?: string | null;
-
   registration_enabled?: boolean;
   email_verification_required?: boolean;
-
   deposit_account_active?: boolean;
   deposit_bank_name?: string | null;
   deposit_account_name?: string | null;
   deposit_account_number?: string | null;
-
   deposits_enabled?: boolean;
   withdrawals_enabled?: boolean;
-
   minimum_withdrawal?: number;
 };
 
 export async function getAdminSystemSettings(): Promise<SystemSettings> {
-  return request<SystemSettings>("/admin/settings");
+  return authenticatedRequest<SystemSettings>(
+    "/admin/settings",
+  );
 }
 
 export async function updateAdminSystemSettings(
   data: SystemSettingsUpdateRequest,
 ): Promise<SystemSettings> {
-  return request<SystemSettings>("/admin/settings", {
-    method: "PATCH",
-    body: JSON.stringify(data),
-  });
+  return authenticatedRequest<SystemSettings>(
+    "/admin/settings",
+    {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    },
+  );
 }
 
 // ============================================================
 // ADMIN DASHBOARD
 // ============================================================
 
-export type AdminDashboardStats = {
+export interface AdminDashboardStats {
   total_users: number;
   active_users: number;
   inactive_users: number;
@@ -1381,50 +1521,139 @@ export type AdminDashboardStats = {
   pending_task_submissions: number;
 
   pending_actions: number;
-};
+}
 
+export async function getAdminDashboard(): Promise<AdminDashboardStats> {
+  return authenticatedRequest<AdminDashboardStats>(
+    "/admin/dashboard",
+  );
+}
 
 // ============================================================
-// ADMIN DEPOSIT
+// ADMIN USERS
+// ============================================================
+
+export interface AdminUser {
+  id: number;
+  email: string;
+  first_name: string;
+  last_name: string;
+  role: string;
+  is_active: boolean;
+  is_verified: boolean;
+  created_at?: string;
+}
+
+export interface AdminWallet {
+  id: number;
+  user_id: number;
+  main_balance: number;
+  task_balance: number;
+  investment_balance: number;
+  available_balance: number;
+}
+
+export interface AdminUserDetails {
+  user: AdminUser;
+  wallet: AdminWallet | null;
+}
+
+export async function getAdminUsers(
+  search?: string,
+): Promise<AdminUser[]> {
+  const query = search?.trim()
+    ? `?search=${encodeURIComponent(
+        search.trim(),
+      )}`
+    : "";
+
+  return authenticatedRequest<AdminUser[]>(
+    `/admin/users${query}`,
+  );
+}
+
+export async function getAdminUser(
+  userId: number,
+): Promise<AdminUserDetails> {
+  return authenticatedRequest<AdminUserDetails>(
+    `/admin/users/${userId}`,
+  );
+}
+
+export async function activateAdminUser(
+  userId: number,
+): Promise<AdminUser> {
+  return authenticatedRequest<AdminUser>(
+    `/admin/users/${userId}/activate`,
+    {
+      method: "POST",
+    },
+  );
+}
+
+export async function deactivateAdminUser(
+  userId: number,
+): Promise<AdminUser> {
+  return authenticatedRequest<AdminUser>(
+    `/admin/users/${userId}/deactivate`,
+    {
+      method: "POST",
+    },
+  );
+}
+
+// ============================================================
+// ADMIN DEPOSITS
 // ============================================================
 
 export type AdminDeposit = Deposit & {
-  user_id: number;
-  payment_reference?: string | null;
-
-  bank_name: string;
-  account_name: string;
-  account_number: string;
-
-  admin_note?: string | null;
-  reviewed_at?: string | null;
-  reviewed_by?: number | null;
-
   user?: {
     id: number;
     email: string;
     first_name: string;
     last_name: string;
   } | null;
+
+  reviewed_by?: number | null;
 };
 
+export async function getAdminDeposits(): Promise<AdminDeposit[]> {
+  return authenticatedRequest<AdminDeposit[]>(
+    "/admin/deposits",
+  );
+}
+
+export async function approveAdminDeposit(
+  depositId: number,
+): Promise<AdminDeposit> {
+  return authenticatedRequest<AdminDeposit>(
+    `/admin/deposits/${depositId}/approve`,
+    {
+      method: "PATCH",
+    },
+  );
+}
+
+export async function rejectAdminDeposit(
+  depositId: number,
+  reason: string,
+): Promise<AdminDeposit> {
+  return authenticatedRequest<AdminDeposit>(
+    `/admin/deposits/${depositId}/reject`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({
+        reason: reason.trim(),
+      }),
+    },
+  );
+}
 
 // ============================================================
-// ADMIN WITHDRAWAL
+// ADMIN WITHDRAWALS
 // ============================================================
 
 export type AdminWithdrawal = Withdrawal & {
-  user_id: number;
-
-  withdrawal_account_id: number;
-
-  balance_type: string;
-
-  reviewed_by?: number | null;
-  reviewed_at?: string | null;
-
-  rejection_reason?: string | null;
-
   processed_by?: number | null;
   processed_at?: string | null;
 
@@ -1443,86 +1672,18 @@ export type AdminWithdrawal = Withdrawal & {
   } | null;
 };
 
-
-// ============================================================
-// GET ADMIN DASHBOARD
-// ============================================================
-
-export async function getAdminDashboard(): Promise<AdminDashboardStats> {
-  return request<AdminDashboardStats>(
-    "/admin/dashboard",
-  );
-}
-
-
-// ============================================================
-// GET ADMIN DEPOSITS
-// ============================================================
-
-export async function getAdminDeposits(): Promise<AdminDeposit[]> {
-  return request<AdminDeposit[]>(
-    "/admin/deposits",
-  );
-}
-
-
-// ============================================================
-// APPROVE ADMIN DEPOSIT
-// ============================================================
-
-export async function approveAdminDeposit(
-  depositId: number,
-): Promise<AdminDeposit> {
-  return request<AdminDeposit>(
-    `/admin/deposits/${depositId}/approve`,
-    {
-      method: "PATCH",
-    },
-  );
-}
-
-
-// ============================================================
-// REJECT ADMIN DEPOSIT
-// ============================================================
-
-export async function rejectAdminDeposit(
-  depositId: number,
-  reason: string,
-): Promise<AdminDeposit> {
-  return request<AdminDeposit>(
-    `/admin/deposits/${depositId}/reject`,
-    {
-      method: "PATCH",
-      body: JSON.stringify({
-        reason,
-      }),
-    },
-  );
-}
-
-
-// ============================================================
-// GET ADMIN WITHDRAWALS
-// ============================================================
-
 export async function getAdminWithdrawals(): Promise<
   AdminWithdrawal[]
 > {
-  return request<AdminWithdrawal[]>(
+  return authenticatedRequest<AdminWithdrawal[]>(
     "/admin/withdrawals",
   );
 }
 
-
-// ============================================================
-// APPROVE ADMIN WITHDRAWAL
-// ============================================================
-
 export async function approveAdminWithdrawal(
   withdrawalId: number,
 ): Promise<AdminWithdrawal> {
-  return request<AdminWithdrawal>(
+  return authenticatedRequest<AdminWithdrawal>(
     `/admin/withdrawals/${withdrawalId}/approve`,
     {
       method: "PATCH",
@@ -1530,112 +1691,152 @@ export async function approveAdminWithdrawal(
   );
 }
 
-
-// ============================================================
-// REJECT ADMIN WITHDRAWAL
-// ============================================================
-
 export async function rejectAdminWithdrawal(
   withdrawalId: number,
   reason: string,
 ): Promise<AdminWithdrawal> {
-  return request<AdminWithdrawal>(
+  return authenticatedRequest<AdminWithdrawal>(
     `/admin/withdrawals/${withdrawalId}/reject`,
     {
       method: "PATCH",
       body: JSON.stringify({
-        reason,
+        reason: reason.trim(),
       }),
     },
   );
 }
 
+export async function completeAdminWithdrawal(
+  withdrawalId: number,
+): Promise<AdminWithdrawal> {
+  return authenticatedRequest<AdminWithdrawal>(
+    `/admin/withdrawals/${withdrawalId}/complete`,
+    {
+      method: "PATCH",
+    },
+  );
+}
+
+// ============================================================
+// ADMIN WALLET
+// ============================================================
+
+export type AdminWalletAdjustmentType =
+  | "credit"
+  | "debit";
+
+export type AdminBalanceType =
+  | "MAIN"
+  | "TASK"
+  | "INVESTMENT";
+
+export interface AdminWalletAdjustmentRequest {
+  amount: number;
+  balance_type: AdminBalanceType;
+  reason: string;
+}
+
+export async function getAdminWallet(
+  userId: number,
+): Promise<AdminWallet> {
+  return authenticatedRequest<AdminWallet>(
+    `/admin/wallets/${userId}`,
+  );
+}
+
+export async function creditAdminWallet(
+  userId: number,
+  data: AdminWalletAdjustmentRequest,
+): Promise<AdminWallet> {
+  return authenticatedRequest<AdminWallet>(
+    `/admin/wallets/${userId}/credit`,
+    {
+      method: "POST",
+      body: JSON.stringify(data),
+    },
+  );
+}
+
+export async function debitAdminWallet(
+  userId: number,
+  data: AdminWalletAdjustmentRequest,
+): Promise<AdminWallet> {
+  return authenticatedRequest<AdminWallet>(
+    `/admin/wallets/${userId}/debit`,
+    {
+      method: "POST",
+      body: JSON.stringify(data),
+    },
+  );
+}
+
+// ============================================================
+// ADMIN TASKS
+// ============================================================
+
 export type AdminTask = {
   id: number;
-
   title: string;
   description: string;
   category: string;
   tier: string;
-
   access_price: string | number;
   reward: string | number;
-
   verification_type: string;
   proof_required: boolean;
-
   proof_instructions: string | null;
   verification_target: string | null;
-
   task_url: string | null;
   instructions: string | null;
-
   is_active: boolean;
-
   max_completions: number | null;
   completion_count: number;
-
   claim_duration_minutes: number;
   allow_repeat: boolean;
-
   created_at: string;
   updated_at: string;
 };
-
 
 export type AdminTaskCreateRequest = {
   title: string;
   description: string;
   category: string;
   tier: string;
-
   access_price: number;
   reward: number;
-
   verification_type: string;
   proof_required: boolean;
-
   proof_instructions: string | null;
   verification_target: string | null;
-
   task_url: string | null;
   instructions: string | null;
-
   is_active: boolean;
-
   max_completions: number | null;
   claim_duration_minutes: number;
   allow_repeat: boolean;
 };
 
+export type AdminTaskUpdateRequest =
+  Partial<AdminTaskCreateRequest>;
 
-export type AdminTaskUpdateRequest = Partial<
-  AdminTaskCreateRequest
->;
-
-
-export async function getAdminTasks(): Promise<
-  AdminTask[]
-> {
-  return request<AdminTask[]>(
+export async function getAdminTasks(): Promise<AdminTask[]> {
+  return authenticatedRequest<AdminTask[]>(
     "/admin/tasks",
   );
 }
 
-
 export async function getAdminTask(
   taskId: number,
 ): Promise<AdminTask> {
-  return request<AdminTask>(
+  return authenticatedRequest<AdminTask>(
     `/admin/tasks/${taskId}`,
   );
 }
 
-
 export async function createAdminTask(
   data: AdminTaskCreateRequest,
 ): Promise<AdminTask> {
-  return request<AdminTask>(
+  return authenticatedRequest<AdminTask>(
     "/admin/tasks",
     {
       method: "POST",
@@ -1644,12 +1845,11 @@ export async function createAdminTask(
   );
 }
 
-
 export async function updateAdminTask(
   taskId: number,
   data: AdminTaskUpdateRequest,
 ): Promise<AdminTask> {
-  return request<AdminTask>(
+  return authenticatedRequest<AdminTask>(
     `/admin/tasks/${taskId}`,
     {
       method: "PATCH",
@@ -1658,12 +1858,11 @@ export async function updateAdminTask(
   );
 }
 
-
 export async function setAdminTaskStatus(
   taskId: number,
   isActive: boolean,
 ): Promise<AdminTask> {
-  return request<AdminTask>(
+  return authenticatedRequest<AdminTask>(
     `/admin/tasks/${taskId}/status`,
     {
       method: "PATCH",
@@ -1683,7 +1882,10 @@ export interface AdminInvestmentPlan {
   name: string;
   description: string | null;
   minimum_amount: string | number;
-  maximum_amount: string | number | null;
+  maximum_amount:
+    | string
+    | number
+    | null;
   daily_profit: string | number;
   minimum_withdrawal: string | number;
   cycle_days: number;
@@ -1705,38 +1907,28 @@ export interface AdminInvestmentPlanCreateRequest {
 export type AdminInvestmentPlanUpdateRequest =
   Partial<AdminInvestmentPlanCreateRequest>;
 
-// ============================================================
-// GET ALL ADMIN INVESTMENT PLANS
-// ============================================================
-
 export async function getAdminInvestmentPlans(): Promise<
   AdminInvestmentPlan[]
 > {
-  return request<AdminInvestmentPlan[]>(
+  return authenticatedRequest<
+    AdminInvestmentPlan[]
+  >(
     "/admin/investment-plans",
   );
 }
 
-// ============================================================
-// GET SINGLE ADMIN INVESTMENT PLAN
-// ============================================================
-
 export async function getAdminInvestmentPlan(
   planId: number,
 ): Promise<AdminInvestmentPlan> {
-  return request<AdminInvestmentPlan>(
+  return authenticatedRequest<AdminInvestmentPlan>(
     `/admin/investment-plans/${planId}`,
   );
 }
 
-// ============================================================
-// CREATE INVESTMENT PLAN
-// ============================================================
-
 export async function createAdminInvestmentPlan(
   data: AdminInvestmentPlanCreateRequest,
 ): Promise<AdminInvestmentPlan> {
-  return request<AdminInvestmentPlan>(
+  return authenticatedRequest<AdminInvestmentPlan>(
     "/admin/investment-plans",
     {
       method: "POST",
@@ -1745,15 +1937,11 @@ export async function createAdminInvestmentPlan(
   );
 }
 
-// ============================================================
-// UPDATE INVESTMENT PLAN
-// ============================================================
-
 export async function updateAdminInvestmentPlan(
   planId: number,
   data: AdminInvestmentPlanUpdateRequest,
 ): Promise<AdminInvestmentPlan> {
-  return request<AdminInvestmentPlan>(
+  return authenticatedRequest<AdminInvestmentPlan>(
     `/admin/investment-plans/${planId}`,
     {
       method: "PATCH",
@@ -1762,20 +1950,184 @@ export async function updateAdminInvestmentPlan(
   );
 }
 
-// ============================================================
-// ACTIVATE / DEACTIVATE INVESTMENT PLAN
-// ============================================================
-
 export async function setAdminInvestmentPlanStatus(
   planId: number,
   isActive: boolean,
 ): Promise<AdminInvestmentPlan> {
-  return request<AdminInvestmentPlan>(
+  return authenticatedRequest<AdminInvestmentPlan>(
     `/admin/investment-plans/${planId}/status`,
     {
       method: "PATCH",
       body: JSON.stringify({
         is_active: isActive,
+      }),
+    },
+  );
+}
+
+// ============================================================
+// ADMIN SUPPORT
+// ============================================================
+
+export interface AdminSupportTicket
+  extends SupportTicket {}
+
+export interface AdminSupportTicketDetail
+  extends SupportTicketDetail {}
+
+export interface SupportTicketStatusRequest {
+  status:
+    | "OPEN"
+    | "IN_PROGRESS"
+    | "RESOLVED"
+    | "CLOSED";
+}
+
+export interface SupportTicketPriorityRequest {
+  priority:
+    | "LOW"
+    | "NORMAL"
+    | "HIGH"
+    | "URGENT";
+}
+
+export async function getAdminSupportTickets(
+  params?: {
+    status?: string;
+    category?: string;
+    priority?: string;
+  },
+): Promise<AdminSupportTicket[]> {
+  const searchParams =
+    new URLSearchParams();
+
+  if (params?.status) {
+    searchParams.set(
+      "status",
+      params.status,
+    );
+  }
+
+  if (params?.category) {
+    searchParams.set(
+      "category",
+      params.category,
+    );
+  }
+
+  if (params?.priority) {
+    searchParams.set(
+      "priority",
+      params.priority,
+    );
+  }
+
+  const query =
+    searchParams.toString();
+
+  return authenticatedRequest<
+    AdminSupportTicket[]
+  >(
+    `/admin/support/tickets${
+      query ? `?${query}` : ""
+    }`,
+  );
+}
+
+export async function getAdminSupportTicket(
+  ticketId: number,
+): Promise<AdminSupportTicketDetail> {
+  return authenticatedRequest<AdminSupportTicketDetail>(
+    `/admin/support/tickets/${ticketId}`,
+  );
+}
+
+export async function replyToAdminSupportTicket(
+  ticketId: number,
+  message: string,
+): Promise<SupportMessage> {
+  return authenticatedRequest<SupportMessage>(
+    `/admin/support/tickets/${ticketId}/reply`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        message: message.trim(),
+      }),
+    },
+  );
+}
+
+export async function updateAdminSupportTicketStatus(
+  ticketId: number,
+  status: SupportTicketStatusRequest["status"],
+): Promise<SupportTicket> {
+  return authenticatedRequest<SupportTicket>(
+    `/admin/support/tickets/${ticketId}/status`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        status,
+      }),
+    },
+  );
+}
+
+export async function updateAdminSupportTicketPriority(
+  ticketId: number,
+  priority: SupportTicketPriorityRequest["priority"],
+): Promise<SupportTicket> {
+  return authenticatedRequest<SupportTicket>(
+    `/admin/support/tickets/${ticketId}/priority`,
+    {
+      method: "PUT",
+      body: JSON.stringify({
+        priority,
+      }),
+    },
+  );
+}
+
+// ============================================================
+// EMAIL VERIFICATION
+// ============================================================
+
+export interface VerifyEmailRequest {
+  email: string;
+  code: string;
+}
+
+export interface VerifyEmailResponse {
+  message: string;
+}
+
+export interface ResendVerificationResponse {
+  message: string;
+}
+
+export async function verifyEmail(
+  data: VerifyEmailRequest,
+): Promise<VerifyEmailResponse> {
+  return request<VerifyEmailResponse>(
+    "/auth/verify-email",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        email: data.email.trim().toLowerCase(),
+        code: data.code.trim(),
+      }),
+    },
+  );
+}
+
+export async function resendVerificationEmail(
+  email: string,
+): Promise<ResendVerificationResponse> {
+  return request<ResendVerificationResponse>(
+    "/auth/resend-verification",
+    {
+      method: "POST",
+      body: JSON.stringify({
+        email: email.trim().toLowerCase(),
       }),
     },
   );

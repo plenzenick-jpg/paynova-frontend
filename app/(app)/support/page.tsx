@@ -7,35 +7,19 @@ import {
   useState,
 } from "react";
 
-import { getToken } from "@/lib/auth";
+import {
+  createSupportTicket,
+  getMySupportTicket,
+  getMySupportTickets,
+  replyToSupportTicket,
+  type SupportMessage,
+  type SupportTicket,
+  type SupportTicketDetail,
+} from "@/lib/api";
 
-type SupportTicket = {
-  id: number;
-  user_id: number;
-  category: string;
-  subject: string;
-  status: string;
-  priority: string;
-  created_at: string;
-  updated_at: string;
-};
-
-type SupportMessage = {
-  id: number;
-  ticket_id: number;
-  sender_id: number;
-  sender_role: string;
-  message: string;
-  created_at: string;
-};
-
-type SupportTicketDetail = SupportTicket & {
-  message: string;
-  assigned_to: number | null;
-  resolved_at: string | null;
-  closed_at: string | null;
-  messages: SupportMessage[];
-};
+/* ============================================================
+   CONSTANTS
+============================================================ */
 
 const CATEGORIES = [
   "General",
@@ -46,6 +30,10 @@ const CATEGORIES = [
   "Account",
   "Technical",
 ];
+
+/* ============================================================
+   HELPERS
+============================================================ */
 
 function formatDate(date: string) {
   const parsed = new Date(date);
@@ -68,12 +56,16 @@ function statusStyles(status: string) {
   switch (status) {
     case "OPEN":
       return "border-blue-200 bg-blue-50 text-blue-700";
+
     case "IN_PROGRESS":
       return "border-violet-200 bg-violet-50 text-violet-700";
+
     case "RESOLVED":
       return "border-emerald-200 bg-emerald-50 text-emerald-700";
+
     case "CLOSED":
       return "border-gray-200 bg-gray-100 text-gray-600";
+
     default:
       return "border-gray-200 bg-gray-100 text-gray-600";
   }
@@ -83,30 +75,49 @@ function priorityStyles(priority: string) {
   switch (priority) {
     case "URGENT":
       return "border-red-200 bg-red-50 text-red-700";
+
     case "HIGH":
       return "border-orange-200 bg-orange-50 text-orange-700";
+
     case "NORMAL":
       return "border-blue-200 bg-blue-50 text-blue-700";
+
     case "LOW":
       return "border-gray-200 bg-gray-100 text-gray-600";
+
     default:
       return "border-gray-200 bg-gray-100 text-gray-600";
   }
 }
 
-function StatusDot({ status }: { status: string }) {
+/* ============================================================
+   STATUS DOT
+============================================================ */
+
+function StatusDot({
+  status,
+}: {
+  status: string;
+}) {
   const active =
-    status === "OPEN" || status === "IN_PROGRESS";
+    status === "OPEN" ||
+    status === "IN_PROGRESS";
 
   return (
     <span
       className={[
         "h-2 w-2 shrink-0 rounded-full",
-        active ? "bg-emerald-500" : "bg-gray-300",
+        active
+          ? "bg-emerald-500"
+          : "bg-gray-300",
       ].join(" ")}
     />
   );
 }
+
+/* ============================================================
+   LOADING CARD
+============================================================ */
 
 function LoadingCard() {
   return (
@@ -124,6 +135,10 @@ function LoadingCard() {
     </div>
   );
 }
+
+/* ============================================================
+   EMPTY STATE
+============================================================ */
 
 function EmptyState({
   onCreate,
@@ -160,6 +175,10 @@ function EmptyState({
     </div>
   );
 }
+
+/* ============================================================
+   TICKET CARD
+============================================================ */
 
 function TicketCard({
   ticket,
@@ -204,13 +223,21 @@ function TicketCard({
 
           <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-gray-400">
             <span>{ticket.category}</span>
-            <span className="text-gray-300">•</span>
-            <span>Updated {formatDate(ticket.updated_at)}</span>
+
+            <span className="text-gray-300">
+              •
+            </span>
+
+            <span>
+              Updated {formatDate(ticket.updated_at)}
+            </span>
           </div>
         </div>
 
         <div className="flex shrink-0 items-center gap-2 text-xs font-black text-gray-400 transition group-hover:text-[#635bff]">
-          <span>View ticket</span>
+          <span>
+            View ticket
+          </span>
 
           <span
             aria-hidden="true"
@@ -224,6 +251,10 @@ function TicketCard({
   );
 }
 
+/* ============================================================
+   CREATE TICKET FORM
+============================================================ */
+
 function CreateTicketForm({
   onCreated,
   onCancel,
@@ -231,19 +262,31 @@ function CreateTicketForm({
   onCreated: (ticket: SupportTicket) => void;
   onCancel: () => void;
 }) {
-  const [category, setCategory] = useState("General");
-  const [subject, setSubject] = useState("");
-  const [message, setMessage] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const [category, setCategory] =
+    useState("General");
+
+  const [subject, setSubject] =
+    useState("");
+
+  const [message, setMessage] =
+    useState("");
+
+  const [saving, setSaving] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
 
   async function submitTicket(
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
-    const cleanSubject = subject.trim();
-    const cleanMessage = message.trim();
+    const cleanSubject =
+      subject.trim();
+
+    const cleanMessage =
+      message.trim();
 
     if (cleanSubject.length < 3) {
       setError(
@@ -261,40 +304,16 @@ function CreateTicketForm({
 
     try {
       setError("");
-
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Your authentication session could not be found.",
-        );
-      }
-
       setSaving(true);
 
-      const response = await fetch("/api/support/tickets", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
+      const ticket =
+        await createSupportTicket({
           category,
           subject: cleanSubject,
           message: cleanMessage,
-        }),
-      });
+        });
 
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail ||
-            "Unable to create your support ticket.",
-        );
-      }
-
-      onCreated(data as SupportTicket);
+      onCreated(ticket);
     } catch (err) {
       setError(
         err instanceof Error
@@ -375,11 +394,16 @@ function CreateTicketForm({
                 disabled={saving}
                 className="mt-2 h-14 w-full rounded-2xl border border-gray-200 bg-[#fbfcfe] px-4 text-sm font-semibold text-gray-900 outline-none transition focus:border-[#635bff] focus:bg-white focus:ring-4 focus:ring-[#635bff]/10 disabled:cursor-not-allowed disabled:opacity-60"
               >
-                {CATEGORIES.map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
+                {CATEGORIES.map(
+                  (item) => (
+                    <option
+                      key={item}
+                      value={item}
+                    >
+                      {item}
+                    </option>
+                  ),
+                )}
               </select>
             </label>
 
@@ -455,7 +479,9 @@ function CreateTicketForm({
                 />
               )}
 
-              {saving ? "Creating ticket..." : "Submit ticket"}
+              {saving
+                ? "Creating ticket..."
+                : "Submit ticket"}
             </button>
           </div>
         </form>
@@ -464,6 +490,10 @@ function CreateTicketForm({
   );
 }
 
+/* ============================================================
+   TICKET DETAIL
+============================================================ */
+
 function TicketDetail({
   ticket,
   onBack,
@@ -471,22 +501,30 @@ function TicketDetail({
   ticket: SupportTicketDetail;
   onBack: () => void;
 }) {
-  const [reply, setReply] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
+  const [reply, setReply] =
+    useState("");
 
-  const [messages, setMessages] = useState<SupportMessage[]>(
-    ticket.messages || [],
-  );
+  const [sending, setSending] =
+    useState(false);
 
-  const isClosed = ticket.status === "CLOSED";
+  const [error, setError] =
+    useState("");
+
+  const [messages, setMessages] =
+    useState<SupportMessage[]>(
+      ticket.messages || [],
+    );
+
+  const isClosed =
+    ticket.status === "CLOSED";
 
   async function sendReply(
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
-    const cleanReply = reply.trim();
+    const cleanReply =
+      reply.trim();
 
     if (!cleanReply || sending) {
       return;
@@ -503,40 +541,18 @@ function TicketDetail({
       setSending(true);
       setError("");
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Your authentication session could not be found.",
+      const sentMessage =
+        await replyToSupportTicket(
+          ticket.id,
+          cleanReply,
         );
-      }
 
-      const response = await fetch(
-        `/api/support/tickets/${ticket.id}/reply`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            message: cleanReply,
-          }),
-        },
+      setMessages(
+        (current) => [
+          ...current,
+          sentMessage,
+        ],
       );
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail || "Unable to send your reply.",
-        );
-      }
-
-      setMessages((current) => [
-        ...current,
-        data as SupportMessage,
-      ]);
 
       setReply("");
     } catch (err) {
@@ -557,7 +573,10 @@ function TicketDetail({
         onClick={onBack}
         className="inline-flex items-center gap-2 rounded-lg px-1 py-1 text-xs font-black text-gray-500 transition hover:text-[#635bff] focus:outline-none focus:ring-4 focus:ring-[#635bff]/10"
       >
-        <span aria-hidden="true">←</span>
+        <span aria-hidden="true">
+          ←
+        </span>
+
         Back to support
       </button>
 
@@ -575,7 +594,9 @@ function TicketDetail({
                     ticket.status,
                   )}`}
                 >
-                  {formatStatus(ticket.status)}
+                  {formatStatus(
+                    ticket.status,
+                  )}
                 </span>
 
                 <span
@@ -592,21 +613,35 @@ function TicketDetail({
               </h1>
 
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-medium text-white/45">
-                <span>{ticket.category}</span>
+                <span>
+                  {ticket.category}
+                </span>
+
                 <span>•</span>
-                <span>Created {formatDate(ticket.created_at)}</span>
+
+                <span>
+                  Created{" "}
+                  {formatDate(
+                    ticket.created_at,
+                  )}
+                </span>
               </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2">
-              <StatusDot status={ticket.status} />
+              <StatusDot
+                status={ticket.status}
+              />
 
               <span className="text-[10px] font-black uppercase tracking-wider text-white/60">
-                {ticket.status === "OPEN"
+                {ticket.status ===
+                "OPEN"
                   ? "Awaiting support"
-                  : ticket.status === "IN_PROGRESS"
+                  : ticket.status ===
+                      "IN_PROGRESS"
                     ? "Being reviewed"
-                    : ticket.status === "RESOLVED"
+                    : ticket.status ===
+                        "RESOLVED"
                       ? "Resolved"
                       : "Closed"}
               </span>
@@ -636,57 +671,68 @@ function TicketDetail({
         </div>
 
         <div className="space-y-5 p-5 sm:p-7">
-          {messages.map((item) => {
-            const isUser = item.sender_role === "USER";
+          {messages.map(
+            (item) => {
+              const isUser =
+                item.sender_role ===
+                "USER";
 
-            return (
-              <div
-                key={item.id}
-                className={`flex ${
-                  isUser ? "justify-end" : "justify-start"
-                }`}
-              >
+              return (
                 <div
-                  className={[
-                    "max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[75%]",
+                  key={item.id}
+                  className={`flex ${
                     isUser
-                      ? "rounded-br-md bg-[#635bff] text-white"
-                      : "rounded-bl-md bg-gray-100 text-gray-900",
-                  ].join(" ")}
+                      ? "justify-end"
+                      : "justify-start"
+                  }`}
                 >
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
-                    <span
-                      className={[
-                        "text-[10px] font-black uppercase tracking-wider",
-                        isUser
-                          ? "text-white/70"
-                          : "text-gray-400",
-                      ].join(" ")}
-                    >
-                      {isUser ? "You" : "PayNova Support"}
-                    </span>
+                  <div
+                    className={[
+                      "max-w-[92%] rounded-2xl px-4 py-3 sm:max-w-[75%]",
+                      isUser
+                        ? "rounded-br-md bg-[#635bff] text-white"
+                        : "rounded-bl-md bg-gray-100 text-gray-900",
+                    ].join(" ")}
+                  >
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-x-5 gap-y-1">
+                      <span
+                        className={[
+                          "text-[10px] font-black uppercase tracking-wider",
+                          isUser
+                            ? "text-white/70"
+                            : "text-gray-400",
+                        ].join(" ")}
+                      >
+                        {isUser
+                          ? "You"
+                          : "PayNova Support"}
+                      </span>
 
-                    <span
-                      className={[
-                        "text-[10px] font-medium",
-                        isUser
-                          ? "text-white/60"
-                          : "text-gray-400",
-                      ].join(" ")}
-                    >
-                      {formatDate(item.created_at)}
-                    </span>
+                      <span
+                        className={[
+                          "text-[10px] font-medium",
+                          isUser
+                            ? "text-white/60"
+                            : "text-gray-400",
+                        ].join(" ")}
+                      >
+                        {formatDate(
+                          item.created_at,
+                        )}
+                      </span>
+                    </div>
+
+                    <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">
+                      {item.message}
+                    </p>
                   </div>
-
-                  <p className="whitespace-pre-wrap break-words text-sm font-medium leading-6">
-                    {item.message}
-                  </p>
                 </div>
-              </div>
-            );
-          })}
+              );
+            },
+          )}
 
-          {messages.length === 0 && (
+          {messages.length ===
+            0 && (
             <div className="rounded-2xl bg-gray-50 px-5 py-12 text-center">
               <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-white text-sm font-black text-gray-400 shadow-sm">
                 …
@@ -714,7 +760,9 @@ function TicketDetail({
               </div>
             )}
 
-            <form onSubmit={sendReply}>
+            <form
+              onSubmit={sendReply}
+            >
               <label className="block">
                 <span className="text-xs font-black uppercase tracking-wider text-gray-500">
                   Reply to support
@@ -722,8 +770,13 @@ function TicketDetail({
 
                 <textarea
                   value={reply}
-                  onChange={(event) =>
-                    setReply(event.target.value)
+                  onChange={(
+                    event,
+                  ) =>
+                    setReply(
+                      event.target
+                        .value,
+                    )
                   }
                   rows={4}
                   maxLength={5000}
@@ -747,7 +800,10 @@ function TicketDetail({
 
                 <button
                   type="submit"
-                  disabled={sending || !reply.trim()}
+                  disabled={
+                    sending ||
+                    !reply.trim()
+                  }
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#635bff] px-5 text-xs font-black text-white shadow-sm transition hover:bg-[#5148e8] focus:outline-none focus:ring-4 focus:ring-[#635bff]/15 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {sending && (
@@ -757,7 +813,9 @@ function TicketDetail({
                     />
                   )}
 
-                  {sending ? "Sending..." : "Send reply"}
+                  {sending
+                    ? "Sending..."
+                    : "Send reply"}
                 </button>
               </div>
             </form>
@@ -782,70 +840,77 @@ function TicketDetail({
   );
 }
 
+/* ============================================================
+   PAGE
+============================================================ */
+
 export default function SupportPage() {
-  const [tickets, setTickets] = useState<SupportTicket[]>([]);
-  const [selectedTicket, setSelectedTicket] =
-    useState<SupportTicketDetail | null>(null);
+  const [tickets, setTickets] =
+    useState<SupportTicket[]>([]);
 
-  const [showCreate, setShowCreate] = useState(false);
+  const [
+    selectedTicket,
+    setSelectedTicket,
+  ] =
+    useState<SupportTicketDetail | null>(
+      null,
+    );
 
-  const [loading, setLoading] = useState(true);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [showCreate, setShowCreate] =
+    useState(false);
 
-  const [error, setError] = useState("");
+  const [loading, setLoading] =
+    useState(true);
 
-  const openTickets = useMemo(
-    () =>
-      tickets.filter(
-        (ticket) =>
-          ticket.status === "OPEN" ||
-          ticket.status === "IN_PROGRESS",
-      ).length,
-    [tickets],
-  );
+  const [detailLoading, setDetailLoading] =
+    useState(false);
 
-  const resolvedTickets = useMemo(
-    () =>
-      tickets.filter(
-        (ticket) =>
-          ticket.status === "RESOLVED" ||
-          ticket.status === "CLOSED",
-      ).length,
-    [tickets],
-  );
+  const [error, setError] =
+    useState("");
+
+  const openTickets =
+    useMemo(
+      () =>
+        tickets.filter(
+          (ticket) =>
+            ticket.status ===
+              "OPEN" ||
+            ticket.status ===
+              "IN_PROGRESS",
+        ).length,
+      [tickets],
+    );
+
+  const resolvedTickets =
+    useMemo(
+      () =>
+        tickets.filter(
+          (ticket) =>
+            ticket.status ===
+              "RESOLVED" ||
+            ticket.status ===
+              "CLOSED",
+        ).length,
+      [tickets],
+    );
+
+  /* ==========================================================
+     LOAD TICKETS
+  ========================================================== */
 
   async function loadTickets() {
     try {
       setLoading(true);
       setError("");
 
-      const token = getToken();
+      const data =
+        await getMySupportTickets();
 
-      if (!token) {
-        throw new Error(
-          "Your authentication session could not be found.",
-        );
-      }
-
-      const response = await fetch("/api/support/tickets", {
-        method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
-        cache: "no-store",
-      });
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail ||
-            "Unable to load your support tickets.",
-        );
-      }
-
-      setTickets(data as SupportTicket[]);
+      setTickets(
+        Array.isArray(data)
+          ? data
+          : [],
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -857,41 +922,23 @@ export default function SupportPage() {
     }
   }
 
-  async function openTicket(ticket: SupportTicket) {
+  /* ==========================================================
+     OPEN TICKET
+  ========================================================== */
+
+  async function openTicket(
+    ticket: SupportTicket,
+  ) {
     try {
       setDetailLoading(true);
       setError("");
 
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Your authentication session could not be found.",
+      const data =
+        await getMySupportTicket(
+          ticket.id,
         );
-      }
 
-      const response = await fetch(
-        `/api/support/tickets/${ticket.id}`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          cache: "no-store",
-        },
-      );
-
-      const data = await response.json().catch(() => null);
-
-      if (!response.ok) {
-        throw new Error(
-          data?.detail ||
-            "Unable to open this support ticket.",
-        );
-      }
-
-      setSelectedTicket(data as SupportTicketDetail);
+      setSelectedTicket(data);
     } catch (err) {
       setError(
         err instanceof Error
@@ -907,29 +954,55 @@ export default function SupportPage() {
     void loadTickets();
   }, []);
 
-  function handleCreated(ticket: SupportTicket) {
-    setTickets((current) => [
-      ticket,
-      ...current.filter((item) => item.id !== ticket.id),
-    ]);
+  /* ==========================================================
+     CREATED
+  ========================================================== */
+
+  function handleCreated(
+    ticket: SupportTicket,
+  ) {
+    setTickets(
+      (current) => [
+        ticket,
+        ...current.filter(
+          (item) =>
+            item.id !==
+            ticket.id,
+        ),
+      ],
+    );
 
     setShowCreate(false);
 
     void openTicket(ticket);
   }
 
+  /* ==========================================================
+     DETAIL
+  ========================================================== */
+
   if (selectedTicket) {
     return (
       <main className="min-h-screen bg-[#f6f7fb] px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
         <div className="mx-auto max-w-[1100px]">
           <TicketDetail
-            ticket={selectedTicket}
-            onBack={() => setSelectedTicket(null)}
+            ticket={
+              selectedTicket
+            }
+            onBack={() =>
+              setSelectedTicket(
+                null,
+              )
+            }
           />
         </div>
       </main>
     );
   }
+
+  /* ==========================================================
+     PAGE
+  ========================================================== */
 
   return (
     <main className="min-h-screen bg-[#f6f7fb]">
@@ -960,11 +1033,16 @@ export default function SupportPage() {
                 type="button"
                 onClick={() => {
                   setError("");
-                  setShowCreate(true);
+                  setShowCreate(
+                    true,
+                  );
                 }}
                 className="inline-flex h-12 w-fit items-center justify-center gap-2 rounded-xl bg-[#080b16] px-5 text-sm font-black text-white shadow-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#171b2b] hover:shadow-lg focus:outline-none focus:ring-4 focus:ring-[#080b16]/10"
               >
-                <span className="text-lg leading-none">+</span>
+                <span className="text-lg leading-none">
+                  +
+                </span>
+
                 New ticket
               </button>
             </div>
@@ -991,7 +1069,9 @@ export default function SupportPage() {
 
               <button
                 type="button"
-                onClick={() => void loadTickets()}
+                onClick={() =>
+                  void loadTickets()
+                }
                 className="w-fit rounded-lg bg-white px-3 py-2 text-xs font-black text-red-600 shadow-sm transition hover:bg-red-100 focus:outline-none focus:ring-4 focus:ring-red-500/10"
               >
                 Retry
@@ -1001,8 +1081,12 @@ export default function SupportPage() {
 
           {showCreate ? (
             <CreateTicketForm
-              onCreated={handleCreated}
-              onCancel={() => setShowCreate(false)}
+              onCreated={
+                handleCreated
+              }
+              onCancel={() =>
+                setShowCreate(false)
+              }
             />
           ) : (
             <>
@@ -1069,7 +1153,10 @@ export default function SupportPage() {
                   {tickets.length > 0 && (
                     <span className="text-xs font-bold text-gray-400">
                       {tickets.length}{" "}
-                      {tickets.length === 1 ? "ticket" : "tickets"}
+                      {tickets.length ===
+                      1
+                        ? "ticket"
+                        : "tickets"}
                     </span>
                   )}
                 </div>
@@ -1080,19 +1167,34 @@ export default function SupportPage() {
                     <LoadingCard />
                     <LoadingCard />
                   </div>
-                ) : tickets.length === 0 ? (
+                ) : tickets.length ===
+                  0 ? (
                   <EmptyState
-                    onCreate={() => setShowCreate(true)}
+                    onCreate={() =>
+                      setShowCreate(
+                        true,
+                      )
+                    }
                   />
                 ) : (
                   <div className="grid gap-4">
-                    {tickets.map((ticket) => (
-                      <TicketCard
-                        key={ticket.id}
-                        ticket={ticket}
-                        onOpen={() => void openTicket(ticket)}
-                      />
-                    ))}
+                    {tickets.map(
+                      (ticket) => (
+                        <TicketCard
+                          key={
+                            ticket.id
+                          }
+                          ticket={
+                            ticket
+                          }
+                          onOpen={() =>
+                            void openTicket(
+                              ticket,
+                            )
+                          }
+                        />
+                      ),
+                    )}
                   </div>
                 )}
               </section>

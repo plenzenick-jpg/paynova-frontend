@@ -5,15 +5,17 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import AuthShell from "@/components/auth/AuthShell";
+import {
+  resendVerificationEmail,
+  verifyEmail,
+} from "@/lib/api";
 
 const CODE_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 60;
 
-/*
- * ============================================================
- * LOADING FALLBACK
- * ============================================================
- */
+/* ============================================================
+   LOADING FALLBACK
+============================================================ */
 
 function VerifyEmailLoading() {
   return (
@@ -24,9 +26,9 @@ function VerifyEmailLoading() {
       footerLinkText="Return to registration"
       footerLinkHref="/register"
     >
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#635bff]/10">
-          <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#635bff]/20 border-t-[#635bff]" />
+      <div className="flex min-h-[360px] flex-col items-center justify-center text-center">
+        <div className="flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#635BFF]/10">
+          <span className="h-5 w-5 animate-spin rounded-full border-2 border-[#635BFF]/20 border-t-[#635BFF]" />
         </div>
 
         <p className="mt-6 text-sm font-black text-gray-700">
@@ -42,17 +44,16 @@ function VerifyEmailLoading() {
   );
 }
 
-/*
- * ============================================================
- * VERIFY EMAIL CONTENT
- * ============================================================
- */
+/* ============================================================
+   PAGE CONTENT
+============================================================ */
 
 function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const email = searchParams.get("email")?.trim() || "";
+  const email =
+    searchParams.get("email")?.trim().toLowerCase() || "";
 
   const [code, setCode] = useState<string[]>(
     Array(CODE_LENGTH).fill(""),
@@ -60,10 +61,11 @@ function VerifyEmailContent() {
 
   const [loading, setLoading] = useState(false);
   const [resending, setResending] = useState(false);
+
   const [cooldown, setCooldown] = useState(0);
 
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const [verified, setVerified] = useState(false);
 
   const inputRefs = useRef<
@@ -73,25 +75,28 @@ function VerifyEmailContent() {
   const verificationCode = code.join("");
 
   const isComplete =
-    verificationCode.length === CODE_LENGTH;
+    verificationCode.length === CODE_LENGTH &&
+    code.every(Boolean);
 
-  /*
-   * ============================================================
-   * INITIAL FOCUS
-   * ============================================================
-   */
+  /* ==========================================================
+     INITIAL FOCUS
+  ========================================================== */
 
   useEffect(() => {
     if (!verified) {
-      inputRefs.current[0]?.focus();
+      const timer = window.setTimeout(() => {
+        inputRefs.current[0]?.focus();
+      }, 80);
+
+      return () => {
+        window.clearTimeout(timer);
+      };
     }
   }, [verified]);
 
-  /*
-   * ============================================================
-   * RESEND COOLDOWN
-   * ============================================================
-   */
+  /* ==========================================================
+     RESEND TIMER
+  ========================================================== */
 
   useEffect(() => {
     if (cooldown <= 0) {
@@ -109,11 +114,9 @@ function VerifyEmailContent() {
     };
   }, [cooldown]);
 
-  /*
-   * ============================================================
-   * FOCUS INPUT
-   * ============================================================
-   */
+  /* ==========================================================
+     INPUT FOCUS
+  ========================================================== */
 
   function focusInput(index: number) {
     if (
@@ -123,46 +126,61 @@ function VerifyEmailContent() {
       return;
     }
 
-    inputRefs.current[index]?.focus();
-    inputRefs.current[index]?.select();
+    const input =
+      inputRefs.current[index];
+
+    input?.focus();
+    input?.select();
   }
 
-  /*
-   * ============================================================
-   * CODE CHANGE
-   * ============================================================
-   */
+  /* ==========================================================
+     CLEAR FEEDBACK
+  ========================================================== */
+
+  function clearFeedback() {
+    if (error) {
+      setError("");
+    }
+
+    if (message) {
+      setMessage("");
+    }
+  }
+
+  /* ==========================================================
+     INPUT CHANGE
+  ========================================================== */
 
   function handleChange(
     index: number,
     value: string,
   ) {
-    setError("");
-    setMessage("");
+    clearFeedback();
 
     const digits = value
       .replace(/\D/g, "")
       .slice(0, CODE_LENGTH);
 
     if (!digits) {
-      const nextCode = [...code];
-      nextCode[index] = "";
-      setCode(nextCode);
+      const next = [...code];
+      next[index] = "";
+      setCode(next);
       return;
     }
 
-    const nextCode = [...code];
+    const next = [...code];
 
     digits
       .slice(0, CODE_LENGTH - index)
       .split("")
       .forEach((digit, offset) => {
-        nextCode[index + offset] = digit;
+        next[index + offset] = digit;
       });
 
-    setCode(nextCode);
+    setCode(next);
 
-    const nextIndex = index + digits.length;
+    const nextIndex =
+      index + digits.length;
 
     if (nextIndex < CODE_LENGTH) {
       focusInput(nextIndex);
@@ -173,11 +191,9 @@ function VerifyEmailContent() {
     }
   }
 
-  /*
-   * ============================================================
-   * KEYBOARD NAVIGATION
-   * ============================================================
-   */
+  /* ==========================================================
+     KEYBOARD NAVIGATION
+  ========================================================== */
 
   function handleKeyDown(
     index: number,
@@ -186,17 +202,17 @@ function VerifyEmailContent() {
     if (event.key === "Backspace") {
       event.preventDefault();
 
-      const nextCode = [...code];
+      const next = [...code];
 
-      if (nextCode[index]) {
-        nextCode[index] = "";
-        setCode(nextCode);
+      if (next[index]) {
+        next[index] = "";
+        setCode(next);
         return;
       }
 
       if (index > 0) {
-        nextCode[index - 1] = "";
-        setCode(nextCode);
+        next[index - 1] = "";
+        setCode(next);
         focusInput(index - 1);
       }
 
@@ -221,11 +237,9 @@ function VerifyEmailContent() {
     }
   }
 
-  /*
-   * ============================================================
-   * PASTE
-   * ============================================================
-   */
+  /* ==========================================================
+     PASTE CODE
+  ========================================================== */
 
   function handlePaste(
     event: React.ClipboardEvent<HTMLInputElement>,
@@ -241,18 +255,17 @@ function VerifyEmailContent() {
       return;
     }
 
-    setError("");
-    setMessage("");
+    clearFeedback();
 
-    const nextCode = Array(CODE_LENGTH).fill("");
+    const next = Array(CODE_LENGTH).fill("");
 
     pasted
       .split("")
       .forEach((digit, index) => {
-        nextCode[index] = digit;
+        next[index] = digit;
       });
 
-    setCode(nextCode);
+    setCode(next);
 
     if (pasted.length === CODE_LENGTH) {
       inputRefs.current[
@@ -263,11 +276,9 @@ function VerifyEmailContent() {
     }
   }
 
-  /*
-   * ============================================================
-   * VERIFY EMAIL
-   * ============================================================
-   */
+  /* ==========================================================
+     VERIFY
+  ========================================================== */
 
   async function handleSubmit(
     event: React.FormEvent<HTMLFormElement>,
@@ -294,41 +305,21 @@ function VerifyEmailContent() {
     try {
       setLoading(true);
 
-      const response = await fetch(
-        "/api/auth/verify-email",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email,
-            code: verificationCode,
-          }),
-        },
-      );
-
-      const data = await response
-        .json()
-        .catch(() => null);
-
-      if (!response.ok) {
-        const detail =
-          typeof data?.detail === "string"
-            ? data.detail
-            : data?.detail?.message ||
-              data?.message;
-
-        throw new Error(
-          detail ||
-            "Unable to verify your email address.",
-        );
-      }
+      await verifyEmail({
+        email,
+        code: verificationCode,
+      });
 
       setVerified(true);
 
       window.setTimeout(() => {
-        router.replace("/login?verified=true");
+        router.replace(
+          `/login?verified=true&email=${encodeURIComponent(
+            email,
+          )}`,
+        );
+
+        router.refresh();
       }, 1400);
     } catch (err) {
       setError(
@@ -343,11 +334,9 @@ function VerifyEmailContent() {
     }
   }
 
-  /*
-   * ============================================================
-   * RESEND VERIFICATION CODE
-   * ============================================================
-   */
+  /* ==========================================================
+     RESEND
+  ========================================================== */
 
   async function handleResend() {
     setError("");
@@ -360,42 +349,14 @@ function VerifyEmailContent() {
       return;
     }
 
-    if (cooldown > 0) {
+    if (cooldown > 0 || resending) {
       return;
     }
 
     try {
       setResending(true);
 
-      const response = await fetch(
-        "/api/auth/resend-verification",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            email,
-          }),
-        },
-      );
-
-      const data = await response
-        .json()
-        .catch(() => null);
-
-      if (!response.ok) {
-        const detail =
-          typeof data?.detail === "string"
-            ? data.detail
-            : data?.detail?.message ||
-              data?.message;
-
-        throw new Error(
-          detail ||
-            "Unable to resend the verification code.",
-        );
-      }
+      await resendVerificationEmail(email);
 
       setCode(
         Array(CODE_LENGTH).fill(""),
@@ -411,11 +372,13 @@ function VerifyEmailContent() {
 
       window.setTimeout(() => {
         focusInput(0);
-      }, 50);
+      }, 80);
     } catch (err) {
       setError(
         err instanceof Error
-          ? err.message
+          ? getFriendlyVerificationError(
+              err.message,
+            )
           : "Unable to resend the verification code. Please try again.",
       );
     } finally {
@@ -423,11 +386,9 @@ function VerifyEmailContent() {
     }
   }
 
-  /*
-   * ============================================================
-   * VERIFIED STATE
-   * ============================================================
-   */
+  /* ==========================================================
+     VERIFIED STATE
+  ========================================================== */
 
   if (verified) {
     return (
@@ -457,7 +418,7 @@ function VerifyEmailContent() {
             ready to use.
           </p>
 
-          <div className="mx-auto mt-8 flex max-w-[240px] items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3 text-left">
+          <div className="mx-auto mt-8 flex max-w-[270px] items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 px-4 py-3 text-left">
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-white text-sm shadow-sm">
               ✉
             </div>
@@ -467,8 +428,10 @@ function VerifyEmailContent() {
             </p>
           </div>
 
-          <div className="mx-auto mt-7 h-1.5 max-w-[220px] overflow-hidden rounded-full bg-gray-100">
-            <div className="h-full w-full animate-pulse rounded-full bg-[#635bff]" />
+          <div className="mx-auto mt-7 max-w-[220px]">
+            <div className="h-1.5 overflow-hidden rounded-full bg-gray-100">
+              <div className="h-full w-full animate-pulse rounded-full bg-[#635BFF]" />
+            </div>
           </div>
 
           <p className="mt-3 text-[10px] font-medium text-gray-400">
@@ -479,11 +442,9 @@ function VerifyEmailContent() {
     );
   }
 
-  /*
-   * ============================================================
-   * MAIN PAGE
-   * ============================================================
-   */
+  /* ==========================================================
+     MAIN
+  ========================================================== */
 
   return (
     <AuthShell
@@ -500,20 +461,22 @@ function VerifyEmailContent() {
       >
         {/* EMAIL */}
 
-        <div className="flex items-center gap-3 rounded-2xl border border-gray-100 bg-gray-50 p-4">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#635bff]/10 text-lg">
-            ✉
-          </div>
+        <div className="rounded-[22px] border border-[#635BFF]/10 bg-[#635BFF]/[0.035] p-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#635BFF]/10 text-[#635BFF]">
+              <EmailIcon />
+            </div>
 
-          <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.12em] text-gray-400">
-              Verification email
-            </p>
+            <div className="min-w-0">
+              <p className="text-[9px] font-black uppercase tracking-[0.14em] text-gray-400">
+                Verification email
+              </p>
 
-            <p className="mt-1 truncate text-sm font-bold text-gray-800">
-              {email ||
-                "Email address unavailable"}
-            </p>
+              <p className="mt-1 truncate text-sm font-black text-gray-800">
+                {email ||
+                  "Email address unavailable"}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -523,7 +486,7 @@ function VerifyEmailContent() {
           <div className="mb-3 flex items-center justify-between gap-3">
             <label
               htmlFor="verification-code-0"
-              className="text-xs font-bold text-gray-700"
+              className="text-xs font-black text-gray-700"
             >
               Verification code
             </label>
@@ -544,15 +507,14 @@ function VerifyEmailContent() {
             className="grid grid-cols-6 gap-2 sm:gap-3"
             aria-label="Verification code"
           >
-            {code.map((digit, index) => {
-              const hasError = Boolean(error);
-
-              return (
+            {code.map(
+              (digit, index) => (
                 <input
                   key={index}
                   ref={(element) => {
-                    inputRefs.current[index] =
-                      element;
+                    inputRefs.current[
+                      index
+                    ] = element;
                   }}
                   id={`verification-code-${index}`}
                   type="text"
@@ -563,13 +525,16 @@ function VerifyEmailContent() {
                       ? "one-time-code"
                       : "off"
                   }
-                  maxLength={CODE_LENGTH}
+                  maxLength={
+                    CODE_LENGTH
+                  }
                   value={digit}
                   disabled={loading}
                   onChange={(event) =>
                     handleChange(
                       index,
-                      event.target.value,
+                      event.target
+                        .value,
                     )
                   }
                   onKeyDown={(event) =>
@@ -578,21 +543,28 @@ function VerifyEmailContent() {
                       event,
                     )
                   }
-                  onPaste={handlePaste}
+                  onPaste={
+                    handlePaste
+                  }
                   aria-label={`Verification digit ${
                     index + 1
                   }`}
                   className={`h-14 w-full rounded-2xl border bg-gray-50 text-center text-xl font-black text-gray-950 outline-none transition sm:h-16 ${
-                    hasError
+                    error
                       ? "border-red-200 focus:border-red-400 focus:ring-red-100"
                       : digit
-                        ? "border-[#635bff]/30 bg-[#635bff]/[0.03] focus:border-[#635bff] focus:ring-[#635bff]/10"
-                        : "border-gray-200 hover:border-gray-300 focus:border-[#635bff] focus:bg-white focus:ring-[#635bff]/10"
+                        ? "border-[#635BFF]/30 bg-[#635BFF]/[0.03] focus:border-[#635BFF] focus:ring-[#635BFF]/10"
+                        : "border-gray-200 hover:border-gray-300 focus:border-[#635BFF] focus:bg-white focus:ring-[#635BFF]/10"
                   } focus:ring-4`}
                 />
-              );
-            })}
+              ),
+            )}
           </div>
+
+          <p className="mt-3 text-[10px] font-medium leading-5 text-gray-400">
+            Check your inbox and spam folder for the
+            6-digit code.
+          </p>
         </div>
 
         {/* ERROR */}
@@ -614,7 +586,7 @@ function VerifyEmailContent() {
           </div>
         )}
 
-        {/* SUCCESS MESSAGE */}
+        {/* SUCCESS */}
 
         {message && (
           <div
@@ -633,7 +605,7 @@ function VerifyEmailContent() {
           </div>
         )}
 
-        {/* SUBMIT */}
+        {/* VERIFY */}
 
         <button
           type="submit"
@@ -643,7 +615,7 @@ function VerifyEmailContent() {
             !isComplete ||
             !email
           }
-          className="mt-6 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#080b16] text-sm font-black text-white shadow-lg shadow-gray-950/10 transition hover:-translate-y-0.5 hover:bg-[#171b2b] disabled:cursor-not-allowed disabled:opacity-50"
+          className="group mt-6 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#080b16] text-sm font-black text-white shadow-lg shadow-gray-950/10 transition hover:-translate-y-0.5 hover:bg-[#171b2b] hover:shadow-xl disabled:cursor-not-allowed disabled:opacity-50"
         >
           {loading ? (
             <>
@@ -653,7 +625,7 @@ function VerifyEmailContent() {
           ) : (
             <>
               Verify email
-              <span className="text-lg">
+              <span className="text-lg transition-transform group-hover:translate-x-1">
                 →
               </span>
             </>
@@ -676,7 +648,7 @@ function VerifyEmailContent() {
               cooldown > 0 ||
               !email
             }
-            className="mt-2 text-xs font-black text-[#635bff] transition hover:text-[#5147e8] disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-2 text-xs font-black text-[#635BFF] transition hover:text-[#5147E8] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {resending
               ? "Sending new code..."
@@ -687,7 +659,7 @@ function VerifyEmailContent() {
         </div>
       </form>
 
-      {/* SECURITY NOTE */}
+      {/* SECURITY */}
 
       <div className="mt-7 flex items-start gap-3 rounded-2xl border border-emerald-100 bg-emerald-50/60 p-4">
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-xs font-black text-emerald-600">
@@ -700,19 +672,18 @@ function VerifyEmailContent() {
           </p>
 
           <p className="mt-1 text-[11px] leading-5 text-emerald-700/70">
-            PayNova will never ask you to send
-            your verification code to another
-            person.
+            PayNova will never ask you to send your
+            verification code to another person.
           </p>
         </div>
       </div>
 
-      {/* HELP */}
+      {/* BACK */}
 
       <div className="mt-6 text-center">
         <Link
           href="/register"
-          className="text-xs font-bold text-gray-400 transition hover:text-[#635bff]"
+          className="text-xs font-bold text-gray-400 transition hover:text-[#635BFF]"
         >
           ← Return to registration
         </Link>
@@ -721,14 +692,9 @@ function VerifyEmailContent() {
   );
 }
 
-/*
- * ============================================================
- * PAGE
- *
- * useSearchParams() lives inside VerifyEmailContent,
- * which is rendered inside Suspense.
- * ============================================================
- */
+/* ============================================================
+   PAGE WRAPPER
+============================================================ */
 
 export default function VerifyEmailPage() {
   return (
@@ -738,11 +704,9 @@ export default function VerifyEmailPage() {
   );
 }
 
-/*
- * ============================================================
- * FRIENDLY VERIFICATION ERRORS
- * ============================================================
- */
+/* ============================================================
+   FRIENDLY ERRORS
+============================================================ */
 
 function getFriendlyVerificationError(
   message: string,
@@ -766,7 +730,9 @@ function getFriendlyVerificationError(
   }
 
   if (
-    normalized.includes("already verified")
+    normalized.includes(
+      "already verified",
+    )
   ) {
     return "Your email address has already been verified. You can sign in to PayNova.";
   }
@@ -787,7 +753,8 @@ function getFriendlyVerificationError(
 
   if (
     normalized.includes("network") ||
-    normalized.includes("failed to fetch")
+    normalized.includes("failed to fetch") ||
+    normalized.includes("unable to connect")
   ) {
     return "Unable to connect to PayNova. Please check your internet connection and try again.";
   }
@@ -795,5 +762,35 @@ function getFriendlyVerificationError(
   return (
     message ||
     "Unable to verify your email address. Please try again."
+  );
+}
+
+/* ============================================================
+   ICONS
+============================================================ */
+
+function EmailIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <rect
+        x="3"
+        y="5"
+        width="18"
+        height="14"
+        rx="2.5"
+      />
+
+      <path
+        d="m4.5 7 7.5 6 7.5-6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
