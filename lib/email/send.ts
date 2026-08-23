@@ -17,7 +17,7 @@ export async function sendEmail({
   const recipients = Array.isArray(to) ? to : [to];
 
   const { data, error } = await resend.emails.send({
-    from: resendFrom,
+    from: resendFrom(),
     to: recipients,
     subject,
     html,
