@@ -152,7 +152,7 @@ function Icon({
       return (
         <svg {...common}>
           <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-1.7-1.7.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H6.6v-2.4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L8 7.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0-1.6 1h.2V13h-.2a1.7 1.7 0 0 0-1.6 1Z" />
+          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-1.7-1.7.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H6.6v-2.4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L8 7.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V13h-.2a1.7 1.7 0 0 0-1.6 1Z" />
         </svg>
       );
 
@@ -329,25 +329,15 @@ export default function DashboardPage() {
   const pathname = usePathname();
 
   const [authChecking, setAuthChecking] = useState(true);
-
   const [user, setUser] =
     useState<ReturnType<typeof getStoredUser>>(null);
-
   const [wallet, setWallet] = useState<Wallet | null>(null);
-
-  const [transactions, setTransactions] = useState<
-    Transaction[]
-  >([]);
-
+  const [transactions, setTransactions] =
+    useState<Transaction[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-
   const [balanceVisible, setBalanceVisible] =
     useState(true);
-
-  /* ==========================================================
-     AUTH
-  ========================================================== */
 
   useEffect(() => {
     const token = getAccessToken();
@@ -363,12 +353,10 @@ export default function DashboardPage() {
     setAuthChecking(false);
   }, [router]);
 
-  /* ==========================================================
-     SESSION MONITOR
-  ========================================================== */
-
   useEffect(() => {
-    if (authChecking) return;
+    if (authChecking) {
+      return;
+    }
 
     const checkAuthentication = () => {
       const token = getAccessToken();
@@ -385,12 +373,10 @@ export default function DashboardPage() {
       5000,
     );
 
-    return () => window.clearInterval(interval);
+    return () => {
+      window.clearInterval(interval);
+    };
   }, [authChecking, router]);
-
-  /* ==========================================================
-     LOAD DASHBOARD
-  ========================================================== */
 
   const loadDashboard = useCallback(async () => {
     const token = getAccessToken();
@@ -442,13 +428,9 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!authChecking) {
-      loadDashboard();
+      void loadDashboard();
     }
   }, [authChecking, loadDashboard]);
-
-  /* ==========================================================
-     LOGOUT
-  ========================================================== */
 
   function handleLogout() {
     clearAuthSession();
@@ -458,31 +440,18 @@ export default function DashboardPage() {
     router.replace("/login");
   }
 
-  /* ==========================================================
-     LOADING
-  ========================================================== */
-
-  if (authChecking) {
-    return <DashboardLoading />;
-  }
-
-  /* ==========================================================
-     USER
-  ========================================================== */
+  /*
+   * IMPORTANT:
+   * Keep every hook above this point.
+   * The previous useMemo was below the authChecking
+   * conditional return, which caused React's hook-order error.
+   */
+  const recentTransactions = useMemo(
+    () => transactions.slice(0, 4),
+    [transactions],
+  );
 
   const firstName = user?.first_name || "there";
-
-  const fullName =
-    `${user?.first_name || ""} ${
-      user?.last_name || ""
-    }`.trim() || firstName;
-
-  const userInitial =
-    firstName.charAt(0).toUpperCase();
-
-  /* ==========================================================
-     BALANCES
-  ========================================================== */
 
   const availableBalance =
     Number(wallet?.available_balance ?? 0);
@@ -501,14 +470,8 @@ export default function DashboardPage() {
     taskBalance +
     investmentBalance;
 
-  const recentTransactions = useMemo(
-    () => transactions.slice(0, 4),
-    [transactions],
-  );
-
-  /* ==========================================================
-     DATE
-  ========================================================== */
+  const userInitial =
+    firstName.charAt(0).toUpperCase();
 
   const today = new Intl.DateTimeFormat("en-NG", {
     weekday: "short",
@@ -516,29 +479,20 @@ export default function DashboardPage() {
     month: "short",
   }).format(new Date());
 
+  if (authChecking) {
+    return <DashboardLoading />;
+  }
+
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#050b14] text-[#0b1728]">
       <CommunityPrompt />
 
-      {/* ======================================================
-          BACKGROUND
-      ====================================================== */}
-
       <div className="pointer-events-none fixed inset-0 z-0">
         <div className="absolute left-[-100px] top-[-120px] h-[300px] w-[300px] rounded-full bg-[#12365e]/30 blur-[110px]" />
-
         <div className="absolute right-[-120px] top-[35%] h-[300px] w-[300px] rounded-full bg-[#102d50]/20 blur-[120px]" />
       </div>
 
-      {/* ======================================================
-          MOBILE APP SHELL
-      ====================================================== */}
-
       <div className="relative z-10 mx-auto min-h-screen w-full max-w-[620px] bg-[#f5f7fa] shadow-2xl shadow-black/30">
-        {/* ====================================================
-            TOP HEADER
-        ==================================================== */}
-
         <header className="sticky top-0 z-30 border-b border-[#dce3eb] bg-[#f5f7fa]/95 backdrop-blur-xl">
           <div className="flex h-[68px] items-center justify-between px-5">
             <PayNovaLogo />
@@ -565,15 +519,7 @@ export default function DashboardPage() {
           </div>
         </header>
 
-        {/* ====================================================
-            CONTENT
-        ==================================================== */}
-
         <div className="px-4 pb-[118px] pt-5 sm:px-5">
-          {/* ==================================================
-              GREETING + DATE
-          ================================================== */}
-
           <section className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold text-[#6f8093]">
@@ -586,23 +532,15 @@ export default function DashboardPage() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#dce3eb] bg-white px-3 py-2 text-[9px] font-bold text-[#65778a] shadow-sm">
-              <Icon
-                name="calendar"
-                size={12}
-              />
-
+              <Icon name="calendar" size={12} />
               {today}
             </div>
           </section>
 
-          {/* ==================================================
-              ERROR
-          ================================================== */}
-
           {error && (
             <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4">
               <p className="text-xs font-black text-red-700">
-                Dashboard couldn't load
+                Dashboard couldn&apos;t load
               </p>
 
               <p className="mt-1 text-[10px] leading-4 text-red-500">
@@ -611,7 +549,7 @@ export default function DashboardPage() {
 
               <button
                 type="button"
-                onClick={loadDashboard}
+                onClick={() => void loadDashboard()}
                 disabled={loading}
                 className="mt-3 rounded-lg bg-red-600 px-3 py-2 text-[10px] font-black text-white disabled:opacity-50"
               >
@@ -620,14 +558,8 @@ export default function DashboardPage() {
             </div>
           )}
 
-          {/* ==================================================
-              FINANCIAL OVERVIEW
-          ================================================== */}
-
           <section className="mt-6">
             <div className="relative overflow-hidden rounded-[28px] bg-white p-5 shadow-[0_14px_45px_rgba(15,35,58,.09)]">
-              {/* Wallet watermark */}
-
               <div className="pointer-events-none absolute -right-8 -top-4 opacity-[0.045]">
                 <svg
                   width="190"
@@ -720,21 +652,15 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* ==================================================
-              QUICK ACTIONS
-          ================================================== */}
-
           <section className="mt-7">
-            <div className="flex items-end justify-between">
-              <div>
-                <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7890aa]">
-                  Quick actions
-                </p>
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#7890aa]">
+                Quick actions
+              </p>
 
-                <h2 className="mt-1 text-[17px] font-black tracking-[-0.035em] text-[#0b1f3a]">
-                  What do you need?
-                </h2>
-              </div>
+              <h2 className="mt-1 text-[17px] font-black tracking-[-0.035em] text-[#0b1f3a]">
+                What do you need?
+              </h2>
             </div>
 
             <div className="mt-4 grid grid-cols-2 gap-3">
@@ -772,10 +698,6 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* ==================================================
-              AVAILABLE BALANCE
-          ================================================== */}
-
           <section className="mt-4">
             <Link
               href="/wallet"
@@ -803,16 +725,9 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <Icon
-                name="chevron"
-                size={17}
-              />
+              <Icon name="chevron" size={17} />
             </Link>
           </section>
-
-          {/* ==================================================
-              RECENT ACTIVITY
-          ================================================== */}
 
           <section className="mt-7">
             <div className="flex items-center justify-between">
@@ -857,10 +772,6 @@ export default function DashboardPage() {
             </div>
           </section>
 
-          {/* ==================================================
-              ACCOUNT STATUS
-          ================================================== */}
-
           <section className="mt-5">
             <Link
               href="/settings"
@@ -868,10 +779,7 @@ export default function DashboardPage() {
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3ee] text-[#26734a]">
-                  <Icon
-                    name="shield"
-                    size={17}
-                  />
+                  <Icon name="shield" size={17} />
                 </div>
 
                 <div>
@@ -887,69 +795,40 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <Icon
-                name="chevron"
-                size={16}
-              />
+              <Icon name="chevron" size={16} />
             </Link>
           </section>
 
-          {/* ==================================================
-              REFRESH
-          ================================================== */}
-
           <button
             type="button"
-            onClick={loadDashboard}
+            onClick={() => void loadDashboard()}
             disabled={loading}
             className="mx-auto mt-6 flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-black text-[#7b8b9d] disabled:opacity-50"
           >
-            <Icon
-              name="refresh"
-              size={13}
-            />
+            <Icon name="refresh" size={13} />
 
             {loading
               ? "Refreshing..."
               : "Refresh dashboard"}
           </button>
 
-          {/* ==================================================
-              LOGOUT
-          ================================================== */}
-
           <button
             type="button"
             onClick={handleLogout}
             className="mx-auto mt-1 flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold text-[#a3adb8]"
           >
-            <Icon
-              name="logout"
-              size={13}
-            />
-
+            <Icon name="logout" size={13} />
             Log out
           </button>
         </div>
-
-        {/* ====================================================
-            FLOATING HELP
-        ==================================================== */}
 
         <Link
           href="/support"
           aria-label="Open PayNova support"
           className="fixed bottom-[88px] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#0b1f3a] text-white shadow-[0_12px_30px_rgba(6,25,47,.28)] transition active:scale-95"
         >
-          <Icon
-            name="help"
-            size={19}
-          />
+          <Icon name="help" size={19} />
         </Link>
-
-        {/* ====================================================
-            FIXED BOTTOM NAV
-        ==================================================== */}
 
         <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[620px] border-t border-[#dce3eb] bg-white/95 px-3 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 backdrop-blur-xl">
           <div className="grid grid-cols-4">
@@ -959,9 +838,7 @@ export default function DashboardPage() {
                 href={item.href}
                 label={item.label}
                 icon={item.icon}
-                active={
-                  pathname === item.href
-                }
+                active={pathname === item.href}
               />
             ))}
           </div>
@@ -1050,19 +927,11 @@ function QuickAction({
         <span
           className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
         >
-          <Icon
-            name={icon}
-            size={18}
-          />
+          <Icon name={icon} size={18} />
         </span>
 
-        <span
-          className={style.arrow}
-        >
-          <Icon
-            name="arrow"
-            size={13}
-          />
+        <span className={style.arrow}>
+          <Icon name="arrow" size={13} />
         </span>
       </div>
 
@@ -1143,7 +1012,8 @@ function TransactionRow({
   transaction: Transaction;
   balanceVisible: boolean;
 }) {
-  const amount = Number(transaction.amount);
+  const amount =
+    Number(transaction.amount);
 
   const type =
     transaction.transaction_type.toUpperCase();
@@ -1202,9 +1072,7 @@ function TransactionRow({
           {positive ? "+" : "−"}
 
           {balanceVisible
-            ? formatNaira(
-                Math.abs(amount),
-              )
+            ? formatNaira(Math.abs(amount))
             : "••••"}
         </p>
 
@@ -1228,10 +1096,7 @@ function EmptyTransactions() {
   return (
     <div className="px-5 py-9 text-center">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf2f7] text-[#55708c]">
-        <Icon
-          name="transactions"
-          size={20}
-        />
+        <Icon name="transactions" size={20} />
       </div>
 
       <p className="mt-3 text-xs font-black text-[#243a50]">
@@ -1248,11 +1113,7 @@ function EmptyTransactions() {
         href="/deposit"
         className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#0b1f3a] px-4 text-[9px] font-black text-white"
       >
-        <Icon
-          name="plus"
-          size={12}
-        />
-
+        <Icon name="plus" size={12} />
         Make a deposit
       </Link>
     </div>
@@ -1275,7 +1136,6 @@ function LoadingTransactions() {
 
           <div className="flex-1">
             <div className="h-2.5 w-28 rounded-full bg-[#edf1f5]" />
-
             <div className="mt-2 h-2 w-20 rounded-full bg-[#f1f3f6]" />
           </div>
 
@@ -1335,13 +1195,10 @@ function formatTransactionType(
 
 function formatDate(date: string) {
   try {
-    return new Intl.DateTimeFormat(
-      "en-NG",
-      {
-        day: "numeric",
-        month: "short",
-      },
-    ).format(new Date(date));
+    return new Intl.DateTimeFormat("en-NG", {
+      day: "numeric",
+      month: "short",
+    }).format(new Date(date));
   } catch {
     return "";
   }
