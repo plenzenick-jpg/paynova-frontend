@@ -4,87 +4,119 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   Home,
-  Wallet,
-  CheckSquare,
-  Menu,
+  WalletCards,
+  ListTodo,
+  TrendingUp,
 } from "lucide-react";
 
 type Props = {
   onMenuOpen: () => void;
 };
 
-const navigation = [
+const items = [
   {
-    label: "Home",
     href: "/dashboard",
+    label: "Home",
     icon: Home,
   },
   {
-    label: "Wallet",
     href: "/wallet",
-    icon: Wallet,
+    label: "Wallet",
+    icon: WalletCards,
   },
   {
-    label: "Tasks",
     href: "/tasks",
-    icon: CheckSquare,
+    label: "Tasks",
+    icon: ListTodo,
+  },
+  {
+    href: "/investments",
+    label: "Invest",
+    icon: TrendingUp,
   },
 ];
+
+function isItemActive(
+  pathname: string,
+  href: string,
+) {
+  if (href === "/dashboard") {
+    return pathname === "/dashboard";
+  }
+
+  return (
+    pathname === href ||
+    pathname.startsWith(`${href}/`)
+  );
+}
 
 export default function AppNavigation({
   onMenuOpen,
 }: Props) {
   const pathname = usePathname();
 
-  const isActive = (href: string) => {
-    if (href === "/dashboard") {
-      return pathname === "/dashboard";
-    }
-
-    return pathname.startsWith(href);
-  };
-
   return (
-    <nav
-      className="paynova-bottom-nav"
-      aria-label="App navigation"
-    >
-      <div className="paynova-bottom-nav-inner">
-        {navigation.map((item) => {
+    <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[620px] border-t border-[#dce3eb] bg-white/95 px-3 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 backdrop-blur-xl">
+      <div className="grid grid-cols-5">
+        {items.map((item) => {
           const Icon = item.icon;
-          const active = isActive(item.href);
+          const active = isItemActive(
+            pathname,
+            item.href,
+          );
 
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`paynova-bottom-nav-item ${
-                active ? "active" : ""
+              className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl transition ${
+                active
+                  ? "text-[#0b1f3a]"
+                  : "text-[#9aa5b1]"
               }`}
-              aria-current={active ? "page" : undefined}
             >
-              <Icon
-                aria-hidden="true"
-                strokeWidth={1.7}
-              />
+              <span
+                className={`flex h-8 w-10 items-center justify-center rounded-xl ${
+                  active
+                    ? "bg-[#e8eef5]"
+                    : ""
+                }`}
+              >
+                <Icon
+                  size={18}
+                  strokeWidth={
+                    active ? 2.1 : 1.7
+                  }
+                />
+              </span>
 
-              <span>{item.label}</span>
+              <span
+                className={`text-[8px] font-black ${
+                  active
+                    ? "text-[#0b1f3a]"
+                    : "text-[#9aa5b1]"
+                }`}
+              >
+                {item.label}
+              </span>
             </Link>
           );
         })}
 
         <button
           type="button"
-          className="paynova-bottom-nav-item"
           onClick={onMenuOpen}
-          aria-label="Open app menu"
+          className="flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl text-[#9aa5b1] transition active:scale-95"
         >
-          <Menu
-            aria-hidden="true"
-            strokeWidth={1.7}
-          />
+          <span className="flex h-8 w-10 items-center justify-center rounded-xl">
+            <span className="text-lg leading-none">
+              ☰
+            </span>
+          </span>
 
-          <span>Menu</span>
+          <span className="text-[8px] font-black">
+            Menu
+          </span>
         </button>
       </div>
     </nav>

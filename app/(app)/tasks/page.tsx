@@ -1,7 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import {
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 import {
   claimTask,
@@ -10,81 +14,177 @@ import {
   type TaskMarketplace,
 } from "@/lib/api";
 
-function formatNaira(value: string | number) {
-  const amount = typeof value === "number" ? value : Number(value);
+/* ============================================================
+   HELPERS
+============================================================ */
 
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+function formatNaira(
+  value: string | number,
+): string {
+  const amount =
+    typeof value === "number"
+      ? value
+      : Number(value);
+
+  return new Intl.NumberFormat(
+    "en-NG",
+    {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  ).format(
+    Number.isFinite(amount)
+      ? amount
+      : 0,
+  );
 }
 
-function formatCategory(category: string) {
+function formatCategory(
+  category: string,
+): string {
   return category
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(
+      /\b\w/g,
+      (letter) =>
+        letter.toUpperCase(),
+    );
 }
 
-function formatMinutes(minutes: number) {
-  if (minutes < 60) return `${minutes} min`;
+function formatMinutes(
+  minutes: number,
+): string {
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
 
-  const hours = Math.floor(minutes / 60);
-  const remaining = minutes % 60;
+  const hours =
+    Math.floor(minutes / 60);
+
+  const remaining =
+    minutes % 60;
 
   return remaining === 0
     ? `${hours} hr`
     : `${hours} hr ${remaining} min`;
 }
 
-function getCategoryIcon(category: string) {
-  const normalized = category.toLowerCase();
+function getCategoryIcon(
+  category: string,
+): string {
+  const normalized =
+    category.toLowerCase();
 
-  if (normalized.includes("telegram")) return "✈";
-  if (normalized.includes("whatsapp")) return "◉";
-  if (normalized.includes("social")) return "◎";
-  if (normalized.includes("survey")) return "☷";
-  if (normalized.includes("app")) return "▣";
+  if (
+    normalized.includes(
+      "telegram",
+    )
+  ) {
+    return "✈";
+  }
+
+  if (
+    normalized.includes(
+      "whatsapp",
+    )
+  ) {
+    return "◉";
+  }
+
+  if (
+    normalized.includes(
+      "social",
+    )
+  ) {
+    return "◎";
+  }
+
+  if (
+    normalized.includes(
+      "survey",
+    )
+  ) {
+    return "☷";
+  }
+
+  if (
+    normalized.includes("app")
+  ) {
+    return "▣";
+  }
 
   return "✓";
 }
 
-function getCategoryStyle(category: string) {
-  const normalized = category.toLowerCase();
+function getCategoryStyle(
+  category: string,
+): string {
+  const normalized =
+    category.toLowerCase();
 
-  if (normalized.includes("telegram")) {
-    return "bg-sky-500/10 text-sky-300 border-sky-400/15";
+  if (
+    normalized.includes(
+      "telegram",
+    )
+  ) {
+    return "bg-[#eaf3fb] text-[#3176b5] border-[#d7e8f5]";
   }
 
-  if (normalized.includes("whatsapp")) {
-    return "bg-emerald-500/10 text-emerald-300 border-emerald-400/15";
+  if (
+    normalized.includes(
+      "whatsapp",
+    )
+  ) {
+    return "bg-[#e9f5ef] text-[#31805a] border-[#d7ebe0]";
   }
 
-  if (normalized.includes("social")) {
-    return "bg-violet-500/10 text-violet-300 border-violet-400/15";
+  if (
+    normalized.includes(
+      "social",
+    )
+  ) {
+    return "bg-[#f0edfb] text-[#705fb0] border-[#e1dcf1]";
   }
 
-  if (normalized.includes("survey")) {
-    return "bg-amber-500/10 text-amber-300 border-amber-400/15";
+  if (
+    normalized.includes(
+      "survey",
+    )
+  ) {
+    return "bg-[#fff4e6] text-[#aa681d] border-[#f4e2ca]";
   }
 
-  return "bg-white/[0.05] text-white/60 border-white/[0.08]";
+  return "bg-[#f1f4f7] text-[#718296] border-[#e1e6eb]";
 }
 
-function getTierStyle(tier: string) {
-  const normalized = tier.toLowerCase();
+function getTierStyle(
+  tier: string,
+): string {
+  const normalized =
+    tier.toLowerCase();
 
-  if (normalized.includes("premium")) {
-    return "bg-amber-500/10 text-amber-300 border-amber-400/15";
+  if (
+    normalized.includes(
+      "premium",
+    )
+  ) {
+    return "bg-[#fff4e6] text-[#aa681d] border-[#f4e2ca]";
   }
 
-  if (normalized.includes("pro")) {
-    return "bg-violet-500/10 text-violet-300 border-violet-400/15";
+  if (
+    normalized.includes("pro")
+  ) {
+    return "bg-[#f0edfb] text-[#705fb0] border-[#e1dcf1]";
   }
 
-  return "bg-white/[0.05] text-white/50 border-white/[0.08]";
+  return "bg-[#f1f4f7] text-[#718296] border-[#e1e6eb]";
 }
+
+/* ============================================================
+   TASK CARD
+============================================================ */
 
 function TaskCard({
   task,
@@ -93,109 +193,132 @@ function TaskCard({
 }: {
   task: Task;
   claiming: boolean;
-  onClaim: (id: number) => void;
+  onClaim: (
+    id: number,
+  ) => void;
 }) {
   const isFull =
-    task.max_completions !== null &&
-    task.completion_count >= task.max_completions;
+    task.max_completions !==
+      null &&
+    task.completion_count >=
+      task.max_completions;
 
   const progress =
-    task.max_completions && task.max_completions > 0
+    task.max_completions &&
+    task.max_completions > 0
       ? Math.min(
-          (task.completion_count / task.max_completions) * 100,
+          (task.completion_count /
+            task.max_completions) *
+            100,
           100,
         )
       : 0;
 
   return (
-    <article className="group relative overflow-hidden rounded-[26px] border border-white/[0.07] bg-[#11151d] shadow-[0_20px_70px_rgba(0,0,0,0.22)] transition duration-300 hover:-translate-y-1 hover:border-violet-400/20 hover:bg-[#131821]">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-violet-400/70 to-transparent opacity-70" />
+    <article className="group overflow-hidden rounded-[22px] border border-[#dfe5eb] bg-white shadow-[0_6px_24px_rgba(15,35,58,.045)] transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+      <div className="h-1 bg-[#285b8f]" />
 
-      <div className="p-5 sm:p-6">
-        <div className="flex items-start justify-between gap-3">
+      <div className="p-4 sm:p-5">
+        <div className="flex items-start justify-between gap-2">
           <span
-            className={`rounded-full border px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.12em] ${getCategoryStyle(
+            className={`rounded-full border px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.11em] ${getCategoryStyle(
               task.category,
             )}`}
           >
-            {formatCategory(task.category)}
+            {formatCategory(
+              task.category,
+            )}
           </span>
 
           <span
-            className={`rounded-full border px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] ${getTierStyle(
+            className={`rounded-full border px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] ${getTierStyle(
               task.tier,
             )}`}
           >
-            {formatCategory(task.tier)}
+            {formatCategory(
+              task.tier,
+            )}
           </span>
         </div>
 
-        <div className="mt-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-violet-400/10 bg-violet-500/10 text-lg text-violet-300">
-          {getCategoryIcon(task.category)}
+        <div className="mt-5 flex h-11 w-11 items-center justify-center rounded-xl bg-[#eaf3fb] text-base font-black text-[#285b8f]">
+          {getCategoryIcon(
+            task.category,
+          )}
         </div>
 
-        <h3 className="mt-5 line-clamp-2 min-h-[48px] text-lg font-black tracking-[-0.03em] text-white">
+        <h3 className="mt-4 line-clamp-2 min-h-[42px] text-[16px] font-black tracking-[-0.03em] text-[#0b1f3a]">
           {task.title}
         </h3>
 
-        <p className="mt-2 line-clamp-3 min-h-[60px] text-xs leading-5 text-white/40">
+        <p className="mt-2 line-clamp-3 min-h-[55px] text-[10px] leading-5 text-[#8795a4]">
           {task.description}
         </p>
 
-        <div className="mt-5 rounded-2xl border border-violet-400/10 bg-gradient-to-br from-violet-500/[0.09] to-blue-500/[0.04] p-4">
-          <p className="text-[9px] font-black uppercase tracking-[0.15em] text-violet-300/60">
+        <div className="mt-4 rounded-[18px] border border-[#dfe8f1] bg-[#f5f9fc] p-3.5">
+          <p className="text-[8px] font-black uppercase tracking-[0.13em] text-[#7890aa]">
             Reward
           </p>
 
           <div className="mt-1 flex items-center justify-between gap-3">
-            <p className="text-2xl font-black tracking-[-0.04em] text-white">
-              {formatNaira(task.reward)}
+            <p className="text-[21px] font-black tracking-[-0.04em] text-[#0b1f3a]">
+              {formatNaira(
+                task.reward,
+              )}
             </p>
 
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.05] text-sm font-black text-violet-300">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white text-[11px] font-black text-[#285b8f] shadow-sm">
               ₦
             </span>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/25">
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="rounded-[15px] border border-[#edf0f3] bg-[#f8fafc] p-3">
+            <p className="text-[7px] font-black uppercase tracking-[0.11em] text-[#9aa6b2]">
               Time
             </p>
 
-            <p className="mt-1 truncate text-xs font-black text-white/70">
-              {formatMinutes(task.claim_duration_minutes)}
+            <p className="mt-1 text-[10px] font-black text-[#42566c]">
+              {formatMinutes(
+                task.claim_duration_minutes,
+              )}
             </p>
           </div>
 
-          <div className="rounded-xl border border-white/[0.06] bg-white/[0.025] p-3">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/25">
+          <div className="rounded-[15px] border border-[#edf0f3] bg-[#f8fafc] p-3">
+            <p className="text-[7px] font-black uppercase tracking-[0.11em] text-[#9aa6b2]">
               Verification
             </p>
 
-            <p className="mt-1 truncate text-xs font-black text-white/70">
-              {formatCategory(task.verification_type)}
+            <p className="mt-1 truncate text-[10px] font-black text-[#42566c]">
+              {formatCategory(
+                task.verification_type,
+              )}
             </p>
           </div>
         </div>
 
-        {task.max_completions !== null && (
-          <div className="mt-5">
-            <div className="flex items-center justify-between text-[9px]">
-              <span className="font-bold text-white/25">
+        {task.max_completions !==
+          null && (
+          <div className="mt-4">
+            <div className="flex items-center justify-between text-[8px]">
+              <span className="font-bold text-[#9aa6b2]">
                 Availability
               </span>
 
-              <span className="font-black text-white/55">
-                {task.completion_count}/{task.max_completions}
+              <span className="font-black text-[#667789]">
+                {task.completion_count}/
+                {task.max_completions}
               </span>
             </div>
 
-            <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[#edf1f5]">
               <div
-                className="h-full rounded-full bg-violet-500 transition-all duration-500"
-                style={{ width: `${progress}%` }}
+                className="h-full rounded-full bg-[#285b8f] transition-all duration-500"
+                style={{
+                  width: `${progress}%`,
+                }}
               />
             </div>
           </div>
@@ -203,13 +326,13 @@ function TaskCard({
 
         <div className="mt-4 flex flex-wrap gap-2">
           {task.proof_required && (
-            <span className="rounded-full border border-emerald-400/10 bg-emerald-500/[0.07] px-2.5 py-1.5 text-[9px] font-black text-emerald-300">
+            <span className="rounded-full bg-emerald-50 px-2.5 py-1.5 text-[8px] font-black text-emerald-700">
               ✓ Proof required
             </span>
           )}
 
           {task.allow_repeat && (
-            <span className="rounded-full border border-violet-400/10 bg-violet-500/[0.07] px-2.5 py-1.5 text-[9px] font-black text-violet-300">
+            <span className="rounded-full bg-[#f0edfb] px-2.5 py-1.5 text-[8px] font-black text-[#705fb0]">
               Repeatable
             </span>
           )}
@@ -217,13 +340,17 @@ function TaskCard({
 
         <button
           type="button"
-          disabled={claiming || isFull}
-          onClick={() => onClaim(task.id)}
-          className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-violet-600 px-4 py-3 text-xs font-black text-white shadow-lg shadow-violet-600/20 transition hover:bg-violet-500 active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-white/[0.07] disabled:text-white/25 disabled:shadow-none"
+          disabled={
+            claiming || isFull
+          }
+          onClick={() =>
+            onClaim(task.id)
+          }
+          className="mt-5 flex min-h-11 w-full items-center justify-center gap-2 rounded-[16px] bg-[#0b1f3a] px-4 py-3 text-[10px] font-black text-white shadow-[0_8px_20px_rgba(11,31,58,.12)] transition active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-[#eef1f4] disabled:text-[#a1abb5] disabled:shadow-none"
         >
           {claiming ? (
             <>
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/20 border-t-white" />
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
               Claiming...
             </>
           ) : isFull ? (
@@ -240,56 +367,166 @@ function TaskCard({
   );
 }
 
+/* ============================================================
+   TASK SKELETON
+============================================================ */
+
 function TaskSkeleton() {
   return (
-    <div className="rounded-[26px] border border-white/[0.06] bg-[#11151d] p-5 sm:p-6">
+    <div className="rounded-[22px] border border-[#dfe5eb] bg-white p-5 shadow-sm">
       <div className="animate-pulse">
         <div className="flex justify-between">
-          <div className="h-7 w-24 rounded-full bg-white/[0.05]" />
-          <div className="h-7 w-16 rounded-full bg-white/[0.05]" />
+          <div className="h-6 w-24 rounded-full bg-[#edf1f5]" />
+
+          <div className="h-6 w-16 rounded-full bg-[#edf1f5]" />
         </div>
 
-        <div className="mt-6 h-12 w-12 rounded-2xl bg-white/[0.05]" />
+        <div className="mt-5 h-11 w-11 rounded-xl bg-[#edf1f5]" />
 
-        <div className="mt-5 h-5 w-3/4 rounded bg-white/[0.05]" />
+        <div className="mt-4 h-4 w-3/4 rounded bg-[#edf1f5]" />
 
         <div className="mt-3 space-y-2">
-          <div className="h-3 rounded bg-white/[0.04]" />
-          <div className="h-3 w-5/6 rounded bg-white/[0.04]" />
-          <div className="h-3 w-2/3 rounded bg-white/[0.04]" />
+          <div className="h-2.5 rounded bg-[#f1f3f6]" />
+          <div className="h-2.5 w-5/6 rounded bg-[#f1f3f6]" />
+          <div className="h-2.5 w-2/3 rounded bg-[#f1f3f6]" />
         </div>
 
-        <div className="mt-5 h-20 rounded-2xl bg-white/[0.05]" />
+        <div className="mt-5 h-20 rounded-[18px] bg-[#edf1f5]" />
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          <div className="h-16 rounded-xl bg-white/[0.04]" />
-          <div className="h-16 rounded-xl bg-white/[0.04]" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <div className="h-16 rounded-[15px] bg-[#edf1f5]" />
+          <div className="h-16 rounded-[15px] bg-[#edf1f5]" />
         </div>
 
-        <div className="mt-6 h-12 rounded-xl bg-white/[0.05]" />
+        <div className="mt-5 h-11 rounded-[16px] bg-[#edf1f5]" />
       </div>
     </div>
   );
 }
 
+/* ============================================================
+   NOTICE
+============================================================ */
+
+function TaskNotice({
+  type,
+  message,
+  onRetry,
+}: {
+  type: "error" | "success";
+  message: string;
+  onRetry?: () => void;
+}) {
+  const error =
+    type === "error";
+
+  return (
+    <div
+      role={
+        error
+          ? "alert"
+          : "status"
+      }
+      className={`rounded-[20px] border p-4 ${
+        error
+          ? "border-red-200 bg-red-50"
+          : "border-emerald-200 bg-emerald-50"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-black ${
+            error
+              ? "bg-red-100 text-red-600"
+              : "bg-emerald-100 text-emerald-600"
+          }`}
+        >
+          {error
+            ? "!"
+            : "✓"}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p
+            className={`text-xs font-black ${
+              error
+                ? "text-red-800"
+                : "text-emerald-800"
+            }`}
+          >
+            {error
+              ? "Task marketplace unavailable"
+              : "Task claimed successfully"}
+          </p>
+
+          <p
+            className={`mt-1 break-words text-[10px] leading-5 ${
+              error
+                ? "text-red-600"
+                : "text-emerald-700"
+            }`}
+          >
+            {message}
+          </p>
+        </div>
+
+        {error &&
+          onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="rounded-xl border border-red-200 bg-white px-3 py-2 text-[9px] font-black text-red-700"
+            >
+              Retry
+            </button>
+          )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   PAGE
+============================================================ */
+
 export default function TasksPage() {
   const [marketplace, setMarketplace] =
-    useState<TaskMarketplace | null>(null);
+    useState<TaskMarketplace | null>(
+      null,
+    );
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
-  const [claimingTaskId, setClaimingTaskId] =
-    useState<number | null>(null);
+  const [loading, setLoading] =
+    useState(true);
 
-  const [selectedCategory, setSelectedCategory] =
-    useState("All");
+  const [error, setError] =
+    useState("");
+
+  const [success, setSuccess] =
+    useState("");
+
+  const [
+    claimingTaskId,
+    setClaimingTaskId,
+  ] = useState<number | null>(
+    null,
+  );
+
+  const [
+    selectedCategory,
+    setSelectedCategory,
+  ] = useState("All");
+
+  /* ==========================================================
+     LOAD TASKS
+  ========================================================== */
 
   async function loadTasks() {
     try {
+      setLoading(true);
       setError("");
 
-      const data = await getTasks();
+      const data =
+        await getTasks();
 
       setMarketplace(data);
     } catch (err) {
@@ -307,14 +544,23 @@ export default function TasksPage() {
     void loadTasks();
   }, []);
 
-  async function handleClaim(taskId: number) {
+  /* ==========================================================
+     CLAIM
+  ========================================================== */
+
+  async function handleClaim(
+    taskId: number,
+  ) {
     setError("");
     setSuccess("");
 
     try {
-      setClaimingTaskId(taskId);
+      setClaimingTaskId(
+        taskId,
+      );
 
-      const claim = await claimTask(taskId);
+      const claim =
+        await claimTask(taskId);
 
       setSuccess(
         `Task claimed successfully. Claim #${claim.id} is now active.`,
@@ -328,345 +574,424 @@ export default function TasksPage() {
           : "Unable to claim this task.",
       );
     } finally {
-      setClaimingTaskId(null);
+      setClaimingTaskId(
+        null,
+      );
     }
   }
 
-  const categories = useMemo(() => {
-    if (!marketplace) return ["All"];
+  /* ==========================================================
+     CATEGORIES
+  ========================================================== */
 
-    return [
-      "All",
-      ...Array.from(
-        new Set(
-          marketplace.tasks.map(
-            (task) => task.category,
+  const categories =
+    useMemo(() => {
+      if (!marketplace) {
+        return ["All"];
+      }
+
+      return [
+        "All",
+        ...Array.from(
+          new Set(
+            marketplace.tasks.map(
+              (task) =>
+                task.category,
+            ),
           ),
         ),
-      ),
-    ];
-  }, [marketplace]);
+      ];
+    }, [marketplace]);
 
-  const filteredTasks = useMemo(() => {
-    if (!marketplace) return [];
+  const filteredTasks =
+    useMemo(() => {
+      if (!marketplace) {
+        return [];
+      }
 
-    if (selectedCategory === "All") {
-      return marketplace.tasks;
-    }
+      if (
+        selectedCategory ===
+        "All"
+      ) {
+        return marketplace.tasks;
+      }
 
-    return marketplace.tasks.filter(
-      (task) =>
-        task.category === selectedCategory,
-    );
-  }, [marketplace, selectedCategory]);
+      return marketplace.tasks.filter(
+        (task) =>
+          task.category ===
+          selectedCategory,
+      );
+    }, [
+      marketplace,
+      selectedCategory,
+    ]);
+
+  /* ==========================================================
+     RENDER
+  ========================================================== */
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#080b10] text-white">
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-[10%] top-[-10%] h-[420px] w-[420px] rounded-full bg-violet-600/[0.07] blur-[120px]" />
-        <div className="absolute right-[-10%] top-[25%] h-[360px] w-[360px] rounded-full bg-blue-500/[0.05] blur-[120px]" />
-      </div>
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] text-[#0b1728]">
+      <div className="mx-auto w-full max-w-[620px]">
+        <div className="px-4 pb-8 pt-5 sm:px-5">
+          {/* ==================================================
+              INTRO
+          ================================================== */}
 
-      <div className="relative mx-auto w-full max-w-[1380px] px-4 py-6 sm:px-6 lg:px-8 lg:py-10">
-        <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
-          <div className="min-w-0">
+          <header className="mb-6">
             <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-violet-400 shadow-[0_0_12px_rgba(167,139,250,0.8)]" />
+              <span className="h-1.5 w-1.5 rounded-full bg-[#285b8f]" />
 
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-300/70">
+              <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#7890aa]">
                 PayNova Task Wallet
               </p>
             </div>
 
-            <h1 className="mt-3 max-w-3xl text-3xl font-black tracking-[-0.055em] text-white sm:text-4xl lg:text-5xl">
-              Turn your time into
-              <span className="bg-gradient-to-r from-violet-300 via-purple-400 to-blue-400 bg-clip-text text-transparent">
-                {" "}
-                earnings.
-              </span>
+            <h1 className="mt-2 text-[27px] font-black tracking-[-0.055em] text-[#0b1f3a]">
+              Turn your time into earnings.
             </h1>
 
-            <p className="mt-4 max-w-2xl text-sm leading-6 text-white/40">
+            <p className="mt-1.5 max-w-[500px] text-[11px] leading-5 text-[#8795a4]">
               Complete verified tasks, submit proof when
-              required and receive your rewards through
-              your PayNova wallet.
+              required and receive your rewards through your
+              PayNova wallet.
             </p>
-          </div>
 
-          <Link
-            href="/tasks/history"
-            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.035] px-5 py-3 text-xs font-black text-white/70 transition hover:border-violet-400/20 hover:bg-white/[0.06] hover:text-white"
-          >
-            Task history
-            <span className="ml-2 text-violet-300">→</span>
-          </Link>
-        </header>
-
-        {error && (
-          <div className="mt-7 flex flex-col gap-3 rounded-2xl border border-red-400/10 bg-red-500/[0.06] p-4 text-xs font-semibold text-red-300 sm:flex-row sm:items-center sm:justify-between">
-            <span>{error}</span>
-
-            <button
-              type="button"
-              onClick={() => void loadTasks()}
-              className="rounded-xl bg-white/[0.06] px-4 py-2.5 text-xs font-black text-white transition hover:bg-white/[0.1]"
+            <Link
+              href="/tasks/history"
+              className="mt-4 inline-flex min-h-10 items-center justify-center rounded-xl bg-white px-4 text-[9px] font-black text-[#285b8f] shadow-sm"
             >
-              Retry
-            </button>
-          </div>
-        )}
+              Task history
+              <span className="ml-2">
+                →
+              </span>
+            </Link>
+          </header>
 
-        {success && (
-          <div className="mt-7 rounded-2xl border border-emerald-400/10 bg-emerald-500/[0.06] p-4 text-xs font-semibold text-emerald-300">
-            <span className="mr-2">✓</span>
-            {success}
-          </div>
-        )}
+          {/* ==================================================
+              ALERTS
+          ================================================== */}
 
-        {loading ? (
-          <section className="mt-8 rounded-[28px] border border-white/[0.07] bg-[#11151d] p-6 sm:p-8">
-            <div className="animate-pulse">
-              <div className="h-3 w-32 rounded bg-white/[0.05]" />
-              <div className="mt-5 h-8 w-72 max-w-full rounded bg-white/[0.05]" />
-
-              <div className="mt-3 h-4 w-full max-w-xl rounded bg-white/[0.04]" />
-
-              <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                <div className="h-20 rounded-2xl bg-white/[0.04]" />
-                <div className="h-20 rounded-2xl bg-white/[0.04]" />
-                <div className="h-20 rounded-2xl bg-white/[0.04]" />
-              </div>
+          {error && (
+            <div className="mb-4">
+              <TaskNotice
+                type="error"
+                message={error}
+                onRetry={() =>
+                  void loadTasks()
+                }
+              />
             </div>
-          </section>
-        ) : marketplace ? (
-          <>
-            <section className="mt-8 overflow-hidden rounded-[30px] border border-white/[0.07] bg-[#11151d] shadow-[0_30px_100px_rgba(0,0,0,0.25)]">
-              <div className="relative p-6 sm:p-8">
-                <div className="absolute right-0 top-0 h-48 w-48 rounded-full bg-violet-500/[0.07] blur-[70px]" />
+          )}
 
-                <div className="relative">
-                  <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            marketplace.is_open
-                              ? "bg-emerald-400 shadow-[0_0_12px_rgba(52,211,153,0.8)]"
-                              : "bg-amber-400"
-                          }`}
-                        />
+          {success && (
+            <div className="mb-4">
+              <TaskNotice
+                type="success"
+                message={
+                  success
+                }
+              />
+            </div>
+          )}
 
-                        <p
-                          className={`text-[10px] font-black uppercase tracking-[0.18em] ${
-                            marketplace.is_open
-                              ? "text-emerald-300"
-                              : "text-amber-300"
-                          }`}
-                        >
-                          {marketplace.is_open
-                            ? "Marketplace open"
-                            : "Marketplace closed"}
-                        </p>
-                      </div>
+          {/* ==================================================
+              MARKETPLACE
+          ================================================== */}
 
-                      <h2 className="mt-3 text-2xl font-black tracking-[-0.04em] text-white sm:text-3xl">
-                        {marketplace.is_open
-                          ? "Your next earning opportunity is here."
-                          : "Task marketplace is closed."}
-                      </h2>
+          {loading ? (
+            <section className="rounded-[28px] border border-[#dfe5eb] bg-white p-5 shadow-sm sm:p-6">
+              <div className="animate-pulse">
+                <div className="h-3 w-32 rounded bg-[#edf1f5]" />
 
-                      <p className="mt-2 max-w-xl text-xs leading-6 text-white/35">
-                        {marketplace.is_open
-                          ? "Browse verified opportunities and choose a task that matches your available time."
-                          : "Come back when the marketplace opens to access new earning opportunities."}
-                      </p>
-                    </div>
+                <div className="mt-4 h-7 w-72 max-w-full rounded bg-[#edf1f5]" />
 
-                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-5 lg:min-w-[230px]">
-                      <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
-                        Nigeria time
-                      </p>
+                <div className="mt-3 h-3 w-full max-w-xl rounded bg-[#f1f3f6]" />
 
-                      <p className="mt-1 text-2xl font-black tracking-[-0.04em] text-white">
-                        {marketplace.current_time}
-                      </p>
-
-                      <p className="mt-1 text-[10px] text-white/30">
-                        9:00 AM — 6:00 PM
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
-                      <p className="text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
-                        Available tasks
-                      </p>
-
-                      <p className="mt-2 text-2xl font-black text-white">
-                        {marketplace.tasks.length}
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
-                      <p className="text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
-                        Completed today
-                      </p>
-
-                      <p className="mt-2 text-2xl font-black text-white">
-                        {marketplace.completed_today}
-                      </p>
-                    </div>
-
-                    <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
-                      <p className="text-[9px] font-black uppercase tracking-[0.14em] text-white/25">
-                        Daily limit
-                      </p>
-
-                      <p className="mt-2 text-2xl font-black text-white">
-                        {marketplace.daily_limit}
-                      </p>
-                    </div>
-                  </div>
+                <div className="mt-6 grid gap-3 sm:grid-cols-3">
+                  <div className="h-20 rounded-[18px] bg-[#f1f4f7]" />
+                  <div className="h-20 rounded-[18px] bg-[#f1f4f7]" />
+                  <div className="h-20 rounded-[18px] bg-[#f1f4f7]" />
                 </div>
               </div>
             </section>
+          ) : marketplace ? (
+            <>
+              {/* =================================================
+                  MARKETPLACE SUMMARY
+              ================================================= */}
 
-            {marketplace.is_open &&
-              marketplace.tasks.length > 0 && (
-                <>
-                  <section className="mt-8">
-                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                      <div>
-                        <p className="text-[10px] font-black uppercase tracking-[0.18em] text-white/25">
-                          Discover tasks
-                        </p>
+              <section className="rounded-[28px] border border-[#dfe5eb] bg-white p-5 shadow-[0_8px_28px_rgba(15,35,58,.045)] sm:p-6">
+                <div className="flex flex-col gap-5">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
+                          marketplace.is_open
+                            ? "bg-emerald-500"
+                            : "bg-amber-500"
+                        }`}
+                      />
 
-                        <h2 className="mt-1 text-xl font-black tracking-[-0.03em] text-white">
-                          Available opportunities
-                        </h2>
-                      </div>
-
-                      <span className="text-xs font-bold text-white/30">
-                        {filteredTasks.length}{" "}
-                        {filteredTasks.length === 1
-                          ? "opportunity"
-                          : "opportunities"}
-                      </span>
+                      <p
+                        className={`text-[9px] font-black uppercase tracking-[0.15em] ${
+                          marketplace.is_open
+                            ? "text-emerald-700"
+                            : "text-amber-700"
+                        }`}
+                      >
+                        {marketplace.is_open
+                          ? "Marketplace open"
+                          : "Marketplace closed"}
+                      </p>
                     </div>
 
-                    <div className="-mx-1 mt-5 flex gap-2 overflow-x-auto px-1 pb-2">
-                      {categories.map((category) => (
-                        <button
-                          key={category}
-                          type="button"
-                          onClick={() =>
-                            setSelectedCategory(category)
-                          }
-                          className={`min-h-10 shrink-0 rounded-xl px-4 py-2.5 text-[10px] font-black transition ${
-                            selectedCategory === category
-                              ? "bg-violet-600 text-white shadow-lg shadow-violet-600/20"
-                              : "border border-white/[0.07] bg-white/[0.025] text-white/40 hover:bg-white/[0.05] hover:text-white"
-                          }`}
-                        >
-                          {category === "All"
-                            ? "All tasks"
-                            : formatCategory(category)}
-                        </button>
-                      ))}
-                    </div>
-                  </section>
+                    <h2 className="mt-2 text-[20px] font-black tracking-[-0.04em] text-[#0b1f3a]">
+                      {marketplace.is_open
+                        ? "Your next earning opportunity is here."
+                        : "Task marketplace is closed."}
+                    </h2>
 
-                  <section className="mt-5">
-                    {filteredTasks.length === 0 ? (
-                      <div className="rounded-[26px] border border-dashed border-white/[0.09] bg-[#11151d] px-5 py-16 text-center">
-                        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-violet-500/10 text-xl text-violet-300">
-                          ✓
-                        </div>
-
-                        <h3 className="mt-5 text-lg font-black text-white">
-                          No tasks in this category
-                        </h3>
-
-                        <p className="mt-2 text-xs text-white/30">
-                          Try another category to discover
-                          more opportunities.
-                        </p>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSelectedCategory("All")
-                          }
-                          className="mt-5 rounded-xl bg-violet-600 px-5 py-3 text-xs font-black text-white"
-                        >
-                          View all tasks
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                        {filteredTasks.map((task) => (
-                          <TaskCard
-                            key={task.id}
-                            task={task}
-                            claiming={
-                              claimingTaskId === task.id
-                            }
-                            onClaim={handleClaim}
-                          />
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                </>
-              )}
-
-            {!marketplace.is_open && (
-              <section className="mt-8 rounded-[26px] border border-amber-400/10 bg-[#11151d] p-6 sm:p-8">
-                <div className="flex flex-col items-center text-center">
-                  <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/10 text-2xl text-amber-300">
-                    ◷
+                    <p className="mt-1.5 max-w-[500px] text-[10px] leading-5 text-[#8795a4]">
+                      {marketplace.is_open
+                        ? "Browse verified opportunities and choose a task that matches your available time."
+                        : "Come back when the marketplace opens to access new earning opportunities."}
+                    </p>
                   </div>
 
-                  <h3 className="mt-5 text-xl font-black text-white">
-                    Come back during task hours
-                  </h3>
+                  <div className="rounded-[20px] bg-[#f8fafc] p-4">
+                    <p className="text-[8px] font-black uppercase tracking-[0.13em] text-[#9aa6b2]">
+                      Nigeria time
+                    </p>
 
-                  <p className="mt-2 max-w-md text-xs leading-6 text-white/35">
-                    The Task Marketplace opens every day
-                    from 9:00 AM to 6:00 PM Nigeria time.
-                  </p>
+                    <p className="mt-1 text-2xl font-black tracking-[-0.04em] text-[#0b1f3a]">
+                      {
+                        marketplace.current_time
+                      }
+                    </p>
 
-                  <div className="mt-6 rounded-xl border border-white/[0.06] bg-white/[0.025] px-5 py-3 text-xs font-black text-white/50">
-                    Next opening:{" "}
-                    <span className="text-amber-300">
-                      9:00 AM
-                    </span>
+                    <p className="mt-1 text-[9px] text-[#9aa6b2]">
+                      9:00 AM — 6:00 PM
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-3 gap-2.5">
+                  <div className="rounded-[18px] border border-[#edf0f3] bg-[#f8fafc] p-3">
+                    <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#9aa6b2]">
+                      Available tasks
+                    </p>
+
+                    <p className="mt-2 text-xl font-black text-[#0b1f3a]">
+                      {
+                        marketplace.tasks
+                          .length
+                      }
+                    </p>
+                  </div>
+
+                  <div className="rounded-[18px] border border-[#edf0f3] bg-[#f8fafc] p-3">
+                    <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#9aa6b2]">
+                      Completed today
+                    </p>
+
+                    <p className="mt-2 text-xl font-black text-[#0b1f3a]">
+                      {
+                        marketplace.completed_today
+                      }
+                    </p>
+                  </div>
+
+                  <div className="rounded-[18px] border border-[#edf0f3] bg-[#f8fafc] p-3">
+                    <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#9aa6b2]">
+                      Daily limit
+                    </p>
+
+                    <p className="mt-2 text-xl font-black text-[#0b1f3a]">
+                      {
+                        marketplace.daily_limit
+                      }
+                    </p>
                   </div>
                 </div>
               </section>
-            )}
-          </>
-        ) : (
-          <div className="mt-8 rounded-[26px] border border-dashed border-white/[0.09] bg-[#11151d] px-5 py-16 text-center">
-            <h2 className="text-lg font-black text-white">
-              Unable to load Task Wallet
-            </h2>
 
-            <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-white/30">
-              We couldn't retrieve the marketplace right
-              now. Please try again.
-            </p>
+              {/* =================================================
+                  OPEN MARKETPLACE
+              ================================================= */}
 
-            <button
-              type="button"
-              onClick={() => void loadTasks()}
-              className="mt-5 rounded-xl bg-violet-600 px-5 py-3 text-xs font-black text-white shadow-lg shadow-violet-600/20"
-            >
-              Try again
-            </button>
-          </div>
-        )}
+              {marketplace.is_open &&
+                marketplace.tasks
+                  .length > 0 && (
+                  <>
+                    <section className="mt-7">
+                      <div className="flex items-end justify-between gap-3">
+                        <div>
+                          <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#7890aa]">
+                            Discover tasks
+                          </p>
+
+                          <h2 className="mt-1 text-[19px] font-black tracking-[-0.035em] text-[#0b1f3a]">
+                            Available opportunities
+                          </h2>
+                        </div>
+
+                        <span className="text-[9px] font-bold text-[#9aa6b2]">
+                          {
+                            filteredTasks.length
+                          }{" "}
+                          {filteredTasks.length ===
+                          1
+                            ? "opportunity"
+                            : "opportunities"}
+                        </span>
+                      </div>
+
+                      <div className="-mx-1 mt-4 flex gap-2 overflow-x-auto px-1 pb-1">
+                        {categories.map(
+                          (
+                            category,
+                          ) => (
+                            <button
+                              key={
+                                category
+                              }
+                              type="button"
+                              onClick={() =>
+                                setSelectedCategory(
+                                  category,
+                                )
+                              }
+                              className={`min-h-10 shrink-0 rounded-xl px-4 py-2.5 text-[9px] font-black transition ${
+                                selectedCategory ===
+                                category
+                                  ? "bg-[#0b1f3a] text-white shadow-sm"
+                                  : "border border-[#dfe5eb] bg-white text-[#718296]"
+                              }`}
+                            >
+                              {category ===
+                              "All"
+                                ? "All tasks"
+                                : formatCategory(
+                                    category,
+                                  )}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    </section>
+
+                    <section className="mt-4">
+                      {filteredTasks.length ===
+                      0 ? (
+                        <div className="rounded-[24px] border border-dashed border-[#dfe5eb] bg-white px-5 py-14 text-center shadow-sm">
+                          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[20px] bg-[#eaf3fb] text-lg text-[#285b8f]">
+                            ✓
+                          </div>
+
+                          <h3 className="mt-4 text-[15px] font-black text-[#243a50]">
+                            No tasks in this category
+                          </h3>
+
+                          <p className="mt-2 text-[10px] leading-5 text-[#9aa6b2]">
+                            Try another category to discover more
+                            opportunities.
+                          </p>
+
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSelectedCategory(
+                                "All",
+                              )
+                            }
+                            className="mt-5 rounded-xl bg-[#0b1f3a] px-5 py-3 text-[9px] font-black text-white"
+                          >
+                            View all tasks
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          {filteredTasks.map(
+                            (task) => (
+                              <TaskCard
+                                key={
+                                  task.id
+                                }
+                                task={
+                                  task
+                                }
+                                claiming={
+                                  claimingTaskId ===
+                                  task.id
+                                }
+                                onClaim={
+                                  handleClaim
+                                }
+                              />
+                            ),
+                          )}
+                        </div>
+                      )}
+                    </section>
+                  </>
+                )}
+
+              {/* =================================================
+                  CLOSED
+              ================================================= */}
+
+              {!marketplace.is_open && (
+                <section className="mt-5 rounded-[24px] border border-amber-200 bg-amber-50 p-6">
+                  <div className="flex flex-col items-center text-center">
+                    <div className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-amber-100 text-xl text-amber-700">
+                      ◷
+                    </div>
+
+                    <h3 className="mt-4 text-[16px] font-black text-amber-900">
+                      Come back during task hours
+                    </h3>
+
+                    <p className="mt-2 max-w-md text-[10px] leading-5 text-amber-800/65">
+                      The Task Marketplace opens every day from
+                      9:00 AM to 6:00 PM Nigeria time.
+                    </p>
+
+                    <div className="mt-5 rounded-xl border border-amber-200 bg-white px-5 py-3 text-[9px] font-black text-amber-800">
+                      Next opening:{" "}
+                      <span className="text-amber-700">
+                        9:00 AM
+                      </span>
+                    </div>
+                  </div>
+                </section>
+              )}
+            </>
+          ) : (
+            <div className="rounded-[24px] border border-dashed border-[#dfe5eb] bg-white px-5 py-14 text-center shadow-sm">
+              <h2 className="text-[16px] font-black text-[#243a50]">
+                Unable to load Task Wallet
+              </h2>
+
+              <p className="mx-auto mt-2 max-w-md text-[10px] leading-5 text-[#9aa6b2]">
+                We couldn't retrieve the marketplace right now.
+                Please try again.
+              </p>
+
+              <button
+                type="button"
+                onClick={() =>
+                  void loadTasks()
+                }
+                className="mt-5 rounded-xl bg-[#0b1f3a] px-5 py-3 text-[9px] font-black text-white"
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          <div className="h-2" />
+        </div>
       </div>
     </main>
   );

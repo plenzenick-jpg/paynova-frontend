@@ -4,7 +4,22 @@ import Link from "next/link";
 import {
   useEffect,
   useState,
+  type ReactNode,
 } from "react";
+import {
+  ArrowLeft,
+  Bell,
+  Check,
+  ChevronRight,
+  LockKeyhole,
+  Mail,
+  Save,
+  ShieldCheck,
+  Trash2,
+  User,
+  WalletCards,
+  X,
+} from "lucide-react";
 
 import {
   changeMyPassword,
@@ -36,19 +51,13 @@ type SettingsTab =
 ============================================================ */
 
 function getInitials(
-  firstName: string,
-  lastName: string,
+  firstName?: string,
+  lastName?: string,
 ) {
-  const first =
-    firstName?.charAt(0) || "";
+  const first = firstName?.charAt(0) ?? "";
+  const last = lastName?.charAt(0) ?? "";
 
-  const last =
-    lastName?.charAt(0) || "";
-
-  return (
-    `${first}${last}`.toUpperCase() ||
-    "U"
-  );
+  return `${first}${last}`.toUpperCase() || "U";
 }
 
 function maskAccountNumber(
@@ -58,11 +67,13 @@ function maskAccountNumber(
     return "Not configured";
   }
 
-  if (accountNumber.length <= 4) {
-    return accountNumber;
+  const clean = accountNumber.replace(/\s/g, "");
+
+  if (clean.length <= 4) {
+    return clean;
   }
 
-  return `•••• •••• ${accountNumber.slice(-4)}`;
+  return `•••• •••• ${clean.slice(-4)}`;
 }
 
 function formatDate(
@@ -78,13 +89,102 @@ function formatDate(
     return "—";
   }
 
-  return new Intl.DateTimeFormat(
-    "en-NG",
-    {
-      dateStyle: "medium",
-      timeStyle: "short",
-    },
-  ).format(date);
+  return new Intl.DateTimeFormat("en-NG", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+/* ============================================================
+   ICON
+============================================================ */
+
+type IconName =
+  | "user"
+  | "security"
+  | "wallet"
+  | "notifications"
+  | "mail"
+  | "check";
+
+function Icon({
+  name,
+  size = 18,
+}: {
+  name: IconName;
+  size?: number;
+}) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+
+  switch (name) {
+    case "user":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="8" r="3.5" />
+          <path d="M5 20a7 7 0 0 1 14 0" />
+        </svg>
+      );
+
+    case "security":
+      return (
+        <svg {...common}>
+          <path d="M12 3 20 6v5c0 5-3.2 8.5-8 10-4.8-1.5-8-5-8-10V6l8-3Z" />
+          <path d="m9 12 2 2 4-4" />
+        </svg>
+      );
+
+    case "wallet":
+      return (
+        <svg {...common}>
+          <path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H19a2 2 0 0 1 2 2v12H5a2 2 0 0 1-2-2V7.5Z" />
+          <path d="M3 8h17" />
+          <path d="M16 12h5v4h-5a2 2 0 1 1 0-4Z" />
+        </svg>
+      );
+
+    case "notifications":
+      return (
+        <svg {...common}>
+          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+          <path d="M10 21h4" />
+        </svg>
+      );
+
+    case "mail":
+      return (
+        <svg {...common}>
+          <rect
+            x="3"
+            y="5"
+            width="18"
+            height="14"
+            rx="2"
+          />
+          <path d="m3 7 9 6 9-6" />
+        </svg>
+      );
+
+    case "check":
+      return (
+        <svg {...common}>
+          <path d="m5 12 4.5 4.5L19 7" />
+        </svg>
+      );
+
+    default:
+      return null;
+  }
 }
 
 /* ============================================================
@@ -130,7 +230,7 @@ export default function SettingsPage() {
   const [success, setSuccess] =
     useState("");
 
-  /* PROFILE FORM */
+  /* PROFILE */
 
   const [firstName, setFirstName] =
     useState("");
@@ -138,7 +238,7 @@ export default function SettingsPage() {
   const [lastName, setLastName] =
     useState("");
 
-  /* WITHDRAWAL FORM */
+  /* WITHDRAWAL */
 
   const [bankName, setBankName] =
     useState("");
@@ -152,7 +252,7 @@ export default function SettingsPage() {
   const [bankCode, setBankCode] =
     useState("");
 
-  /* PASSWORD FORM */
+  /* PASSWORD */
 
   const [currentPassword, setCurrentPassword] =
     useState("");
@@ -164,7 +264,7 @@ export default function SettingsPage() {
     useState("");
 
   /* ============================================================
-     LOAD SETTINGS
+     LOAD
   ============================================================ */
 
   async function loadSettings() {
@@ -185,11 +285,11 @@ export default function SettingsPage() {
       setProfile(profileData);
 
       setFirstName(
-        profileData.first_name,
+        profileData.first_name ?? "",
       );
 
       setLastName(
-        profileData.last_name,
+        profileData.last_name ?? "",
       );
 
       setWithdrawalAccount(
@@ -198,19 +298,19 @@ export default function SettingsPage() {
 
       if (withdrawalData) {
         setBankName(
-          withdrawalData.bank_name,
+          withdrawalData.bank_name ?? "",
         );
 
         setAccountName(
-          withdrawalData.account_name,
+          withdrawalData.account_name ?? "",
         );
 
         setAccountNumber(
-          withdrawalData.account_number,
+          withdrawalData.account_number ?? "",
         );
 
         setBankCode(
-          withdrawalData.bank_code || "",
+          withdrawalData.bank_code ?? "",
         );
       } else {
         setBankName("");
@@ -238,7 +338,16 @@ export default function SettingsPage() {
   }, []);
 
   /* ============================================================
-     PROFILE
+     FEEDBACK
+  ============================================================ */
+
+  function clearMessages() {
+    setError("");
+    setSuccess("");
+  }
+
+  /* ============================================================
+     PROFILE SAVE
   ============================================================ */
 
   async function handleProfileSave() {
@@ -248,24 +357,20 @@ export default function SettingsPage() {
     const cleanLastName =
       lastName.trim();
 
+    clearMessages();
+
     if (!cleanFirstName) {
-      setError(
-        "First name is required.",
-      );
+      setError("First name is required.");
       return;
     }
 
     if (!cleanLastName) {
-      setError(
-        "Last name is required.",
-      );
+      setError("Last name is required.");
       return;
     }
 
     try {
       setSavingProfile(true);
-      setError("");
-      setSuccess("");
 
       const response =
         await updateMyProfile({
@@ -273,9 +378,7 @@ export default function SettingsPage() {
           last_name: cleanLastName,
         });
 
-      setProfile(
-        response.profile,
-      );
+      setProfile(response.profile);
 
       setFirstName(
         response.profile.first_name,
@@ -300,7 +403,9 @@ export default function SettingsPage() {
   }
 
   /* ============================================================
-     WITHDRAWAL ACCOUNT
+     WITHDRAWAL SAVE
+     NOTE:
+     No verification requirement.
   ============================================================ */
 
   async function handleWithdrawalSave() {
@@ -311,98 +416,81 @@ export default function SettingsPage() {
       accountName.trim();
 
     const cleanAccountNumber =
-      accountNumber.trim();
+      accountNumber
+        .trim()
+        .replace(/\s/g, "");
 
     const cleanBankCode =
       bankCode.trim();
 
+    clearMessages();
+
     if (!cleanBankName) {
-      setError(
-        "Bank name is required.",
-      );
+      setError("Bank name is required.");
       return;
     }
 
     if (!cleanAccountName) {
-      setError(
-        "Account name is required.",
-      );
+      setError("Account name is required.");
       return;
     }
 
     if (!cleanAccountNumber) {
-      setError(
-        "Account number is required.",
-      );
+      setError("Account number is required.");
       return;
     }
 
-    if (!/^\d+$/.test(cleanAccountNumber)) {
+    if (!/^\d{10}$/.test(cleanAccountNumber)) {
       setError(
-        "Account number must contain only digits.",
+        "Enter a valid 10-digit Nigerian bank account number.",
       );
       return;
     }
 
     try {
       setSavingWithdrawal(true);
-      setError("");
-      setSuccess("");
 
-      let updatedAccount:
-        | WithdrawalAccount
-        | null = null;
+      const payload = {
+        account_name: cleanAccountName,
+        account_number: cleanAccountNumber,
+        bank_name: cleanBankName,
+        bank_code:
+          cleanBankCode || null,
+      };
 
-      if (withdrawalAccount) {
-        updatedAccount =
-          await updateWithdrawalAccount({
-            account_name:
-              cleanAccountName,
-            account_number:
-              cleanAccountNumber,
-            bank_name:
-              cleanBankName,
-            bank_code:
-              cleanBankCode || null,
-          });
-      } else {
-        updatedAccount =
-          await createWithdrawalAccount({
-            account_name:
-              cleanAccountName,
-            account_number:
-              cleanAccountNumber,
-            bank_name:
-              cleanBankName,
-            bank_code:
-              cleanBankCode || null,
-          });
-      }
+      const savedAccount =
+        withdrawalAccount
+          ? await updateWithdrawalAccount(
+              payload,
+            )
+          : await createWithdrawalAccount(
+              payload,
+            );
 
       setWithdrawalAccount(
-        updatedAccount,
+        savedAccount,
       );
 
       setBankName(
-        updatedAccount.bank_name,
+        savedAccount.bank_name ?? "",
       );
 
       setAccountName(
-        updatedAccount.account_name,
+        savedAccount.account_name ?? "",
       );
 
       setAccountNumber(
-        updatedAccount.account_number,
+        savedAccount.account_number ?? "",
       );
 
       setBankCode(
-        updatedAccount.bank_code || "",
+        savedAccount.bank_code ?? "",
       );
 
       setSuccess(
         withdrawalAccount
           ? "Your withdrawal account was updated successfully."
-          : "Your withdrawal account was added successfully.",
+          : "Your withdrawal account was saved successfully.",
       );
     } catch (err) {
       setError(
@@ -415,10 +503,14 @@ export default function SettingsPage() {
     }
   }
 
+  /* ============================================================
+     DELETE WITHDRAWAL
+  ============================================================ */
+
   async function handleDeleteWithdrawalAccount() {
     const confirmed =
       window.confirm(
-        "Remove this withdrawal account? You will need to add another payout account before requesting a withdrawal.",
+        "Remove this withdrawal account?",
       );
 
     if (!confirmed) {
@@ -427,15 +519,11 @@ export default function SettingsPage() {
 
     try {
       setSavingWithdrawal(true);
-      setError("");
-      setSuccess("");
+      clearMessages();
 
       await deleteWithdrawalAccount();
 
-      setWithdrawalAccount(
-        null,
-      );
-
+      setWithdrawalAccount(null);
       setBankName("");
       setAccountName("");
       setAccountNumber("");
@@ -460,6 +548,8 @@ export default function SettingsPage() {
   ============================================================ */
 
   async function handlePasswordSave() {
+    clearMessages();
+
     if (!currentPassword) {
       setError(
         "Enter your current password.",
@@ -486,8 +576,6 @@ export default function SettingsPage() {
 
     try {
       setSavingPassword(true);
-      setError("");
-      setSuccess("");
 
       await changeMyPassword({
         current_password:
@@ -523,34 +611,32 @@ export default function SettingsPage() {
   async function handleNotificationChange(
     key: keyof NotificationPreferences,
   ) {
+    const previous =
+      notifications;
+
     const next = {
       ...notifications,
       [key]: !notifications[key],
     };
 
     setNotifications(next);
+    clearMessages();
 
     try {
       setSavingNotifications(true);
-      setError("");
-      setSuccess("");
 
       const saved =
         await updateNotificationPreferences(
           next,
         );
 
-      setNotifications(
-        saved,
-      );
+      setNotifications(saved);
 
       setSuccess(
         "Notification preferences updated.",
       );
     } catch (err) {
-      setNotifications(
-        notifications,
-      );
+      setNotifications(previous);
 
       setError(
         err instanceof Error
@@ -567,566 +653,494 @@ export default function SettingsPage() {
   ============================================================ */
 
   if (loading) {
-    return (
-      <SettingsLoading />
-    );
+    return <SettingsLoading />;
   }
 
-  const initials = profile
-    ? getInitials(
-        profile.first_name,
-        profile.last_name,
-      )
-    : "U";
+  const initials = getInitials(
+    profile?.first_name,
+    profile?.last_name,
+  );
 
   return (
-    <main className="min-h-screen bg-[#f6f7fb] text-slate-950">
-      <div className="mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* =====================================================
-            HEADER
-        ===================================================== */}
+    <main className="min-h-screen overflow-x-hidden bg-[#050b14] text-[#0b1728]">
+      {/* BACKGROUND */}
 
-        <header className="mb-7">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute left-[-120px] top-[-120px] h-[340px] w-[340px] rounded-full bg-[#12365e]/25 blur-[110px]" />
+
+        <div className="absolute right-[-120px] top-[35%] h-[320px] w-[320px] rounded-full bg-[#102d50]/20 blur-[120px]" />
+      </div>
+
+      <div className="relative z-10 mx-auto min-h-screen w-full max-w-[1180px] bg-[#f5f7fa] px-4 pb-12 pt-5 sm:px-5 sm:pt-7 lg:px-7 lg:pt-8">
+        {/* ========================================================
+            HEADER
+        ======================================================== */}
+
+        <header className="mb-6">
+          <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#635BFF]">
+              <p className="text-[10px] font-black uppercase tracking-[0.15em] text-[#55708c]">
                 Account
               </p>
 
-              <h1 className="mt-2 text-3xl font-black tracking-[-0.05em] sm:text-4xl">
+              <h1 className="mt-1 text-[28px] font-black tracking-[-0.05em] text-[#0b1f3a] sm:text-[34px]">
                 Settings
               </h1>
 
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Manage your profile, security, payout account,
-                and notification preferences from one place.
+              <p className="mt-1 max-w-xl text-xs leading-5 text-[#7b8c9d] sm:text-sm">
+                Manage your PayNova profile, security,
+                payout account and notifications.
               </p>
             </div>
 
             <Link
               href="/dashboard"
-              className="inline-flex min-h-11 w-fit items-center justify-center rounded-xl border border-slate-200 bg-white px-4 text-xs font-black text-slate-600 shadow-sm transition hover:border-[#635BFF]/25 hover:text-[#635BFF]"
+              className="flex h-10 shrink-0 items-center gap-2 rounded-full border border-[#dce3eb] bg-white px-4 text-[10px] font-black text-[#49627b] shadow-sm transition hover:border-[#b8c8d8] hover:text-[#0b1f3a]"
             >
-              ← Back to dashboard
+              <ArrowLeft size={14} />
+              <span className="hidden sm:inline">
+                Dashboard
+              </span>
             </Link>
           </div>
         </header>
 
-        {/* =====================================================
+        {/* ========================================================
             ALERTS
-        ===================================================== */}
+        ======================================================== */}
 
         {error && (
-          <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-100 text-sm font-black text-red-600">
-                !
-              </div>
-
-              <div className="min-w-0">
-                <p className="text-sm font-black text-red-900">
-                  Something went wrong
-                </p>
-
-                <p className="mt-1 text-xs font-medium leading-5 text-red-700">
-                  {error}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setError("")
-                }
-                className="ml-auto text-lg font-bold text-red-400 hover:text-red-600"
-                aria-label="Dismiss error"
-              >
-                ×
-              </button>
-            </div>
-          </div>
+          <Alert
+            type="error"
+            message={error}
+            onClose={() => setError("")}
+          />
         )}
 
         {success && (
-          <div className="mb-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-sm font-black text-emerald-600">
-                ✓
+          <Alert
+            type="success"
+            message={success}
+            onClose={() => setSuccess("")}
+          />
+        )}
+
+        {/* ========================================================
+            PROFILE HERO
+        ======================================================== */}
+
+        <section className="overflow-hidden rounded-[28px] bg-white shadow-[0_14px_45px_rgba(15,35,58,.07)]">
+          <div className="relative overflow-hidden bg-[#0b1f3a] p-5 sm:p-6">
+            <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-[#285b8f]/25 blur-[80px]" />
+
+            <div className="pointer-events-none absolute -bottom-28 left-1/3 h-48 w-48 rounded-full bg-[#557da8]/15 blur-[70px]" />
+
+            <div className="relative flex items-center gap-4">
+              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-white/10 text-lg font-black text-white ring-1 ring-white/10">
+                {initials}
               </div>
 
               <div className="min-w-0">
-                <p className="text-sm font-black text-emerald-900">
-                  Settings updated
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="truncate text-lg font-black text-white sm:text-xl">
+                    {profile?.first_name}{" "}
+                    {profile?.last_name}
+                  </h2>
 
-                <p className="mt-1 text-xs font-medium leading-5 text-emerald-700">
-                  {success}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setSuccess("")
-                }
-                className="ml-auto text-lg font-bold text-emerald-400 hover:text-emerald-600"
-                aria-label="Dismiss success"
-              >
-                ×
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* =====================================================
-            PROFILE SUMMARY
-        ===================================================== */}
-
-        <section className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-          <div className="bg-slate-950 p-5 text-white sm:p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#635BFF] to-[#4F46E5] text-lg font-black shadow-lg shadow-[#635BFF]/20">
-                  {initials}
+                  {profile?.is_verified && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/10 px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-emerald-300">
+                      <Check size={10} />
+                      Verified
+                    </span>
+                  )}
                 </div>
 
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="truncate text-lg font-black">
-                      {profile?.first_name}{" "}
-                      {profile?.last_name}
-                    </h2>
+                <p className="mt-1 truncate text-xs text-white/40">
+                  {profile?.email}
+                </p>
 
-                    {profile?.is_verified && (
-                      <span className="rounded-full bg-emerald-400/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-wide text-emerald-300">
-                        Verified
-                      </span>
-                    )}
-                  </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[8px] font-black text-white/45">
+                    User #{profile?.id}
+                  </span>
 
-                  <p className="mt-1 break-all text-xs font-medium text-white/45">
-                    {profile?.email}
-                  </p>
-
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[9px] font-black text-white/45">
-                      User #{profile?.id}
-                    </span>
-
-                    <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[9px] font-black text-white/45">
-                      {profile?.telegram_connected
-                        ? `@${profile.telegram_username}`
-                        : "Telegram not connected"}
-                    </span>
-                  </div>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-2.5 py-1 text-[8px] font-black text-white/45">
+                    {profile?.telegram_connected
+                      ? `@${profile.telegram_username}`
+                      : "Telegram not connected"}
+                  </span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ===================================================
+          {/* ======================================================
               TABS
-          =================================================== */}
+          ====================================================== */}
 
-          <div className="overflow-x-auto border-b border-slate-100">
-            <nav className="flex min-w-max px-3 sm:px-5">
+          <div className="overflow-x-auto border-b border-[#edf0f3] bg-white">
+            <div className="flex min-w-max px-2 sm:px-4">
               <SettingsTab
                 active={
-                  activeTab ===
-                  "profile"
+                  activeTab === "profile"
                 }
                 label="Profile"
+                icon="user"
                 onClick={() =>
-                  setActiveTab(
-                    "profile",
-                  )
+                  setActiveTab("profile")
                 }
               />
 
               <SettingsTab
                 active={
-                  activeTab ===
-                  "security"
+                  activeTab === "security"
                 }
                 label="Security"
+                icon="security"
                 onClick={() =>
-                  setActiveTab(
-                    "security",
-                  )
+                  setActiveTab("security")
                 }
               />
 
               <SettingsTab
                 active={
-                  activeTab ===
-                  "withdrawal"
+                  activeTab === "withdrawal"
                 }
-                label="Withdrawal account"
+                label="Withdrawal"
+                icon="wallet"
                 onClick={() =>
-                  setActiveTab(
-                    "withdrawal",
-                  )
+                  setActiveTab("withdrawal")
                 }
               />
 
               <SettingsTab
                 active={
-                  activeTab ===
-                  "notifications"
+                  activeTab === "notifications"
                 }
                 label="Notifications"
+                icon="notifications"
                 onClick={() =>
-                  setActiveTab(
-                    "notifications",
-                  )
+                  setActiveTab("notifications")
                 }
               />
-            </nav>
+            </div>
           </div>
         </section>
 
-        {/* =====================================================
-            PROFILE TAB
-        ===================================================== */}
+        {/* ========================================================
+            PROFILE
+        ======================================================== */}
 
-        {activeTab ===
-          "profile" && (
-          <section className="mt-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            <SettingsSectionHeader
-              eyebrow="Profile"
-              title="Personal information"
-              description="Update the name displayed on your PayNova account."
-            />
+        {activeTab === "profile" && (
+          <SettingsCard
+            eyebrow="Profile"
+            title="Personal information"
+            description="Update the personal details associated with your PayNova account."
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <InputField
+                label="First name"
+                value={firstName}
+                onChange={setFirstName}
+                placeholder="First name"
+              />
 
-            <div className="p-5 sm:p-7">
-              <div className="grid gap-5 sm:grid-cols-2">
+              <InputField
+                label="Last name"
+                value={lastName}
+                onChange={setLastName}
+                placeholder="Last name"
+              />
+
+              <div className="sm:col-span-2">
                 <InputField
-                  label="First name"
-                  value={firstName}
-                  onChange={
-                    setFirstName
+                  label="Email address"
+                  value={
+                    profile?.email ?? ""
                   }
-                  placeholder="Your first name"
+                  onChange={() => {}}
+                  disabled
                 />
 
-                <InputField
-                  label="Last name"
-                  value={lastName}
-                  onChange={
-                    setLastName
-                  }
-                  placeholder="Your last name"
-                />
-
-                <div className="sm:col-span-2">
-                  <InputField
-                    label="Email address"
-                    value={
-                      profile?.email ||
-                      ""
-                    }
-                    onChange={() => {}}
-                    disabled
-                  />
-
-                  <p className="mt-2 text-xs text-slate-400">
-                    Your email is managed through the
-                    email verification process.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-6 flex justify-end border-t border-slate-100 pt-5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handleProfileSave()
-                  }
-                  disabled={
-                    savingProfile
-                  }
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-xs font-black text-white shadow-sm transition hover:bg-[#635BFF] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {savingProfile
-                    ? "Saving..."
-                    : "Save profile"}
-                </button>
-              </div>
-            </div>
-
-            <div className="border-t border-slate-100 bg-slate-50 p-5 sm:p-7">
-              <div className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
-                <p className="text-xs font-black text-blue-900">
-                  Telegram connection
-                </p>
-
-                <p className="mt-1 text-xs leading-5 text-blue-700">
-                  {profile?.telegram_connected
-                    ? `Your Telegram account is connected as @${profile.telegram_username}.`
-                    : "Your Telegram account is not connected yet."}
+                <p className="mt-2 text-[10px] leading-5 text-[#9aa6b3]">
+                  Your email address is managed through
+                  PayNova's account verification system.
                 </p>
               </div>
             </div>
-          </section>
-        )}
 
-        {/* =====================================================
-            SECURITY TAB
-        ===================================================== */}
+            <div className="mt-5 rounded-2xl border border-[#dce5ed] bg-[#f7f9fb] p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf3fb] text-[#3176b5]">
+                  <Mail size={16} />
+                </div>
 
-        {activeTab ===
-          "security" && (
-          <section className="mt-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            <SettingsSectionHeader
-              eyebrow="Security"
-              title="Change password"
-              description="Keep your account protected with a strong password."
-            />
-
-            <div className="p-5 sm:p-7">
-              <div className="max-w-2xl space-y-5">
-                <InputField
-                  label="Current password"
-                  type="password"
-                  value={
-                    currentPassword
-                  }
-                  onChange={
-                    setCurrentPassword
-                  }
-                  placeholder="Enter your current password"
-                />
-
-                <InputField
-                  label="New password"
-                  type="password"
-                  value={
-                    newPassword
-                  }
-                  onChange={
-                    setNewPassword
-                  }
-                  placeholder="At least 8 characters"
-                />
-
-                <InputField
-                  label="Confirm new password"
-                  type="password"
-                  value={
-                    confirmPassword
-                  }
-                  onChange={
-                    setConfirmPassword
-                  }
-                  placeholder="Repeat your new password"
-                />
-
-                <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                  <p className="text-xs font-black text-amber-900">
-                    Security reminder
+                <div>
+                  <p className="text-xs font-black text-[#213951]">
+                    Email status
                   </p>
 
-                  <p className="mt-1 text-xs leading-5 text-amber-700">
-                    Never share your password, PIN, OTP,
-                    or security codes with anyone.
+                  <p className="mt-1 text-[10px] leading-5 text-[#8797a7]">
+                    {profile?.is_verified
+                      ? "Your email address is verified and protected."
+                      : "Your email address has not been fully verified yet."}
                   </p>
                 </div>
               </div>
-
-              <div className="mt-6 flex justify-end border-t border-slate-100 pt-5">
-                <button
-                  type="button"
-                  onClick={() =>
-                    void handlePasswordSave()
-                  }
-                  disabled={
-                    savingPassword
-                  }
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-slate-950 px-5 text-xs font-black text-white transition hover:bg-[#635BFF] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {savingPassword
-                    ? "Updating..."
-                    : "Change password"}
-                </button>
-              </div>
             </div>
-          </section>
+
+            <SaveButton
+              loading={savingProfile}
+              onClick={() =>
+                void handleProfileSave()
+              }
+            >
+              Save profile
+            </SaveButton>
+          </SettingsCard>
         )}
 
-        {/* =====================================================
-            WITHDRAWAL TAB
-        ===================================================== */}
+        {/* ========================================================
+            SECURITY
+        ======================================================== */}
 
-        {activeTab ===
-          "withdrawal" && (
-          <section className="mt-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            <SettingsSectionHeader
-              eyebrow="Payout account"
-              title="Withdrawal account"
-              description="This is the bank account PayNova will use for your approved withdrawals."
-            />
+        {activeTab === "security" && (
+          <SettingsCard
+            eyebrow="Security"
+            title="Protect your account"
+            description="Change your password and keep your PayNova credentials secure."
+          >
+            <div className="max-w-2xl space-y-4">
+              <InputField
+                label="Current password"
+                type="password"
+                value={currentPassword}
+                onChange={setCurrentPassword}
+                placeholder="Current password"
+              />
 
-            <div className="p-5 sm:p-7">
-              {withdrawalAccount && (
-                <div className="mb-6 rounded-[24px] border border-[#635BFF]/15 bg-gradient-to-br from-[#635BFF]/[0.06] to-white p-5">
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#635BFF]">
-                        Current payout account
-                      </p>
+              <InputField
+                label="New password"
+                type="password"
+                value={newPassword}
+                onChange={setNewPassword}
+                placeholder="At least 8 characters"
+              />
 
-                      <p className="mt-2 text-lg font-black text-slate-950">
-                        {withdrawalAccount.bank_name}
-                      </p>
+              <InputField
+                label="Confirm new password"
+                type="password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                placeholder="Repeat your new password"
+              />
 
-                      <p className="mt-1 text-xs font-bold text-slate-500">
-                        {withdrawalAccount.account_name}
-                      </p>
+              <div className="rounded-2xl border border-[#dce5ed] bg-[#f7f9fb] p-4">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf3fb] text-[#3176b5]">
+                    <ShieldCheck size={16} />
+                  </div>
 
-                      <p className="mt-1 font-mono text-sm font-black text-slate-700">
-                        {maskAccountNumber(
-                          withdrawalAccount.account_number,
-                        )}
-                      </p>
-                    </div>
+                  <div>
+                    <p className="text-xs font-black text-[#213951]">
+                      Security reminder
+                    </p>
 
-                    <div className="flex flex-wrap gap-2">
-                      <span
-                        className={`rounded-full px-3 py-1.5 text-[9px] font-black uppercase tracking-wide ${
-                          withdrawalAccount.is_verified
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-amber-50 text-amber-700"
-                        }`}
-                      >
-                        {withdrawalAccount.is_verified
-                          ? "Verified"
-                          : "Verification pending"}
-                      </span>
-
-                      <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-slate-500">
-                        Added{" "}
-                        {formatDate(
-                          withdrawalAccount.created_at,
-                        )}
-                      </span>
-                    </div>
+                    <p className="mt-1 text-[10px] leading-5 text-[#8797a7]">
+                      Never share your password, OTP,
+                      PIN or verification codes with
+                      anyone.
+                    </p>
                   </div>
                 </div>
-              )}
-
-              <div className="grid gap-5 sm:grid-cols-2">
-                <InputField
-                  label="Bank name"
-                  value={bankName}
-                  onChange={
-                    setBankName
-                  }
-                  placeholder="e.g. Opay"
-                />
-
-                <InputField
-                  label="Account name"
-                  value={
-                    accountName
-                  }
-                  onChange={
-                    setAccountName
-                  }
-                  placeholder="Account holder name"
-                />
-
-                <InputField
-                  label="Account number"
-                  value={
-                    accountNumber
-                  }
-                  onChange={(value) =>
-                    setAccountNumber(
-                      value.replace(
-                        /\D/g,
-                        "",
-                      ),
-                    )
-                  }
-                  placeholder="0123456789"
-                  inputMode="numeric"
-                />
-
-                <InputField
-                  label="Bank code"
-                  value={bankCode}
-                  onChange={
-                    setBankCode
-                  }
-                  placeholder="Optional"
-                />
               </div>
+            </div>
 
-              <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4">
-                <p className="text-xs font-black text-amber-900">
-                  Important
-                </p>
+            <SaveButton
+              loading={savingPassword}
+              onClick={() =>
+                void handlePasswordSave()
+              }
+            >
+              Change password
+            </SaveButton>
+          </SettingsCard>
+        )}
 
-                <p className="mt-1 text-xs leading-5 text-amber-700">
-                  Changing your payout details can require
-                  the account to be verified again. Make sure
-                  these details belong to you before saving.
-                </p>
+        {/* ========================================================
+            WITHDRAWAL
+        ======================================================== */}
+
+        {activeTab === "withdrawal" && (
+          <SettingsCard
+            eyebrow="Payout account"
+            title="Withdrawal account"
+            description="Save the bank account that should receive your PayNova withdrawals."
+          >
+            {withdrawalAccount && (
+              <div className="relative overflow-hidden rounded-[24px] border border-[#dce4ec] bg-[#eef3f8] p-5">
+                <div className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full bg-[#cdddec] blur-3xl" />
+
+                <div className="relative">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#0b1f3a] text-white">
+                        <WalletCards size={18} />
+                      </div>
+
+                      <div>
+                        <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#71859a]">
+                          Saved payout account
+                        </p>
+
+                        <p className="mt-1 text-sm font-black text-[#0b1f3a]">
+                          {withdrawalAccount.bank_name}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[8px] font-black uppercase tracking-wide text-emerald-700">
+                      Active
+                    </span>
+                  </div>
+
+                  <div className="mt-5 grid gap-3 sm:grid-cols-3">
+                    <SavedDetail
+                      label="Account name"
+                      value={
+                        withdrawalAccount.account_name
+                      }
+                    />
+
+                    <SavedDetail
+                      label="Account number"
+                      value={maskAccountNumber(
+                        withdrawalAccount.account_number,
+                      )}
+                    />
+
+                    <SavedDetail
+                      label="Bank code"
+                      value={
+                        withdrawalAccount.bank_code ||
+                        "Not provided"
+                      }
+                    />
+                  </div>
+
+                  <p className="mt-4 text-[9px] font-medium text-[#8596a7]">
+                    Added{" "}
+                    {formatDate(
+                      withdrawalAccount.created_at,
+                    )}
+                  </p>
+                </div>
               </div>
+            )}
 
-              <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:justify-between">
-                {withdrawalAccount ? (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void handleDeleteWithdrawalAccount()
-                    }
-                    disabled={
-                      savingWithdrawal
-                    }
-                    className="min-h-11 rounded-xl border border-red-200 px-5 text-xs font-black text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                  >
-                    Remove account
-                  </button>
-                ) : (
-                  <div />
-                )}
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              <InputField
+                label="Bank name"
+                value={bankName}
+                onChange={setBankName}
+                placeholder="e.g. Access Bank"
+              />
 
+              <InputField
+                label="Account name"
+                value={accountName}
+                onChange={setAccountName}
+                placeholder="Account holder name"
+              />
+
+              <InputField
+                label="Account number"
+                value={accountNumber}
+                onChange={(value) =>
+                  setAccountNumber(
+                    value
+                      .replace(/\D/g, "")
+                      .slice(0, 10),
+                  )
+                }
+                placeholder="10-digit account number"
+                inputMode="numeric"
+              />
+
+              <InputField
+                label="Bank code"
+                value={bankCode}
+                onChange={setBankCode}
+                placeholder="Optional"
+                inputMode="numeric"
+              />
+            </div>
+
+            <div className="mt-5 rounded-2xl border border-[#dce5ed] bg-[#f7f9fb] p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#55708c] shadow-sm">
+                  <ShieldCheck size={16} />
+                </div>
+
+                <div>
+                  <p className="text-xs font-black text-[#213951]">
+                    Payout details
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-[#8797a7]">
+                    Make sure the details belong to the
+                    account you want PayNova to send
+                    withdrawals to. No separate payout
+                    verification step is required here.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-5 flex flex-col gap-3 border-t border-[#edf0f3] pt-5 sm:flex-row sm:items-center sm:justify-between">
+              {withdrawalAccount ? (
                 <button
                   type="button"
                   onClick={() =>
-                    void handleWithdrawalSave()
+                    void handleDeleteWithdrawalAccount()
                   }
                   disabled={
                     savingWithdrawal
                   }
-                  className="min-h-11 rounded-xl bg-[#635BFF] px-5 text-xs font-black text-white shadow-lg shadow-[#635BFF]/15 transition hover:bg-[#5148e8] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-5 text-xs font-black text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {savingWithdrawal
-                    ? "Saving..."
-                    : withdrawalAccount
-                      ? "Update payout account"
-                      : "Add payout account"}
+                  <Trash2 size={15} />
+                  Remove account
                 </button>
-              </div>
+              ) : (
+                <div />
+              )}
+
+              <SaveButton
+                loading={savingWithdrawal}
+                onClick={() =>
+                  void handleWithdrawalSave()
+                }
+              >
+                {withdrawalAccount
+                  ? "Update payout account"
+                  : "Save payout account"}
+              </SaveButton>
             </div>
-          </section>
+          </SettingsCard>
         )}
 
-        {/* =====================================================
-            NOTIFICATIONS TAB
-        ===================================================== */}
+        {/* ========================================================
+            NOTIFICATIONS
+        ======================================================== */}
 
-        {activeTab ===
-          "notifications" && (
-          <section className="mt-6 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
-            <SettingsSectionHeader
-              eyebrow="Notifications"
-              title="Notification preferences"
-              description="Choose the PayNova alerts you want to receive."
-            />
-
-            <div className="divide-y divide-slate-100 p-5 sm:p-7">
+        {activeTab === "notifications" && (
+          <SettingsCard
+            eyebrow="Notifications"
+            title="Stay informed"
+            description="Choose which PayNova notifications you want to receive."
+          >
+            <div className="divide-y divide-[#edf0f3]">
               <PreferenceRow
                 title="Email notifications"
                 description="Receive important PayNova updates by email."
@@ -1141,11 +1155,12 @@ export default function SettingsPage() {
                     "emailNotifications",
                   )
                 }
+                icon="mail"
               />
 
               <PreferenceRow
                 title="Transaction alerts"
-                description="Get alerts about deposits, withdrawals, wallet activity, and payments."
+                description="Get alerts about deposits, withdrawals, payments and wallet activity."
                 checked={
                   notifications.transactionAlerts
                 }
@@ -1157,6 +1172,7 @@ export default function SettingsPage() {
                     "transactionAlerts",
                   )
                 }
+                icon="wallet"
               />
 
               <PreferenceRow
@@ -1173,12 +1189,13 @@ export default function SettingsPage() {
                     "securityAlerts",
                   )
                 }
-                security
+                icon="security"
+                important
               />
 
               <PreferenceRow
                 title="Task notifications"
-                description="Receive updates about tasks, submissions, reviews, and rewards."
+                description="Receive updates about tasks, submissions, reviews and rewards."
                 checked={
                   notifications.taskNotifications
                 }
@@ -1190,64 +1207,107 @@ export default function SettingsPage() {
                     "taskNotifications",
                   )
                 }
+                icon="notifications"
               />
             </div>
-          </section>
+          </SettingsCard>
         )}
 
-        {/* =====================================================
-            ACCOUNT FOOTER
-        ===================================================== */}
+        {/* ========================================================
+            ACCOUNT STATUS
+        ======================================================== */}
 
-        <section className="mt-6 grid gap-4 md:grid-cols-2">
-          <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">
-              Account status
-            </p>
-
-            <div className="mt-3 flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
-
-              <p className="text-sm font-black text-slate-900">
-                Active account
-              </p>
-            </div>
-
-            <p className="mt-2 text-xs leading-5 text-slate-400">
-              Your PayNova account is currently active.
-            </p>
-          </div>
-
-          <div className="rounded-[24px] border border-slate-200 bg-white p-5 shadow-sm">
-            <p className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">
-              Verification
-            </p>
-
-            <div className="mt-3 flex items-center gap-2">
-              <span
-                className={`h-2.5 w-2.5 rounded-full ${
-                  profile?.is_verified
-                    ? "bg-emerald-500"
-                    : "bg-amber-500"
-                }`}
+        <section className="mt-5 grid gap-3 sm:grid-cols-2">
+          <StatusCard
+            label="Account status"
+            value="Active account"
+            description="Your PayNova account is currently active."
+            icon={
+              <Check
+                size={17}
               />
+            }
+            tone="green"
+          />
 
-              <p className="text-sm font-black text-slate-900">
-                {profile?.is_verified
-                  ? "Verified account"
-                  : "Verification pending"}
-              </p>
-            </div>
-
-            <p className="mt-2 text-xs leading-5 text-slate-400">
-              {profile?.is_verified
+          <StatusCard
+            label="Verification"
+            value={
+              profile?.is_verified
+                ? "Verified account"
+                : "Verification pending"
+            }
+            description={
+              profile?.is_verified
                 ? "Your account verification has been completed."
-                : "Some account features may require verification."}
-            </p>
-          </div>
+                : "Your email verification is still pending."
+            }
+            icon={
+              <ShieldCheck
+                size={17}
+              />
+            }
+            tone={
+              profile?.is_verified
+                ? "green"
+                : "amber"
+            }
+          />
         </section>
+
+        {/* ========================================================
+            MOBILE FOOTER SPACE
+        ======================================================== */}
+
+        <div className="h-16 lg:hidden" />
       </div>
     </main>
+  );
+}
+
+/* ============================================================
+   SETTINGS CARD
+============================================================ */
+
+function SettingsCard({
+  eyebrow,
+  title,
+  description,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="mt-5 overflow-hidden rounded-[28px] border border-[#dfe5eb] bg-white shadow-[0_8px_30px_rgba(15,35,58,.045)]">
+      <div className="border-b border-[#edf0f3] px-5 py-5 sm:px-6 sm:py-6">
+        <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#55708c]">
+          {eyebrow}
+        </p>
+
+        <div className="mt-1 flex items-start justify-between gap-4">
+          <div>
+            <h2 className="text-[20px] font-black tracking-[-0.035em] text-[#0b1f3a]">
+              {title}
+            </h2>
+
+            <p className="mt-1 max-w-2xl text-xs leading-5 text-[#8797a7] sm:text-sm">
+              {description}
+            </p>
+          </div>
+
+          <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#edf2f7] text-[#55708c] sm:flex">
+            <ChevronRight size={16} />
+          </div>
+        </div>
+      </div>
+
+      <div className="p-5 sm:p-6">
+        {children}
+      </div>
+    </section>
   );
 }
 
@@ -1258,58 +1318,35 @@ export default function SettingsPage() {
 function SettingsTab({
   active,
   label,
+  icon,
   onClick,
 }: {
   active: boolean;
   label: string;
+  icon: IconName;
   onClick: () => void;
 }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`relative min-h-12 px-4 text-xs font-black transition ${
+      className={`relative flex min-h-[56px] items-center gap-2 px-4 text-[10px] font-black transition ${
         active
-          ? "text-[#635BFF]"
-          : "text-slate-400 hover:text-slate-700"
+          ? "text-[#0b1f3a]"
+          : "text-[#8b99a8] hover:text-[#314861]"
       }`}
     >
-      {label}
+      <Icon
+        name={icon}
+        size={14}
+      />
+
+      <span>{label}</span>
 
       {active && (
-        <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-[#635BFF]" />
+        <span className="absolute bottom-0 left-3 right-3 h-[2px] rounded-full bg-[#285b8f]" />
       )}
     </button>
-  );
-}
-
-/* ============================================================
-   SECTION HEADER
-============================================================ */
-
-function SettingsSectionHeader({
-  eyebrow,
-  title,
-  description,
-}: {
-  eyebrow: string;
-  title: string;
-  description: string;
-}) {
-  return (
-    <div className="border-b border-slate-100 px-5 py-5 sm:px-7 sm:py-6">
-      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[#635BFF]">
-        {eyebrow}
-      </p>
-
-      <h2 className="mt-2 text-lg font-black tracking-tight text-slate-950 sm:text-xl">
-        {title}
-      </h2>
-
-      <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-        {description}
-      </p>
-    </div>
   );
 }
 
@@ -1331,12 +1368,13 @@ function InputField({
   onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
-  inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
+  inputMode?:
+    | React.HTMLAttributes<HTMLInputElement>["inputMode"];
   disabled?: boolean;
 }) {
   return (
     <label className="block">
-      <span className="text-xs font-black text-slate-700">
+      <span className="text-[10px] font-black uppercase tracking-[0.11em] text-[#65778a]">
         {label}
       </span>
 
@@ -1344,20 +1382,73 @@ function InputField({
         type={type}
         value={value}
         onChange={(event) =>
-          onChange(
-            event.target.value,
-          )
+          onChange(event.target.value)
         }
         placeholder={placeholder}
         inputMode={inputMode}
         disabled={disabled}
-        className={`mt-2 min-h-12 w-full rounded-xl border px-4 text-sm font-semibold outline-none transition ${
+        className={`mt-2 min-h-12 w-full rounded-2xl border px-4 text-sm font-semibold outline-none transition ${
           disabled
-            ? "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400"
-            : "border-slate-200 bg-slate-50 text-slate-900 placeholder:text-slate-300 focus:border-[#635BFF] focus:bg-white focus:ring-4 focus:ring-[#635BFF]/10"
+            ? "cursor-not-allowed border-[#e0e6ec] bg-[#f1f4f7] text-[#a0acb7]"
+            : "border-[#dce3eb] bg-[#f7f9fb] text-[#162c43] placeholder:text-[#b1bac4] hover:border-[#c5d1dd] focus:border-[#285b8f] focus:bg-white focus:ring-4 focus:ring-[#285b8f]/10"
         }`}
       />
     </label>
+  );
+}
+
+/* ============================================================
+   SAVED DETAIL
+============================================================ */
+
+function SavedDetail({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="rounded-2xl border border-[#d8e1e9] bg-white/70 p-3">
+      <p className="text-[8px] font-black uppercase tracking-[0.12em] text-[#8b99a8]">
+        {label}
+      </p>
+
+      <p className="mt-1 break-words text-xs font-black text-[#19324b]">
+        {value}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================
+   SAVE BUTTON
+============================================================ */
+
+function SaveButton({
+  children,
+  loading,
+  onClick,
+}: {
+  children: ReactNode;
+  loading: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <div className="mt-5 flex justify-end border-t border-[#edf0f3] pt-5">
+      <button
+        type="button"
+        onClick={onClick}
+        disabled={loading}
+        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#0b1f3a] px-5 text-xs font-black text-white shadow-[0_7px_20px_rgba(11,31,58,.12)] transition hover:bg-[#12345c] disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Save size={14} />
+
+        {loading
+          ? "Saving..."
+          : children}
+      </button>
+    </div>
   );
 }
 
@@ -1371,33 +1462,50 @@ function PreferenceRow({
   checked,
   disabled,
   onChange,
-  security = false,
+  icon,
+  important = false,
 }: {
   title: string;
   description: string;
   checked: boolean;
   disabled: boolean;
   onChange: () => void;
-  security?: boolean;
+  icon: IconName;
+  important?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-5 py-5 first:pt-0 last:pb-0">
-      <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-black text-slate-950">
-            {title}
-          </p>
-
-          {security && (
-            <span className="rounded-full bg-amber-50 px-2 py-1 text-[8px] font-black uppercase tracking-wide text-amber-700">
-              Important
-            </span>
-          )}
+    <div className="flex items-center justify-between gap-4 py-5 first:pt-0 last:pb-0">
+      <div className="flex min-w-0 items-start gap-3">
+        <div
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+            checked
+              ? "bg-[#eaf3fb] text-[#3176b5]"
+              : "bg-[#f0f3f6] text-[#8b99a8]"
+          }`}
+        >
+          <Icon
+            name={icon}
+            size={16}
+          />
         </div>
 
-        <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-400">
-          {description}
-        </p>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-black text-[#19324b]">
+              {title}
+            </p>
+
+            {important && (
+              <span className="rounded-full bg-[#fff4e2] px-2 py-1 text-[8px] font-black uppercase tracking-wide text-[#a96b20]">
+                Important
+              </span>
+            )}
+          </div>
+
+          <p className="mt-1 max-w-2xl text-[10px] leading-5 text-[#8a98a7] sm:text-xs">
+            {description}
+          </p>
+        </div>
       </div>
 
       <button
@@ -1409,8 +1517,8 @@ function PreferenceRow({
         onClick={onChange}
         className={`relative h-7 w-12 shrink-0 rounded-full p-1 transition ${
           checked
-            ? "bg-[#635BFF]"
-            : "bg-slate-200"
+            ? "bg-[#285b8f]"
+            : "bg-[#dfe5eb]"
         } ${
           disabled
             ? "cursor-not-allowed opacity-50"
@@ -1430,36 +1538,186 @@ function PreferenceRow({
 }
 
 /* ============================================================
+   STATUS CARD
+============================================================ */
+
+function StatusCard({
+  label,
+  value,
+  description,
+  icon,
+  tone,
+}: {
+  label: string;
+  value: string;
+  description: string;
+  icon: ReactNode;
+  tone: "green" | "amber";
+}) {
+  const styles =
+    tone === "green"
+      ? {
+          icon: "bg-[#eaf5ef] text-[#32825a]",
+          dot: "bg-[#32825a]",
+        }
+      : {
+          icon: "bg-[#fff3e5] text-[#bc6f24]",
+          dot: "bg-[#bc6f24]",
+        };
+
+  return (
+    <div className="rounded-[23px] border border-[#dfe5eb] bg-white p-5 shadow-[0_6px_22px_rgba(15,35,58,.04)]">
+      <p className="text-[9px] font-black uppercase tracking-[0.14em] text-[#8797a7]">
+        {label}
+      </p>
+
+      <div className="mt-3 flex items-center gap-3">
+        <div
+          className={`flex h-10 w-10 items-center justify-center rounded-xl ${styles.icon}`}
+        >
+          {icon}
+        </div>
+
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <span
+              className={`h-2 w-2 rounded-full ${styles.dot}`}
+            />
+
+            <p className="text-sm font-black text-[#19324b]">
+              {value}
+            </p>
+          </div>
+
+          <p className="mt-1 text-[10px] leading-5 text-[#92a0ad]">
+            {description}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   ALERT
+============================================================ */
+
+function Alert({
+  type,
+  message,
+  onClose,
+}: {
+  type: "error" | "success";
+  message: string;
+  onClose: () => void;
+}) {
+  const error =
+    type === "error";
+
+  return (
+    <div
+      role={
+        error
+          ? "alert"
+          : "status"
+      }
+      className={`mb-5 rounded-2xl border p-4 ${
+        error
+          ? "border-red-200 bg-red-50"
+          : "border-emerald-200 bg-emerald-50"
+      }`}
+    >
+      <div className="flex items-start gap-3">
+        <div
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black ${
+            error
+              ? "bg-red-100 text-red-600"
+              : "bg-emerald-100 text-emerald-600"
+          }`}
+        >
+          {error ? (
+            <X size={16} />
+          ) : (
+            <Check size={16} />
+          )}
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <p
+            className={`text-xs font-black ${
+              error
+                ? "text-red-900"
+                : "text-emerald-900"
+            }`}
+          >
+            {error
+              ? "Something went wrong"
+              : "Settings updated"}
+          </p>
+
+          <p
+            className={`mt-1 text-[10px] leading-5 ${
+              error
+                ? "text-red-700"
+                : "text-emerald-700"
+            }`}
+          >
+            {message}
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={onClose}
+          className={`rounded-lg p-1 ${
+            error
+              ? "text-red-400 hover:bg-red-100"
+              : "text-emerald-400 hover:bg-emerald-100"
+          }`}
+          aria-label="Dismiss"
+        >
+          <X size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
    LOADING
 ============================================================ */
 
 function SettingsLoading() {
   return (
-    <main className="min-h-screen bg-[#f6f7fb] px-4 py-6 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px] animate-pulse">
-        <div className="h-3 w-20 rounded bg-slate-200" />
+    <main className="min-h-screen overflow-hidden bg-[#050b14]">
+      <div className="mx-auto min-h-screen w-full max-w-[1180px] bg-[#f5f7fa] px-4 pb-12 pt-5 sm:px-5 sm:pt-7 lg:px-7">
+        <div className="animate-pulse">
+          <div className="h-3 w-16 rounded bg-[#dce3eb]" />
 
-        <div className="mt-4 h-10 w-48 rounded-xl bg-slate-200" />
+          <div className="mt-3 h-9 w-44 rounded-xl bg-[#dce3eb]" />
 
-        <div className="mt-3 h-4 w-full max-w-xl rounded bg-slate-100" />
+          <div className="mt-2 h-4 w-full max-w-xl rounded bg-[#e8edf2]" />
 
-        <div className="mt-7 overflow-hidden rounded-[28px] border border-slate-200 bg-white">
-          <div className="h-36 bg-slate-950" />
+          <div className="mt-6 overflow-hidden rounded-[28px] bg-white">
+            <div className="h-32 bg-[#0b1f3a]" />
 
-          <div className="h-14 border-b border-slate-100" />
-        </div>
-
-        <div className="mt-6 rounded-[28px] border border-slate-200 bg-white p-6">
-          <div className="h-3 w-20 rounded bg-slate-200" />
-
-          <div className="mt-3 h-6 w-48 rounded bg-slate-200" />
-
-          <div className="mt-6 grid gap-5 sm:grid-cols-2">
-            <div className="h-12 rounded-xl bg-slate-100" />
-            <div className="h-12 rounded-xl bg-slate-100" />
+            <div className="h-14 border-b border-[#edf0f3]" />
           </div>
 
-          <div className="mt-5 h-12 rounded-xl bg-slate-100" />
+          <div className="mt-5 rounded-[28px] bg-white p-6">
+            <div className="h-3 w-20 rounded bg-[#dce3eb]" />
+
+            <div className="mt-3 h-7 w-52 rounded bg-[#dce3eb]" />
+
+            <div className="mt-2 h-4 w-full max-w-xl rounded bg-[#edf0f3]" />
+
+            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+              <div className="h-12 rounded-2xl bg-[#edf0f3]" />
+              <div className="h-12 rounded-2xl bg-[#edf0f3]" />
+            </div>
+
+            <div className="mt-5 h-11 w-32 rounded-xl bg-[#dce3eb]" />
+          </div>
         </div>
       </div>
     </main>

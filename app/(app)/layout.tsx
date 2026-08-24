@@ -1,7 +1,22 @@
+
+"use client";
+
+import type { ReactNode } from "react";
+
+import AppShell from "@/components/layout/AppShell";
+import { getStoredUser } from "@/lib/auth";
+
 export default function AppLayout({
   children,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
 }) {
-  return <>{children}</>;
+  const user = getStoredUser();
+
+  return (
+    <AppShell user={user}>
+      {children}
+    </AppShell>
+  );
 }
+

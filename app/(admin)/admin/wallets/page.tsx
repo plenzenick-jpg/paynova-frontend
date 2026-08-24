@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   FormEvent,
   useCallback,
@@ -59,6 +60,16 @@ function formatMoney(
   }).format(amount);
 }
 
+function formatNumber(
+  value: number | string | null | undefined,
+) {
+  const amount = Number(value ?? 0);
+
+  return new Intl.NumberFormat("en-NG").format(
+    Number.isFinite(amount) ? amount : 0,
+  );
+}
+
 function getInitials(
   firstName: string,
   lastName: string,
@@ -103,18 +114,25 @@ async function getErrorMessage(
     .json()
     .catch(() => null);
 
-  if (typeof data?.detail === "string") {
+  if (
+    typeof data?.detail ===
+    "string"
+  ) {
     return data.detail;
   }
 
   if (
     data?.detail &&
-    typeof data.detail.message === "string"
+    typeof data.detail.message ===
+      "string"
   ) {
     return data.detail.message;
   }
 
-  if (typeof data?.message === "string") {
+  if (
+    typeof data?.message ===
+    "string"
+  ) {
     return data.message;
   }
 
@@ -122,11 +140,50 @@ async function getErrorMessage(
 }
 
 /* ============================================================
+   ICON BOX
+============================================================ */
+
+function IconBox({
+  children,
+  tone = "purple",
+}: {
+  children: React.ReactNode;
+  tone?:
+    | "purple"
+    | "green"
+    | "red"
+    | "blue"
+    | "amber";
+}) {
+  const classes = {
+    purple:
+      "bg-violet-400/10 text-violet-300",
+    green:
+      "bg-emerald-400/10 text-emerald-300",
+    red:
+      "bg-red-400/10 text-red-300",
+    blue:
+      "bg-blue-400/10 text-blue-300",
+    amber:
+      "bg-amber-400/10 text-amber-300",
+  }[tone];
+
+  return (
+    <div
+      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${classes}`}
+    >
+      {children}
+    </div>
+  );
+}
+
+/* ============================================================
    PAGE
 ============================================================ */
 
 export default function AdminWalletsPage() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] =
+    useState("");
 
   const [users, setUsers] =
     useState<User[]>([]);
@@ -182,77 +239,85 @@ export default function AdminWalletsPage() {
      SEARCH USERS
   ========================================================== */
 
-  const searchUsers = useCallback(async () => {
-    const searchValue = search.trim();
+  const searchUsers = useCallback(
+    async () => {
+      const searchValue =
+        search.trim();
 
-    if (!searchValue) {
-      showError(
-        "Enter a name or email address to search.",
-      );
-
-      setUsers([]);
-      return;
-    }
-
-    try {
-      setLoadingUsers(true);
-      clearMessages();
-
-      const token = getToken();
-
-      if (!token) {
-        throw new Error(
-          "Authentication session not found. Please sign in again.",
-        );
-      }
-
-      const response = await fetch(
-        `/api/admin/users?search=${encodeURIComponent(
-          searchValue,
-        )}`,
-        {
-          method: "GET",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          cache: "no-store",
-        },
-      );
-
-      if (!response.ok) {
-        throw new Error(
-          await getErrorMessage(
-            response,
-            "Unable to search users.",
-          ),
-        );
-      }
-
-      const data =
-        (await response.json()) as unknown;
-
-      const result = Array.isArray(data)
-        ? (data as User[])
-        : [];
-
-      setUsers(result);
-
-      if (result.length === 0) {
+      if (!searchValue) {
         showError(
-          `No users found for "${searchValue}".`,
+          "Enter a name or email address to search.",
         );
+
+        setUsers([]);
+        return;
       }
-    } catch (err) {
-      showError(
-        err instanceof Error
-          ? err.message
-          : "Unable to search users.",
-      );
-    } finally {
-      setLoadingUsers(false);
-    }
-  }, [clearMessages, search]);
+
+      try {
+        setLoadingUsers(true);
+        clearMessages();
+
+        const token =
+          getToken();
+
+        if (!token) {
+          throw new Error(
+            "Authentication session not found. Please sign in again.",
+          );
+        }
+
+        const response =
+          await fetch(
+            `/api/admin/users?search=${encodeURIComponent(
+              searchValue,
+            )}`,
+            {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type":
+                  "application/json",
+              },
+              cache: "no-store",
+            },
+          );
+
+        if (!response.ok) {
+          throw new Error(
+            await getErrorMessage(
+              response,
+              "Unable to search users.",
+            ),
+          );
+        }
+
+        const data =
+          (await response.json()) as unknown;
+
+        const result =
+          Array.isArray(data)
+            ? (data as User[])
+            : [];
+
+        setUsers(result);
+
+        if (result.length === 0) {
+          showError(
+            `No users found for "${searchValue}".`,
+          );
+        }
+      } catch (err) {
+        showError(
+          err instanceof Error
+            ? err.message
+            : "Unable to search users.",
+        );
+      } finally {
+        setLoadingUsers(false);
+      }
+    },
+    [clearMessages, search],
+  );
 
   /* ==========================================================
      LOAD WALLET
@@ -267,7 +332,8 @@ export default function AdminWalletsPage() {
         setLoadingWallet(true);
         clearMessages();
 
-        const token = getToken();
+        const token =
+          getToken();
 
         if (!token) {
           throw new Error(
@@ -275,17 +341,19 @@ export default function AdminWalletsPage() {
           );
         }
 
-        const response = await fetch(
-          `/api/admin/wallets/${user.id}`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              "Content-Type": "application/json",
+        const response =
+          await fetch(
+            `/api/admin/wallets/${user.id}`,
+            {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type":
+                  "application/json",
+              },
+              cache: "no-store",
             },
-            cache: "no-store",
-          },
-        );
+          );
 
         if (!response.ok) {
           throw new Error(
@@ -314,27 +382,36 @@ export default function AdminWalletsPage() {
   );
 
   /* ==========================================================
-     GET CURRENT SELECTED BALANCE
+     SELECTED BALANCE
   ========================================================== */
 
-  const selectedBalance = useMemo(() => {
-    if (!wallet) {
-      return 0;
-    }
+  const selectedBalance =
+    useMemo(() => {
+      if (!wallet) {
+        return 0;
+      }
 
-    switch (balanceType) {
-      case "TASK":
-        return Number(wallet.task_balance ?? 0);
+      switch (balanceType) {
+        case "TASK":
+          return Number(
+            wallet.task_balance ??
+              0,
+          );
 
-      case "INVESTMENT":
-        return Number(
-          wallet.investment_balance ?? 0,
-        );
+        case "INVESTMENT":
+          return Number(
+            wallet.investment_balance ??
+              0,
+          );
 
-      default:
-        return Number(wallet.main_balance ?? 0);
-    }
-  }, [balanceType, wallet]);
+        case "MAIN":
+        default:
+          return Number(
+            wallet.main_balance ??
+              0,
+          );
+      }
+    }, [balanceType, wallet]);
 
   /* ==========================================================
      SUBMIT ADJUSTMENT
@@ -352,11 +429,14 @@ export default function AdminWalletsPage() {
       return;
     }
 
-    const numericAmount = Number(amount);
+    const numericAmount =
+      Number(amount);
 
     if (
       !amount.trim() ||
-      !Number.isFinite(numericAmount) ||
+      !Number.isFinite(
+        numericAmount,
+      ) ||
       numericAmount <= 0
     ) {
       showError(
@@ -372,15 +452,23 @@ export default function AdminWalletsPage() {
       return;
     }
 
-    if (reason.trim().length < 5) {
+    if (
+      reason.trim().length < 5
+    ) {
       showError(
         "Please provide a more descriptive reason.",
       );
       return;
     }
 
-    if (adjustmentType === "debit") {
-      if (numericAmount > selectedBalance) {
+    if (
+      adjustmentType ===
+      "debit"
+    ) {
+      if (
+        numericAmount >
+        selectedBalance
+      ) {
         showError(
           `Insufficient ${getBalanceLabel(
             balanceType,
@@ -391,19 +479,23 @@ export default function AdminWalletsPage() {
     }
 
     const actionText =
-      adjustmentType === "credit"
+      adjustmentType ===
+      "credit"
         ? "Credit"
         : "Debit";
 
-    const confirmed = window.confirm(
-      `${actionText} ${formatMoney(
-        numericAmount,
-      )} to ${selectedUser.first_name} ${
-        selectedUser.last_name
-      }'s ${getBalanceLabel(
-        balanceType,
-      )} balance?\n\nReason: ${reason.trim()}`,
-    );
+    const confirmed =
+      window.confirm(
+        `${actionText} ${formatMoney(
+          numericAmount,
+        )} to ${
+          selectedUser.first_name
+        } ${
+          selectedUser.last_name
+        }'s ${getBalanceLabel(
+          balanceType,
+        )} balance?\n\nReason: ${reason.trim()}`,
+      );
 
     if (!confirmed) {
       return;
@@ -413,7 +505,8 @@ export default function AdminWalletsPage() {
       setSubmitting(true);
       clearMessages();
 
-      const token = getToken();
+      const token =
+        getToken();
 
       if (!token) {
         throw new Error(
@@ -421,21 +514,26 @@ export default function AdminWalletsPage() {
         );
       }
 
-      const response = await fetch(
-        `/api/admin/wallets/${selectedUser.id}/${adjustmentType}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
+      const response =
+        await fetch(
+          `/api/admin/wallets/${selectedUser.id}/${adjustmentType}`,
+          {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${token}`,
+              "Content-Type":
+                "application/json",
+            },
+            body: JSON.stringify({
+              amount:
+                numericAmount,
+              balance_type:
+                balanceType,
+              reason:
+                reason.trim(),
+            }),
           },
-          body: JSON.stringify({
-            amount: numericAmount,
-            balance_type: balanceType,
-            reason: reason.trim(),
-          }),
-        },
-      );
+        );
 
       if (!response.ok) {
         throw new Error(
@@ -449,7 +547,10 @@ export default function AdminWalletsPage() {
       const updatedWallet =
         (await response.json()) as Wallet;
 
-      setWallet(updatedWallet);
+      setWallet(
+        updatedWallet,
+      );
+
       setAmount("");
       setReason("");
 
@@ -458,7 +559,9 @@ export default function AdminWalletsPage() {
           numericAmount,
         )} completed successfully for ${
           selectedUser.first_name
-        } ${selectedUser.last_name}.`,
+        } ${
+          selectedUser.last_name
+        }.`,
       );
     } catch (err) {
       showError(
@@ -482,7 +585,9 @@ export default function AdminWalletsPage() {
     setSearch("");
     setAmount("");
     setReason("");
-    setAdjustmentType("credit");
+    setAdjustmentType(
+      "credit",
+    );
     setBalanceType("MAIN");
     clearMessages();
   }
@@ -516,13 +621,13 @@ export default function AdminWalletsPage() {
       </div>
 
       <div className="relative mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* ====================================================
+        {/* ========================================================
             HEADER
-        ==================================================== */}
+        ======================================================== */}
 
         <header className="mb-7">
           <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center gap-3">
                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-lg shadow-violet-500/20">
                   ₦
@@ -542,7 +647,7 @@ export default function AdminWalletsPage() {
               <div className="mt-6">
                 <div className="flex flex-wrap gap-2">
                   <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-violet-300">
-                    Admin wallets V2
+                    Admin wallets
                   </span>
 
                   <span className="rounded-full border border-emerald-400/15 bg-emerald-400/5 px-2.5 py-1.5 text-[9px] font-black text-emerald-300">
@@ -555,34 +660,34 @@ export default function AdminWalletsPage() {
                 </h1>
 
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-white/35">
-                  Search for a user, inspect their wallet balances, and
-                  perform controlled manual credits or debits with a
-                  recorded reason.
+                  Search for a user, inspect their wallet
+                  balances, and perform controlled manual
+                  credits or debits with a recorded reason.
                 </p>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <a
+              <Link
                 href="/admin"
                 className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
               >
                 Dashboard
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/admin/users"
                 className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white"
               >
                 Users
-              </a>
+              </Link>
             </div>
           </div>
         </header>
 
-        {/* ====================================================
+        {/* ========================================================
             ALERTS
-        ==================================================== */}
+        ======================================================== */}
 
         {error && (
           <div className="mb-6 rounded-[22px] border border-red-400/20 bg-red-500/[0.07] p-4">
@@ -603,7 +708,9 @@ export default function AdminWalletsPage() {
 
               <button
                 type="button"
-                onClick={() => setError("")}
+                onClick={() =>
+                  setError("")
+                }
                 className="text-lg font-bold text-red-300/50 transition hover:text-red-300"
                 aria-label="Dismiss error"
               >
@@ -632,7 +739,9 @@ export default function AdminWalletsPage() {
 
               <button
                 type="button"
-                onClick={() => setSuccess("")}
+                onClick={() =>
+                  setSuccess("")
+                }
                 className="text-lg font-bold text-emerald-300/50 transition hover:text-emerald-300"
                 aria-label="Dismiss success"
               >
@@ -642,9 +751,9 @@ export default function AdminWalletsPage() {
           </div>
         )}
 
-        {/* ====================================================
-            USER SEARCH
-        ==================================================== */}
+        {/* ========================================================
+            LOOKUP
+        ======================================================== */}
 
         {!selectedUser && (
           <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035] shadow-[0_20px_70px_rgba(0,0,0,0.08)]">
@@ -664,7 +773,8 @@ export default function AdminWalletsPage() {
                   </h2>
 
                   <p className="mt-1 text-xs leading-5 text-white/30">
-                    Search by first name, last name, or email address.
+                    Search by first name, last name, or email
+                    address.
                   </p>
                 </div>
               </div>
@@ -685,7 +795,9 @@ export default function AdminWalletsPage() {
                     type="search"
                     value={search}
                     onChange={(event) =>
-                      setSearch(event.target.value)
+                      setSearch(
+                        event.target.value,
+                      )
                     }
                     placeholder="Search by name or email..."
                     autoComplete="off"
@@ -695,7 +807,9 @@ export default function AdminWalletsPage() {
 
                 <button
                   type="submit"
-                  disabled={loadingUsers}
+                  disabled={
+                    loadingUsers
+                  }
                   className="h-12 rounded-xl bg-violet-500 px-6 text-sm font-black text-white shadow-lg shadow-violet-500/15 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {loadingUsers
@@ -715,7 +829,8 @@ export default function AdminWalletsPage() {
 
                     <p className="mt-1 text-xs font-black text-white/65">
                       {users.length}{" "}
-                      {users.length === 1
+                      {users.length ===
+                      1
                         ? "user"
                         : "users"}{" "}
                       found
@@ -735,27 +850,37 @@ export default function AdminWalletsPage() {
                 </div>
 
                 <div>
-                  {users.map((user) => (
-                    <UserSearchResult
-                      key={user.id}
-                      user={user}
-                      onSelect={() =>
-                        void loadWallet(user)
-                      }
-                    />
-                  ))}
+                  {users.map(
+                    (user) => (
+                      <UserSearchResult
+                        key={
+                          user.id
+                        }
+                        user={
+                          user
+                        }
+                        onSelect={() =>
+                          void loadWallet(
+                            user,
+                          )
+                        }
+                      />
+                    ),
+                  )}
                 </div>
               </div>
             )}
           </section>
         )}
 
-        {/* ====================================================
+        {/* ========================================================
             SELECTED USER
-        ==================================================== */}
+        ======================================================== */}
 
         {selectedUser && (
           <section>
+            {/* USER HEADER */}
+
             <div className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035]">
               <div className="relative p-5 sm:p-6 lg:p-7">
                 <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-violet-500/[0.06] blur-3xl" />
@@ -772,8 +897,12 @@ export default function AdminWalletsPage() {
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="truncate text-xl font-black tracking-tight">
-                          {selectedUser.first_name}{" "}
-                          {selectedUser.last_name}
+                          {
+                            selectedUser.first_name
+                          }{" "}
+                          {
+                            selectedUser.last_name
+                          }
                         </p>
 
                         <span
@@ -795,7 +924,10 @@ export default function AdminWalletsPage() {
 
                       <div className="mt-2 flex flex-wrap gap-2">
                         <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-white/25">
-                          User #{selectedUser.id}
+                          User #
+                          {
+                            selectedUser.id
+                          }
                         </span>
 
                         <span className="rounded-full border border-violet-400/15 bg-violet-400/[0.06] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-violet-300/70">
@@ -808,7 +940,7 @@ export default function AdminWalletsPage() {
                   </div>
 
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <a
+                    <Link
                       href={`/admin/users/${selectedUser.id}`}
                       className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-5 text-xs font-black text-white/55 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white"
                     >
@@ -816,11 +948,13 @@ export default function AdminWalletsPage() {
                       <span className="ml-2">
                         →
                       </span>
-                    </a>
+                    </Link>
 
                     <button
                       type="button"
-                      onClick={clearSelectedUser}
+                      onClick={
+                        clearSelectedUser
+                      }
                       className="min-h-11 rounded-xl border border-white/10 bg-white/[0.025] px-5 text-xs font-black text-white/40 transition hover:bg-white/[0.06] hover:text-white"
                     >
                       Change user
@@ -830,18 +964,26 @@ export default function AdminWalletsPage() {
               </div>
             </div>
 
+            {/* LOADING */}
+
             {loadingWallet ? (
               <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 {Array.from({
                   length: 4,
-                }).map((_, index) => (
-                  <BalanceSkeleton key={index} />
-                ))}
+                }).map(
+                  (_, index) => (
+                    <BalanceSkeleton
+                      key={
+                        index
+                      }
+                    />
+                  ),
+                )}
               </div>
             ) : wallet ? (
               <>
                 {/* ==================================================
-                    BALANCES
+                    BALANCE OVERVIEW
                 ================================================== */}
 
                 <section className="mt-6">
@@ -855,7 +997,8 @@ export default function AdminWalletsPage() {
                     </h2>
 
                     <p className="mt-1 text-xs leading-5 text-white/30">
-                      Current balances associated with this user's wallet.
+                      Current balances associated with this user's
+                      wallet.
                     </p>
                   </div>
 
@@ -866,6 +1009,7 @@ export default function AdminWalletsPage() {
                         wallet.available_balance
                       }
                       description="Currently available"
+                      tone="purple"
                       primary
                     />
 
@@ -903,7 +1047,7 @@ export default function AdminWalletsPage() {
                 ================================================== */}
 
                 <section className="mt-6 grid gap-5 lg:grid-cols-[1fr_1.05fr]">
-                  {/* ADJUSTMENT FORM */}
+                  {/* ADJUSTMENT */}
 
                   <div className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035]">
                     <div className="border-b border-white/[0.07] p-5 sm:p-6">
@@ -940,8 +1084,6 @@ export default function AdminWalletsPage() {
                     </div>
 
                     <div className="p-5 sm:p-6">
-                      {/* ADJUSTMENT SWITCH */}
-
                       <div>
                         <p className="mb-2 text-xs font-black text-white/65">
                           Adjustment type
@@ -955,14 +1097,18 @@ export default function AdminWalletsPage() {
                                 "credit",
                               )
                             }
-                            disabled={submitting}
+                            disabled={
+                              submitting
+                            }
                             className={[
                               "rounded-lg px-4 py-2.5 text-xs font-black transition",
                               adjustmentType ===
                               "credit"
                                 ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/10"
                                 : "text-white/35 hover:text-white/65",
-                            ].join(" ")}
+                            ].join(
+                              " ",
+                            )}
                           >
                             Credit
                           </button>
@@ -974,14 +1120,18 @@ export default function AdminWalletsPage() {
                                 "debit",
                               )
                             }
-                            disabled={submitting}
+                            disabled={
+                              submitting
+                            }
                             className={[
                               "rounded-lg px-4 py-2.5 text-xs font-black transition",
                               adjustmentType ===
                               "debit"
                                 ? "bg-red-500 text-white shadow-lg shadow-red-500/10"
                                 : "text-white/35 hover:text-white/65",
-                            ].join(" ")}
+                            ].join(
+                              " ",
+                            )}
                           >
                             Debit
                           </button>
@@ -989,11 +1139,11 @@ export default function AdminWalletsPage() {
                       </div>
 
                       <form
-                        onSubmit={submitAdjustment}
+                        onSubmit={
+                          submitAdjustment
+                        }
                         className="mt-5 space-y-4"
                       >
-                        {/* BALANCE TYPE */}
-
                         <div>
                           <label
                             htmlFor="balance-type"
@@ -1004,15 +1154,22 @@ export default function AdminWalletsPage() {
 
                           <select
                             id="balance-type"
-                            value={balanceType}
-                            disabled={submitting}
-                            onChange={(event) =>
+                            value={
+                              balanceType
+                            }
+                            disabled={
+                              submitting
+                            }
+                            onChange={(
+                              event,
+                            ) =>
                               setBalanceType(
-                                event.target
+                                event
+                                  .target
                                   .value as BalanceType,
                               )
                             }
-                            className="h-12 w-full rounded-xl border border-white/10 bg-black/20 px-4 text-sm font-bold text-white outline-none transition focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="h-12 w-full rounded-xl border border-white/10 bg-[#0b0f0e] px-4 text-sm font-bold text-white outline-none transition focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                           >
                             <option
                               value="MAIN"
@@ -1037,8 +1194,6 @@ export default function AdminWalletsPage() {
                           </select>
                         </div>
 
-                        {/* CURRENT SELECTED BALANCE */}
-
                         <div className="rounded-xl border border-white/[0.06] bg-black/10 px-4 py-3">
                           <div className="flex items-center justify-between gap-3">
                             <span className="text-[9px] font-black uppercase tracking-[0.13em] text-white/25">
@@ -1056,8 +1211,6 @@ export default function AdminWalletsPage() {
                             </span>
                           </div>
                         </div>
-
-                        {/* AMOUNT */}
 
                         <div>
                           <label
@@ -1078,21 +1231,26 @@ export default function AdminWalletsPage() {
                               min="0.01"
                               step="0.01"
                               inputMode="decimal"
-                              value={amount}
-                              disabled={submitting}
-                              onChange={(event) =>
+                              value={
+                                amount
+                              }
+                              disabled={
+                                submitting
+                              }
+                              onChange={(
+                                event,
+                              ) =>
                                 setAmount(
-                                  event.target
+                                  event
+                                    .target
                                     .value,
                                 )
                               }
                               placeholder="0.00"
-                              className="h-12 w-full rounded-xl border border-white/10 bg-black/20 pl-9 pr-4 text-sm font-bold text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                              className="h-12 w-full rounded-xl border border-white/10 bg-[#0b0f0e] pl-9 pr-4 text-sm font-bold text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                             />
                           </div>
                         </div>
-
-                        {/* REASON */}
 
                         <div>
                           <div className="mb-2 flex items-center justify-between gap-3">
@@ -1104,27 +1262,38 @@ export default function AdminWalletsPage() {
                             </label>
 
                             <span className="text-[9px] font-bold text-white/20">
-                              {reason.length}/500
+                              {
+                                reason.length
+                              }
+                              /500
                             </span>
                           </div>
 
                           <textarea
                             id="wallet-reason"
-                            value={reason}
-                            disabled={submitting}
-                            onChange={(event) =>
+                            value={
+                              reason
+                            }
+                            disabled={
+                              submitting
+                            }
+                            onChange={(
+                              event,
+                            ) =>
                               setReason(
-                                event.target.value,
+                                event
+                                  .target
+                                  .value,
                               )
                             }
                             placeholder="Explain why this wallet adjustment is being made..."
                             rows={4}
-                            maxLength={500}
-                            className="w-full resize-none rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm font-medium text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                            maxLength={
+                              500
+                            }
+                            className="w-full resize-none rounded-xl border border-white/10 bg-[#0b0f0e] px-4 py-3 text-sm font-medium text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
                           />
                         </div>
-
-                        {/* SUBMIT */}
 
                         <button
                           type="submit"
@@ -1139,12 +1308,14 @@ export default function AdminWalletsPage() {
                             "credit"
                               ? "bg-emerald-500 shadow-lg shadow-emerald-500/10 hover:bg-emerald-400"
                               : "bg-red-500 shadow-lg shadow-red-500/10 hover:bg-red-400",
-                          ].join(" ")}
+                          ].join(
+                            " ",
+                          )}
                         >
                           {submitting
                             ? "Processing..."
                             : adjustmentType ===
-                                "credit"
+                              "credit"
                               ? "Credit wallet"
                               : "Debit wallet"}
                         </button>
@@ -1171,7 +1342,8 @@ export default function AdminWalletsPage() {
                           </h2>
 
                           <p className="mt-1 text-xs leading-5 text-white/30">
-                            Full balance distribution for this account.
+                            Full balance distribution for this
+                            account.
                           </p>
                         </div>
                       </div>
@@ -1192,6 +1364,7 @@ export default function AdminWalletsPage() {
                           value={
                             wallet.main_balance
                           }
+                          tone="green"
                         />
 
                         <WalletRow
@@ -1199,6 +1372,7 @@ export default function AdminWalletsPage() {
                           value={
                             wallet.task_balance
                           }
+                          tone="purple"
                         />
 
                         <WalletRow
@@ -1206,10 +1380,11 @@ export default function AdminWalletsPage() {
                           value={
                             wallet.investment_balance
                           }
+                          tone="blue"
                         />
                       </div>
 
-                      <div className="mt-5 rounded-[22px] bg-gradient-to-br from-[#101520] to-[#0b0e15] p-5">
+                      <div className="mt-5 overflow-hidden rounded-[22px] border border-white/[0.07] bg-gradient-to-br from-[#111720] to-[#090c11] p-5">
                         <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/25">
                           Wallet identity
                         </p>
@@ -1224,7 +1399,10 @@ export default function AdminWalletsPage() {
                           </span>
 
                           <span className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-white/25">
-                            User #{wallet.user_id}
+                            User #
+                            {
+                              wallet.user_id
+                            }
                           </span>
                         </div>
                       </div>
@@ -1272,9 +1450,9 @@ export default function AdminWalletsPage() {
           </section>
         )}
 
-        {/* ====================================================
+        {/* ========================================================
             FOOTER
-        ==================================================== */}
+        ======================================================== */}
 
         <footer className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -1288,25 +1466,29 @@ export default function AdminWalletsPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <a
+            <Link
               href="/admin/users"
               className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
             >
               Users
-            </a>
+            </Link>
 
-            <a
+            <Link
               href="/admin"
               className="rounded-xl bg-white/[0.05] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-violet-500 hover:text-white"
             >
               Admin dashboard
-            </a>
+            </Link>
           </div>
         </footer>
       </div>
     </main>
   );
 }
+
+/* ============================================================
+   BALANCE CARD
+============================================================ */
 
 function BalanceCard({
   label,
@@ -1318,108 +1500,210 @@ function BalanceCard({
   label: string;
   value: number;
   description: string;
-  tone?: "neutral" | "green" | "purple" | "blue";
+  tone?:
+    | "neutral"
+    | "green"
+    | "purple"
+    | "blue";
   primary?: boolean;
 }) {
-  const effectiveTone = primary ? "purple" : tone;
+  const effectiveTone =
+    primary
+      ? "purple"
+      : tone;
 
   const styles = {
     neutral: {
       wrapper:
-        "border-gray-200 bg-white hover:border-gray-300 hover:shadow-md",
-      label: "text-gray-400",
-      value: "text-gray-950",
-      description: "text-gray-400",
+        "border-white/10 bg-white/[0.035]",
+      label:
+        "text-white/30",
+      value:
+        "text-white",
+      description:
+        "text-white/25",
+      icon:
+        "bg-white/[0.06] text-white/50",
     },
 
     green: {
       wrapper:
-        "border-emerald-200 bg-emerald-50/70 hover:border-emerald-300",
-      label: "text-emerald-600",
-      value: "text-emerald-950",
-      description: "text-emerald-600/70",
+        "border-emerald-400/15 bg-emerald-400/[0.045]",
+      label:
+        "text-emerald-300/60",
+      value:
+        "text-emerald-200",
+      description:
+        "text-emerald-200/35",
+      icon:
+        "bg-emerald-400/10 text-emerald-300",
     },
 
     purple: {
       wrapper:
-        "border-[#635BFF]/20 bg-[#635BFF]/10 hover:border-[#635BFF]/30",
-      label: "text-[#635BFF]",
-      value: "text-gray-950",
-      description: "text-[#635BFF]/70",
+        "border-violet-400/20 bg-violet-400/[0.055]",
+      label:
+        "text-violet-300/70",
+      value:
+        "text-white",
+      description:
+        "text-violet-200/35",
+      icon:
+        "bg-violet-400/10 text-violet-300",
     },
 
     blue: {
       wrapper:
-        "border-blue-200 bg-blue-50/70 hover:border-blue-300",
-      label: "text-blue-600",
-      value: "text-blue-950",
-      description: "text-blue-600/70",
+        "border-blue-400/15 bg-blue-400/[0.045]",
+      label:
+        "text-blue-300/60",
+      value:
+        "text-blue-100",
+      description:
+        "text-blue-100/35",
+      icon:
+        "bg-blue-400/10 text-blue-300",
     },
   };
 
-  const style = styles[effectiveTone];
+  const style =
+    styles[effectiveTone];
 
   return (
     <div
       className={[
-        "rounded-2xl border p-5 shadow-sm transition",
+        "relative overflow-hidden rounded-[24px] border p-5 shadow-[0_15px_45px_rgba(0,0,0,0.08)] transition duration-200 hover:-translate-y-0.5",
         style.wrapper,
       ].join(" ")}
     >
-      <p
-        className={[
-          "text-[10px] font-black uppercase tracking-[0.14em]",
-          style.label,
-        ].join(" ")}
-      >
-        {label}
-      </p>
+      <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/[0.02] blur-2xl" />
 
-      <p
-        className={[
-          "mt-3 text-2xl font-black tracking-tight",
-          style.value,
-        ].join(" ")}
-      >
-        {formatMoney(value)}
-      </p>
+      <div className="relative">
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <p
+              className={[
+                "text-[9px] font-black uppercase tracking-[0.16em]",
+                style.label,
+              ].join(" ")}
+            >
+              {label}
+            </p>
 
-      <p
-        className={[
-          "mt-1 text-xs font-medium",
-          style.description,
-        ].join(" ")}
-      >
-        {description}
-      </p>
+            <p
+              className={[
+                "mt-3 break-words text-xl font-black tracking-[-0.04em] sm:text-2xl",
+                style.value,
+              ].join(" ")}
+            >
+              {formatMoney(value)}
+            </p>
+
+            <p
+              className={[
+                "mt-1 text-[10px] font-medium leading-5",
+                style.description,
+              ].join(" ")}
+            >
+              {description}
+            </p>
+          </div>
+
+          <div
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${style.icon}`}
+          >
+            {primary
+              ? "₦"
+              : tone ===
+                "green"
+              ? "+"
+              : tone ===
+                "blue"
+              ? "↗"
+              : "✓"}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
+
+/* ============================================================
+   WALLET ROW
+============================================================ */
 
 function WalletRow({
   label,
   value,
   accent = false,
+  tone = "neutral",
 }: {
   label: string;
   value: number;
   accent?: boolean;
+  tone?:
+    | "neutral"
+    | "green"
+    | "purple"
+    | "blue";
 }) {
+  const styles = {
+    neutral: {
+      wrapper:
+        "border-white/[0.06] bg-white/[0.025]",
+      label:
+        "text-white/35",
+      value:
+        "text-white/75",
+    },
+
+    green: {
+      wrapper:
+        "border-emerald-400/10 bg-emerald-400/[0.04]",
+      label:
+        "text-emerald-300/55",
+      value:
+        "text-emerald-200",
+    },
+
+    purple: {
+      wrapper:
+        "border-violet-400/10 bg-violet-400/[0.04]",
+      label:
+        "text-violet-300/55",
+      value:
+        "text-violet-200",
+    },
+
+    blue: {
+      wrapper:
+        "border-blue-400/10 bg-blue-400/[0.04]",
+      label:
+        "text-blue-300/55",
+      value:
+        "text-blue-200",
+    },
+  };
+
+  const effectiveTone =
+    accent
+      ? "purple"
+      : tone;
+
+  const style =
+    styles[effectiveTone];
+
   return (
     <div
       className={[
-        "flex items-center justify-between gap-4 rounded-xl px-4 py-3",
-        accent
-          ? "border border-[#635BFF]/10 bg-[#635BFF]/5"
-          : "bg-gray-50",
+        "flex items-center justify-between gap-4 rounded-xl border px-4 py-3.5",
+        style.wrapper,
       ].join(" ")}
     >
       <span
         className={[
           "text-xs font-bold",
-          accent
-            ? "text-[#635BFF]"
-            : "text-gray-500",
+          style.label,
         ].join(" ")}
       >
         {label}
@@ -1428,51 +1712,11 @@ function WalletRow({
       <span
         className={[
           "text-right text-sm font-black",
-          accent
-            ? "text-[#635BFF]"
-            : "text-gray-950",
+          style.value,
         ].join(" ")}
       >
         {formatMoney(value)}
       </span>
-    </div>
-  );
-}
-
-/* ============================================================
-   ICON BOX
-============================================================ */
-
-function IconBox({
-  children,
-  tone = "purple",
-}: {
-  children: React.ReactNode;
-  tone?:
-    | "purple"
-    | "green"
-    | "red"
-    | "blue"
-    | "amber";
-}) {
-  const classes = {
-    purple:
-      "bg-violet-400/10 text-violet-300",
-    green:
-      "bg-emerald-400/10 text-emerald-300",
-    red:
-      "bg-red-400/10 text-red-300",
-    blue:
-      "bg-blue-400/10 text-blue-300",
-    amber:
-      "bg-amber-400/10 text-amber-300",
-  }[tone];
-
-  return (
-    <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${classes}`}
-    >
-      {children}
     </div>
   );
 }
@@ -1525,7 +1769,9 @@ function UserSearchResult({
           </span>
 
           <span className="text-[9px] font-black uppercase tracking-wider text-violet-300/50">
-            {formatRole(user.role)}
+            {formatRole(
+              user.role,
+            )}
           </span>
         </div>
       </div>

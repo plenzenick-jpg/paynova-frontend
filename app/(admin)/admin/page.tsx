@@ -17,32 +17,62 @@ import {
 } from "@/lib/api";
 
 /* ============================================================
-   PAYNOVA V2 — ADMIN DASHBOARD
+   TYPES
+============================================================ */
+
+type RejectModalState = {
+  type: "deposit" | "withdrawal";
+  id: number;
+} | null;
+
+type Tone =
+  | "neutral"
+  | "green"
+  | "purple"
+  | "orange"
+  | "blue";
+
+/* ============================================================
+   PAGE
 ============================================================ */
 
 export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<AdminDashboardStats | null>(null);
-  const [deposits, setDeposits] = useState<AdminDeposit[]>([]);
-  const [withdrawals, setWithdrawals] = useState<AdminWithdrawal[]>([]);
+  const [stats, setStats] =
+    useState<AdminDashboardStats | null>(null);
 
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
+  const [deposits, setDeposits] =
+    useState<AdminDeposit[]>([]);
 
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [withdrawals, setWithdrawals] =
+    useState<AdminWithdrawal[]>([]);
 
-  const [rejectModal, setRejectModal] = useState<{
-    type: "deposit" | "withdrawal";
-    id: number;
-  } | null>(null);
+  const [loading, setLoading] =
+    useState(true);
 
-  const [rejectReason, setRejectReason] = useState("");
+  const [refreshing, setRefreshing] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [actionLoading, setActionLoading] =
+    useState<string | null>(null);
+
+  const [rejectModal, setRejectModal] =
+    useState<RejectModalState>(null);
+
+  const [rejectReason, setRejectReason] =
+    useState("");
 
   /* ==========================================================
      LOAD DASHBOARD
   ========================================================== */
 
-  async function loadDashboard(options?: { silent?: boolean }) {
+  async function loadDashboard(
+    options?: {
+      silent?: boolean;
+    },
+  ) {
     try {
       if (options?.silent) {
         setRefreshing(true);
@@ -52,16 +82,27 @@ export default function AdminDashboardPage() {
 
       setError("");
 
-      const [dashboardStats, pendingDeposits, pendingWithdrawals] =
-        await Promise.all([
-          getAdminDashboard(),
-          getAdminDeposits(),
-          getAdminWithdrawals(),
-        ]);
+      const [
+        dashboardStats,
+        pendingDeposits,
+        pendingWithdrawals,
+      ] = await Promise.all([
+        getAdminDashboard(),
+        getAdminDeposits(),
+        getAdminWithdrawals(),
+      ]);
 
       setStats(dashboardStats);
-      setDeposits(pendingDeposits);
-      setWithdrawals(pendingWithdrawals);
+      setDeposits(
+        Array.isArray(pendingDeposits)
+          ? pendingDeposits
+          : [],
+      );
+      setWithdrawals(
+        Array.isArray(pendingWithdrawals)
+          ? pendingWithdrawals
+          : [],
+      );
     } catch (err) {
       setError(
         err instanceof Error
@@ -82,13 +123,23 @@ export default function AdminDashboardPage() {
      APPROVE DEPOSIT
   ========================================================== */
 
-  async function handleApproveDeposit(depositId: number) {
+  async function handleApproveDeposit(
+    depositId: number,
+  ) {
     try {
-      setActionLoading(`deposit-approve-${depositId}`);
+      setActionLoading(
+        `deposit-approve-${depositId}`,
+      );
+
       setError("");
 
-      await approveAdminDeposit(depositId);
-      await loadDashboard({ silent: true });
+      await approveAdminDeposit(
+        depositId,
+      );
+
+      await loadDashboard({
+        silent: true,
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -104,13 +155,23 @@ export default function AdminDashboardPage() {
      APPROVE WITHDRAWAL
   ========================================================== */
 
-  async function handleApproveWithdrawal(withdrawalId: number) {
+  async function handleApproveWithdrawal(
+    withdrawalId: number,
+  ) {
     try {
-      setActionLoading(`withdrawal-approve-${withdrawalId}`);
+      setActionLoading(
+        `withdrawal-approve-${withdrawalId}`,
+      );
+
       setError("");
 
-      await approveAdminWithdrawal(withdrawalId);
-      await loadDashboard({ silent: true });
+      await approveAdminWithdrawal(
+        withdrawalId,
+      );
+
+      await loadDashboard({
+        silent: true,
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -123,14 +184,28 @@ export default function AdminDashboardPage() {
   }
 
   /* ==========================================================
-     OPEN REJECTION
+     REJECTION MODAL
   ========================================================== */
 
   function openRejectModal(
     type: "deposit" | "withdrawal",
     id: number,
   ) {
-    setRejectModal({ type, id });
+    setRejectModal({
+      type,
+      id,
+    });
+
+    setRejectReason("");
+    setError("");
+  }
+
+  function closeRejectModal() {
+    if (actionLoading) {
+      return;
+    }
+
+    setRejectModal(null);
     setRejectReason("");
   }
 
@@ -139,15 +214,24 @@ export default function AdminDashboardPage() {
   ========================================================== */
 
   async function handleReject() {
-    if (!rejectModal || !rejectReason.trim()) {
+    if (
+      !rejectModal ||
+      !rejectReason.trim()
+    ) {
       return;
     }
 
     try {
-      setActionLoading(`${rejectModal.type}-reject-${rejectModal.id}`);
+      setActionLoading(
+        `${rejectModal.type}-reject-${rejectModal.id}`,
+      );
+
       setError("");
 
-      if (rejectModal.type === "deposit") {
+      if (
+        rejectModal.type ===
+        "deposit"
+      ) {
         await rejectAdminDeposit(
           rejectModal.id,
           rejectReason.trim(),
@@ -159,8 +243,12 @@ export default function AdminDashboardPage() {
         );
       }
 
-      closeRejectModal();
-      await loadDashboard({ silent: true });
+      setRejectModal(null);
+      setRejectReason("");
+
+      await loadDashboard({
+        silent: true,
+      });
     } catch (err) {
       setError(
         err instanceof Error
@@ -172,11 +260,6 @@ export default function AdminDashboardPage() {
     }
   }
 
-  function closeRejectModal() {
-    setRejectModal(null);
-    setRejectReason("");
-  }
-
   /* ==========================================================
      DERIVED DATA
   ========================================================== */
@@ -185,133 +268,145 @@ export default function AdminDashboardPage() {
     return (
       (stats?.pending_deposits ?? 0) +
       (stats?.pending_withdrawals ?? 0) +
-      (stats?.pending_task_submissions ?? 0)
+      (stats?.pending_task_submissions ??
+        0)
     );
   }, [stats]);
 
-  const totalPendingMoneyRequests = useMemo(() => {
-    return (
-      (stats?.pending_deposits ?? 0) +
-      (stats?.pending_withdrawals ?? 0)
-    );
-  }, [stats]);
+  const pendingMoneyRequests =
+    useMemo(() => {
+      return (
+        (stats?.pending_deposits ?? 0) +
+        (stats?.pending_withdrawals ?? 0)
+      );
+    }, [stats]);
 
   return (
-    <main className="min-h-screen bg-[#080b0a] text-white">
-      {/* ======================================================
+    <main className="relative min-h-screen overflow-x-hidden bg-[#08090d] text-white">
+      {/* ========================================================
           BACKGROUND
-      ====================================================== */}
+      ======================================================== */}
 
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 top-0 h-[420px] w-[420px] rounded-full bg-violet-600/10 blur-[120px]" />
-        <div className="absolute right-0 top-[30%] h-[360px] w-[360px] rounded-full bg-emerald-500/5 blur-[120px]" />
-        <div className="absolute bottom-0 left-[40%] h-[300px] w-[300px] rounded-full bg-blue-500/5 blur-[120px]" />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 overflow-hidden"
+      >
+        <div className="absolute -left-40 top-[-120px] h-[420px] w-[420px] rounded-full bg-violet-600/[0.07] blur-[120px]" />
+
+        <div className="absolute right-[-120px] top-[28%] h-[420px] w-[420px] rounded-full bg-blue-500/[0.045] blur-[130px]" />
+
+        <div className="absolute bottom-[-100px] left-[35%] h-[360px] w-[360px] rounded-full bg-emerald-500/[0.035] blur-[120px]" />
 
         <div
-          className="absolute inset-0 opacity-[0.035]"
+          className="absolute inset-0 opacity-[0.025]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.7) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.7) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
+              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
+            backgroundSize: "42px 42px",
           }}
         />
       </div>
 
-      <div className="relative mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* ====================================================
-            TOP BAR
-        ==================================================== */}
+      <div className="relative mx-auto w-full max-w-[1400px] px-4 pb-24 pt-5 sm:px-6 sm:pb-12 sm:pt-7 lg:px-8 lg:pt-9">
+        {/* ======================================================
+            ADMIN HERO
+        ====================================================== */}
 
-        <header className="mb-7">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
-              <div className="flex items-center gap-2">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-lg shadow-violet-500/20">
-                  P
-                </div>
+        <section className="relative overflow-hidden rounded-[30px] border border-white/[0.07] bg-[#101217] shadow-[0_30px_100px_rgba(0,0,0,0.22)]">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-violet-500/[0.10] blur-[100px]" />
 
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.2em] text-violet-300">
-                    PayNova
-                  </p>
+          <div className="pointer-events-none absolute bottom-[-100px] left-[35%] h-64 w-64 rounded-full bg-blue-500/[0.045] blur-[100px]" />
 
-                  <p className="text-[10px] font-bold text-white/35">
-                    Administration
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-7">
+          <div className="relative p-5 sm:p-7 lg:p-8">
+            <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+              <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1 text-[9px] font-black uppercase tracking-[0.15em] text-violet-300">
-                    V2 Control Center
+                  <span className="inline-flex items-center gap-2 rounded-full border border-violet-400/15 bg-violet-500/[0.08] px-3 py-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-violet-400 shadow-[0_0_10px_rgba(167,139,250,0.7)]" />
+
+                    <span className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+                      Admin Control Center
+                    </span>
                   </span>
 
-                  <span className="rounded-full border border-emerald-400/15 bg-emerald-400/5 px-2.5 py-1 text-[9px] font-black text-emerald-300">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/10 bg-emerald-400/[0.05] px-3 py-1.5 text-[9px] font-black uppercase tracking-wide text-emerald-300">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                     System online
                   </span>
                 </div>
 
-                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] sm:text-4xl lg:text-5xl">
-                  Admin Dashboard
+                <h1 className="mt-4 text-3xl font-black tracking-[-0.055em] text-white sm:text-4xl lg:text-[48px] lg:leading-[1.04]">
+                  Admin dashboard.
                 </h1>
 
-                <p className="mt-3 max-w-2xl text-sm leading-6 text-white/45">
-                  A central command center for monitoring PayNova,
-                  managing financial requests, and controlling platform
-                  operations.
+                <p className="mt-3 max-w-2xl text-sm leading-6 text-white/40 sm:text-[15px]">
+                  Monitor PayNova activity, review financial requests,
+                  manage platform operations and keep the ecosystem
+                  running smoothly.
                 </p>
               </div>
-            </div>
 
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void loadDashboard({ silent: true })}
-                disabled={refreshing}
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-black text-white/75 transition hover:border-white/20 hover:bg-white/[0.07] disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <span className={refreshing ? "animate-spin" : ""}>
-                  ↻
-                </span>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void loadDashboard({
+                      silent: true,
+                    })
+                  }
+                  disabled={refreshing}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 text-xs font-black text-white/60 transition hover:border-white/[0.14] hover:bg-white/[0.06] hover:text-white disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <span
+                    className={
+                      refreshing
+                        ? "animate-spin"
+                        : ""
+                    }
+                  >
+                    ↻
+                  </span>
 
-                {refreshing ? "Refreshing..." : "Refresh"}
-              </button>
+                  {refreshing
+                    ? "Refreshing..."
+                    : "Refresh"}
+                </button>
 
-              <Link
-                href="/admin/users"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs font-black text-white/75 transition hover:border-violet-400/30 hover:bg-violet-400/10 hover:text-white"
-              >
-                Manage users
-              </Link>
+                <Link
+                  href="/admin/users"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 text-xs font-black text-white/60 transition hover:border-violet-400/20 hover:bg-violet-500/[0.08] hover:text-white"
+                >
+                  Manage users
+                </Link>
 
-              <Link
-                href="/admin/settings"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-500 px-4 text-xs font-black text-white shadow-lg shadow-violet-500/20 transition hover:bg-violet-400"
-              >
-                Settings
-              </Link>
+                <Link
+                  href="/admin/settings"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl bg-violet-500 px-4 text-xs font-black text-white shadow-[0_10px_25px_rgba(139,92,246,0.18)] transition hover:bg-violet-400"
+                >
+                  Admin settings
+                </Link>
+              </div>
             </div>
           </div>
-        </header>
+        </section>
 
-        {/* ====================================================
+        {/* ======================================================
             ERROR
-        ==================================================== */}
+        ====================================================== */}
 
         {error && (
-          <div className="mb-6 rounded-2xl border border-red-400/20 bg-red-500/10 p-4">
+          <div className="mt-5 rounded-[22px] border border-red-400/15 bg-red-500/[0.06] p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-sm text-red-300">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-sm font-black text-red-300">
                 !
               </div>
 
               <div className="min-w-0">
-                <p className="text-xs font-black text-red-300">
-                  Dashboard error
+                <p className="text-xs font-black text-red-200">
+                  Dashboard needs attention
                 </p>
 
-                <p className="mt-1 break-words text-xs leading-5 text-red-200/60">
+                <p className="mt-1 break-words text-[11px] leading-5 text-red-300/60">
                   {error}
                 </p>
               </div>
@@ -319,100 +414,116 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* ====================================================
-            QUICK OVERVIEW
-        ==================================================== */}
+        {/* ======================================================
+            OVERVIEW
+        ====================================================== */}
 
-        <section>
+        <section className="mt-7">
           <SectionHeading
             eyebrow="Platform overview"
             title="At a glance"
-            description="Important platform metrics and pending activity."
+            description="Core user and request metrics across PayNova."
           />
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <V2StatCard
+            <AdminStatCard
               label="Total users"
               value={
-                loading ? "—" : formatNumber(stats?.total_users)
+                loading
+                  ? "—"
+                  : formatNumber(
+                      stats?.total_users,
+                    )
               }
               description="Registered accounts"
               icon="U"
             />
 
-            <V2StatCard
+            <AdminStatCard
               label="Active users"
               value={
-                loading ? "—" : formatNumber(stats?.active_users)
+                loading
+                  ? "—"
+                  : formatNumber(
+                      stats?.active_users,
+                    )
               }
               description="Currently active accounts"
               icon="✓"
               tone="green"
             />
 
-            <V2StatCard
+            <AdminStatCard
               label="Pending deposits"
               value={
                 loading
                   ? "—"
-                  : formatNumber(stats?.pending_deposits)
+                  : formatNumber(
+                      stats?.pending_deposits,
+                    )
               }
-              description="Awaiting administrator review"
+              description="Awaiting review"
               icon="+"
               tone="purple"
             />
 
-            <V2StatCard
+            <AdminStatCard
               label="Pending withdrawals"
               value={
                 loading
                   ? "—"
-                  : formatNumber(stats?.pending_withdrawals)
+                  : formatNumber(
+                      stats?.pending_withdrawals,
+                    )
               }
-              description="Awaiting administrator review"
+              description="Awaiting payout review"
               icon="−"
               tone="orange"
             />
           </div>
         </section>
 
-        {/* ====================================================
+        {/* ======================================================
             FINANCIAL SNAPSHOT
-        ==================================================== */}
+        ====================================================== */}
 
         <section className="mt-7">
           <SectionHeading
             eyebrow="Financial snapshot"
             title="Wallet position"
-            description="Current balances across the PayNova ecosystem."
+            description="Current balances distributed across the platform."
           />
 
           <div className="grid gap-3 lg:grid-cols-3">
-            <FinancialCardV2
+            <FinancialCard
               title="Total wallet balance"
               value={
                 loading
                   ? "—"
-                  : formatNaira(stats?.total_wallet_balance)
+                  : formatNaira(
+                      stats?.total_wallet_balance,
+                    )
               }
-              description="Main user wallet balances"
+              description="Main wallet balances"
               icon="₦"
               tone="green"
             />
 
-            <FinancialCardV2
+            <FinancialCard
               title="Task balance"
               value={
                 loading
                   ? "—"
-                  : formatNaira(stats?.total_task_balance)
+                  : formatNaira(
+                      stats?.total_task_balance,
+                    )
               }
               description="Task earnings held by users"
               icon="✓"
               tone="purple"
             />
 
-            <FinancialCardV2
+            <FinancialCard
               title="Investment balance"
               value={
                 loading
@@ -428,15 +539,15 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-        {/* ====================================================
+        {/* ======================================================
             OPERATIONS
-        ==================================================== */}
+        ====================================================== */}
 
         <section className="mt-7">
           <SectionHeading
-            eyebrow="Operations"
-            title="Platform management"
-            description="Jump directly into the areas that require attention."
+            eyebrow="Platform operations"
+            title="Management overview"
+            description="Move quickly into the areas that need administration."
           />
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -446,7 +557,9 @@ export default function AdminDashboardPage() {
               value={
                 loading
                   ? "—"
-                  : formatNumber(stats?.total_investments)
+                  : formatNumber(
+                      stats?.total_investments,
+                    )
               }
               description="All investment records"
               icon="I"
@@ -458,7 +571,9 @@ export default function AdminDashboardPage() {
               value={
                 loading
                   ? "—"
-                  : formatNumber(stats?.active_investments)
+                  : formatNumber(
+                      stats?.active_investments,
+                    )
               }
               description="Currently running"
               icon="↗"
@@ -471,9 +586,11 @@ export default function AdminDashboardPage() {
               value={
                 loading
                   ? "—"
-                  : formatNumber(stats?.active_tasks)
+                  : formatNumber(
+                      stats?.active_tasks,
+                    )
               }
-              description="Tasks available to users"
+              description="Available task inventory"
               icon="✓"
               tone="purple"
             />
@@ -495,197 +612,223 @@ export default function AdminDashboardPage() {
           </div>
         </section>
 
-        {/* ====================================================
+        {/* ======================================================
             REQUEST CENTER
-        ==================================================== */}
+        ====================================================== */}
 
         <section className="mt-7">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <SectionHeading
               eyebrow="Request center"
               title="Financial approvals"
-              description="Review deposits and withdrawals waiting for action."
+              description="Review deposits and withdrawals currently waiting for action."
             />
 
-            <div className="flex gap-2">
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-                <p className="text-[9px] font-black uppercase tracking-wider text-white/30">
-                  Money requests
-                </p>
-
-                <p className="mt-1 text-sm font-black text-white">
-                  {loading
+            <div className="grid grid-cols-2 gap-2">
+              <MiniMetric
+                label="Money requests"
+                value={
+                  loading
                     ? "—"
                     : formatNumber(
-                        totalPendingMoneyRequests,
-                      )}
-                </p>
-              </div>
+                        pendingMoneyRequests,
+                      )
+                }
+              />
 
-              <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2">
-                <p className="text-[9px] font-black uppercase tracking-wider text-white/30">
-                  All pending
-                </p>
-
-                <p className="mt-1 text-sm font-black text-violet-300">
-                  {loading
+              <MiniMetric
+                label="All pending"
+                value={
+                  loading
                     ? "—"
-                    : formatNumber(pendingRequests)}
-                </p>
-              </div>
+                    : formatNumber(
+                        pendingRequests,
+                      )
+                }
+                accent
+              />
             </div>
           </div>
 
           <div className="grid gap-5 xl:grid-cols-2">
             <RequestQueue
-              title="Pending deposits"
               eyebrow="Wallet funding"
-              count={stats?.pending_deposits ?? 0}
+              title="Pending deposits"
+              count={
+                stats?.pending_deposits ??
+                0
+              }
               emptyText="There are no deposits waiting for review."
             >
-              {deposits.slice(0, 5).map((deposit) => (
-                <DepositCard
-                  key={deposit.id}
-                  deposit={deposit}
-                  loading={
-                    actionLoading ===
-                    `deposit-approve-${deposit.id}`
-                  }
-                  onApprove={() =>
-                    void handleApproveDeposit(deposit.id)
-                  }
-                  onReject={() =>
-                    openRejectModal("deposit", deposit.id)
-                  }
-                />
-              ))}
+              {deposits
+                .slice(0, 5)
+                .map(
+                  (deposit) => (
+                    <DepositCard
+                      key={
+                        deposit.id
+                      }
+                      deposit={
+                        deposit
+                      }
+                      loading={
+                        actionLoading ===
+                        `deposit-approve-${deposit.id}`
+                      }
+                      onApprove={() =>
+                        void handleApproveDeposit(
+                          deposit.id,
+                        )
+                      }
+                      onReject={() =>
+                        openRejectModal(
+                          "deposit",
+                          deposit.id,
+                        )
+                      }
+                    />
+                  ),
+                )}
             </RequestQueue>
 
             <RequestQueue
-              title="Pending withdrawals"
               eyebrow="Payout requests"
-              count={stats?.pending_withdrawals ?? 0}
+              title="Pending withdrawals"
+              count={
+                stats?.pending_withdrawals ??
+                0
+              }
               emptyText="There are no withdrawals waiting for review."
             >
-              {withdrawals.slice(0, 5).map((withdrawal) => (
-                <WithdrawalCard
-                  key={withdrawal.id}
-                  withdrawal={withdrawal}
-                  loading={
-                    actionLoading ===
-                    `withdrawal-approve-${withdrawal.id}`
-                  }
-                  onApprove={() =>
-                    void handleApproveWithdrawal(
-                      withdrawal.id,
-                    )
-                  }
-                  onReject={() =>
-                    openRejectModal(
-                      "withdrawal",
-                      withdrawal.id,
-                    )
-                  }
-                />
-              ))}
+              {withdrawals
+                .slice(0, 5)
+                .map(
+                  (
+                    withdrawal,
+                  ) => (
+                    <WithdrawalCard
+                      key={
+                        withdrawal.id
+                      }
+                      withdrawal={
+                        withdrawal
+                      }
+                      loading={
+                        actionLoading ===
+                        `withdrawal-approve-${withdrawal.id}`
+                      }
+                      onApprove={() =>
+                        void handleApproveWithdrawal(
+                          withdrawal.id,
+                        )
+                      }
+                      onReject={() =>
+                        openRejectModal(
+                          "withdrawal",
+                          withdrawal.id,
+                        )
+                      }
+                    />
+                  ),
+                )}
             </RequestQueue>
           </div>
         </section>
 
-        {/* ====================================================
+        {/* ======================================================
             MANAGEMENT CENTER
-        ==================================================== */}
+        ====================================================== */}
 
-        <section className="mt-7">
-          <div className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035]">
-            <div className="border-b border-white/[0.07] p-5 sm:p-6">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
-                    Administration
-                  </p>
+        <section className="mt-7 overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#101217] shadow-[0_20px_70px_rgba(0,0,0,0.18)]">
+          <div className="border-b border-white/[0.06] p-5 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+                  Administration
+                </p>
 
-                  <h2 className="mt-2 text-xl font-black tracking-tight">
-                    Management center
-                  </h2>
+                <h2 className="mt-2 text-xl font-black tracking-[-0.03em] text-white">
+                  Management center
+                </h2>
 
-                  <p className="mt-1 max-w-xl text-xs leading-5 text-white/35">
-                    Everything you need to manage users, wallets,
-                    tasks, investments, settings, and platform activity.
-                  </p>
-                </div>
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-white/30">
+                  Manage users, wallets, tasks, investments,
+                  platform settings and audit activity.
+                </p>
+              </div>
 
-                <div className="rounded-xl border border-white/10 bg-black/20 px-3 py-2">
-                  <p className="text-[9px] font-black uppercase tracking-wider text-white/30">
-                    Pending actions
-                  </p>
+              <div className="rounded-xl border border-white/[0.07] bg-white/[0.025] px-3 py-2">
+                <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/25">
+                  Pending actions
+                </p>
 
-                  <p className="mt-1 text-sm font-black text-white">
-                    {loading
-                      ? "—"
-                      : formatNumber(pendingRequests)}
-                  </p>
-                </div>
+                <p className="mt-1 text-sm font-black text-violet-300">
+                  {loading
+                    ? "—"
+                    : formatNumber(
+                        pendingRequests,
+                      )}
+                </p>
               </div>
             </div>
+          </div>
 
-            <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-6">
-              <QuickAction
-                href="/admin/users"
-                title="Users"
-                description="Manage user accounts"
-                icon="U"
-              />
+          <div className="grid gap-3 p-4 sm:grid-cols-2 sm:p-5 lg:grid-cols-3 xl:grid-cols-6">
+            <QuickAction
+              href="/admin/users"
+              title="Users"
+              description="Manage accounts"
+              icon="U"
+            />
 
-              <QuickAction
-                href="/admin/wallet"
-                title="Wallet"
-                description="Review financial activity"
-                icon="₦"
-              />
+            <QuickAction
+              href="/admin/wallet"
+              title="Wallet"
+              description="Financial activity"
+              icon="₦"
+            />
 
-              <QuickAction
-                href="/admin/tasks"
-                title="Tasks"
-                description="Create and manage tasks"
-                icon="✓"
-                featured
-              />
+            <QuickAction
+              href="/admin/tasks"
+              title="Tasks"
+              description="Manage task inventory"
+              icon="✓"
+              featured
+            />
 
-              <QuickAction
-                href="/admin/investments"
-                title="Investments"
-                description="Manage plans and records"
-                icon="I"
-                featured
-              />
+            <QuickAction
+              href="/admin/investments"
+              title="Investments"
+              description="Manage plans"
+              icon="I"
+              featured
+            />
 
-              <QuickAction
-                href="/admin/settings"
-                title="Settings"
-                description="Configure PayNova"
-                icon="⚙"
-              />
+            <QuickAction
+              href="/admin/settings"
+              title="Settings"
+              description="Configure PayNova"
+              icon="⚙"
+            />
 
-              <QuickAction
-                href="/admin/logs"
-                title="Audit logs"
-                description="Review admin activity"
-                icon="≡"
-              />
-            </div>
+            <QuickAction
+              href="/admin/logs"
+              title="Audit logs"
+              description="Admin activity"
+              icon="≡"
+            />
           </div>
         </section>
 
-        {/* ====================================================
-            FOOTER STATUS
-        ==================================================== */}
+        {/* ======================================================
+            STATUS
+        ====================================================== */}
 
-        <section className="mt-7">
-          <div className="flex flex-col gap-3 rounded-2xl border border-white/10 bg-white/[0.025] p-4 sm:flex-row sm:items-center sm:justify-between">
+        <section className="mt-6">
+          <div className="flex flex-col gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
               <span className="relative flex h-2.5 w-2.5">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-50" />
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-40" />
                 <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400" />
               </span>
 
@@ -694,15 +837,15 @@ export default function AdminDashboardPage() {
                   PayNova system status
                 </p>
 
-                <p className="text-[10px] text-white/30">
+                <p className="text-[10px] text-white/25">
                   Dashboard connected and monitoring platform activity.
                 </p>
               </div>
             </div>
 
-            <p className="text-[10px] font-bold text-white/25">
-              V2 Admin Control Center
-            </p>
+            <span className="text-[9px] font-black uppercase tracking-[0.14em] text-white/20">
+              Admin Control Center
+            </span>
           </div>
         </section>
       </div>
@@ -713,29 +856,30 @@ export default function AdminDashboardPage() {
 
       {rejectModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-md sm:items-center sm:p-6">
-          <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-white/10 bg-[#111514] shadow-2xl shadow-black/50">
-            <div className="border-b border-white/[0.07] p-5 sm:p-6">
+          <div className="w-full max-w-md overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#101217] shadow-[0_30px_100px_rgba(0,0,0,0.5)]">
+            <div className="border-b border-white/[0.06] p-5 sm:p-6">
               <div className="flex items-start gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-sm font-black text-red-300">
                   !
                 </div>
 
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-red-300">
+                <div className="min-w-0">
+                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-red-300">
                     Administrator action
                   </p>
 
-                  <h2 className="mt-1 text-xl font-black">
+                  <h2 className="mt-1 text-xl font-black text-white">
                     Reject{" "}
-                    {rejectModal.type === "deposit"
+                    {rejectModal.type ===
+                    "deposit"
                       ? "deposit"
                       : "withdrawal"}
                     ?
                   </h2>
 
-                  <p className="mt-1 text-xs leading-5 text-white/35">
-                    Provide a reason that will be stored with this
-                    request and shown to the user.
+                  <p className="mt-1 text-xs leading-5 text-white/30">
+                    Provide a clear reason that will be stored with
+                    this request and shown to the user.
                   </p>
                 </div>
               </div>
@@ -743,25 +887,40 @@ export default function AdminDashboardPage() {
 
             <div className="p-5 sm:p-6">
               <textarea
-                value={rejectReason}
-                onChange={(event) =>
-                  setRejectReason(event.target.value)
+                value={
+                  rejectReason
+                }
+                onChange={(
+                  event,
+                ) =>
+                  setRejectReason(
+                    event.target.value,
+                  )
                 }
                 rows={5}
                 maxLength={1000}
                 placeholder="Enter rejection reason..."
-                className="w-full resize-none rounded-2xl border border-white/10 bg-black/20 p-4 text-sm text-white outline-none placeholder:text-white/20 transition focus:border-violet-400/40 focus:bg-black/30 focus:ring-4 focus:ring-violet-500/10"
+                className="w-full resize-none rounded-2xl border border-white/[0.08] bg-black/20 p-4 text-sm text-white outline-none placeholder:text-white/15 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/10"
               />
 
-              <div className="mt-2 text-right text-[10px] font-bold text-white/25">
-                {rejectReason.length}/1000
+              <div className="mt-2 text-right text-[9px] font-bold text-white/20">
+                {
+                  rejectReason.length
+                }
+                /1000
               </div>
 
               <div className="mt-5 grid grid-cols-2 gap-2">
                 <button
                   type="button"
-                  onClick={closeRejectModal}
-                  className="min-h-11 rounded-xl border border-white/10 bg-white/[0.04] text-xs font-black text-white/65 transition hover:bg-white/[0.07] hover:text-white"
+                  onClick={
+                    closeRejectModal
+                  }
+                  disabled={
+                    actionLoading !==
+                    null
+                  }
+                  className="min-h-11 rounded-xl border border-white/[0.08] bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:bg-white/[0.06] hover:text-white disabled:opacity-40"
                 >
                   Cancel
                 </button>
@@ -772,10 +931,14 @@ export default function AdminDashboardPage() {
                     !rejectReason.trim() ||
                     actionLoading !== null
                   }
-                  onClick={() => void handleReject()}
+                  onClick={() =>
+                    void handleReject()
+                  }
                   className="min-h-11 rounded-xl bg-red-500 px-4 text-xs font-black text-white transition hover:bg-red-400 disabled:cursor-not-allowed disabled:opacity-40"
                 >
-                  {actionLoading ? "Rejecting..." : "Reject request"}
+                  {actionLoading
+                    ? "Rejecting..."
+                    : "Reject request"}
                 </button>
               </div>
             </div>
@@ -801,11 +964,11 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-4">
-      <p className="text-[10px] font-black uppercase tracking-[0.18em] text-violet-300">
+      <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
         {eyebrow}
       </p>
 
-      <h2 className="mt-1 text-lg font-black tracking-tight text-white">
+      <h2 className="mt-1.5 text-lg font-black tracking-[-0.025em] text-white">
         {title}
       </h2>
 
@@ -817,10 +980,10 @@ function SectionHeading({
 }
 
 /* ============================================================
-   STAT CARD
+   ADMIN STAT CARD
 ============================================================ */
 
-function V2StatCard({
+function AdminStatCard({
   label,
   value,
   description,
@@ -831,15 +994,16 @@ function V2StatCard({
   value: string;
   description: string;
   icon: string;
-  tone?: "neutral" | "green" | "purple" | "orange";
+  tone?: Tone;
 }) {
-  const toneClasses = getToneClasses(tone);
+  const toneStyle =
+    getToneStyle(tone);
 
   return (
-    <div className="group rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.05]">
+    <div className="group rounded-[24px] border border-white/[0.07] bg-[#101217] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.12] hover:bg-[#12141a]">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/25">
             {label}
           </p>
 
@@ -847,13 +1011,13 @@ function V2StatCard({
             {value}
           </p>
 
-          <p className="mt-1 text-xs leading-5 text-white/30">
+          <p className="mt-1 text-xs leading-5 text-white/25">
             {description}
           </p>
         </div>
 
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black ${toneClasses.icon}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black ${toneStyle.icon}`}
         >
           {icon}
         </div>
@@ -866,7 +1030,7 @@ function V2StatCard({
    FINANCIAL CARD
 ============================================================ */
 
-function FinancialCardV2({
+function FinancialCard({
   title,
   value,
   description,
@@ -879,35 +1043,35 @@ function FinancialCardV2({
   icon: string;
   tone: "green" | "purple" | "blue";
 }) {
-  const toneClasses = {
+  const styles = {
     green: {
       icon: "bg-emerald-400/10 text-emerald-300",
-      glow: "from-emerald-500/10",
+      glow: "bg-emerald-500/[0.06]",
     },
     purple: {
       icon: "bg-violet-400/10 text-violet-300",
-      glow: "from-violet-500/10",
+      glow: "bg-violet-500/[0.06]",
     },
     blue: {
       icon: "bg-blue-400/10 text-blue-300",
-      glow: "from-blue-500/10",
+      glow: "bg-blue-500/[0.06]",
     },
   }[tone];
 
   return (
-    <div className="relative overflow-hidden rounded-[24px] border border-white/10 bg-white/[0.035] p-5">
+    <div className="relative overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#101217] p-5">
       <div
-        className={`pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-gradient-to-br ${toneClasses.glow} to-transparent blur-2xl`}
+        className={`pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full ${styles.glow} blur-3xl`}
       />
 
       <div className="relative">
         <div className="flex items-center justify-between gap-4">
-          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/25">
             {title}
           </p>
 
           <div
-            className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-black ${toneClasses.icon}`}
+            className={`flex h-9 w-9 items-center justify-center rounded-xl text-xs font-black ${styles.icon}`}
           >
             {icon}
           </div>
@@ -917,7 +1081,7 @@ function FinancialCardV2({
           {value}
         </p>
 
-        <p className="mt-1 text-xs leading-5 text-white/30">
+        <p className="mt-1 text-xs leading-5 text-white/25">
           {description}
         </p>
       </div>
@@ -942,42 +1106,74 @@ function ManagementCard({
   value: string;
   description: string;
   icon: string;
-  tone?: "neutral" | "green" | "purple" | "orange";
+  tone?: Tone;
 }) {
-  const toneClasses = getToneClasses(tone);
+  const toneStyle =
+    getToneStyle(tone);
 
   return (
     <Link
       href={href}
-      className="group rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-violet-400/20 hover:bg-white/[0.055]"
+      className="group rounded-[24px] border border-white/[0.07] bg-[#101217] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-violet-400/20 hover:bg-[#12141a]"
     >
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/25">
             {label}
           </p>
 
-          <p className="mt-3 text-2xl font-black tracking-[-0.05em]">
+          <p className="mt-3 text-2xl font-black tracking-[-0.05em] text-white">
             {value}
           </p>
 
-          <p className="mt-1 text-xs leading-5 text-white/30">
+          <p className="mt-1 text-xs leading-5 text-white/25">
             {description}
           </p>
         </div>
 
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black transition group-hover:scale-105 ${toneClasses.icon}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-black transition group-hover:scale-105 ${toneStyle.icon}`}
         >
           {icon}
         </div>
       </div>
 
-      <div className="mt-4 flex items-center gap-1 text-[10px] font-black text-violet-300 opacity-0 transition group-hover:opacity-100">
-        Open management
-        <span>→</span>
+      <div className="mt-4 text-[9px] font-black text-violet-300 opacity-0 transition group-hover:opacity-100">
+        Open management →
       </div>
     </Link>
+  );
+}
+
+/* ============================================================
+   MINI METRIC
+============================================================ */
+
+function MiniMetric({
+  label,
+  value,
+  accent = false,
+}: {
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="rounded-xl border border-white/[0.07] bg-[#101217] px-3 py-2.5">
+      <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
+        {label}
+      </p>
+
+      <p
+        className={`mt-1 text-sm font-black ${
+          accent
+            ? "text-violet-300"
+            : "text-white"
+        }`}
+      >
+        {value}
+      </p>
+    </div>
   );
 }
 
@@ -986,33 +1182,33 @@ function ManagementCard({
 ============================================================ */
 
 function RequestQueue({
-  title,
   eyebrow,
+  title,
   count,
   emptyText,
   children,
 }: {
-  title: string;
   eyebrow: string;
+  title: string;
   count: number;
   emptyText: string;
   children: ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035]">
-      <div className="border-b border-white/[0.07] p-5 sm:p-6">
+    <section className="overflow-hidden rounded-[28px] border border-white/[0.07] bg-[#101217]">
+      <div className="border-b border-white/[0.06] p-5 sm:p-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
               {eyebrow}
             </p>
 
-            <h2 className="mt-2 text-lg font-black">
+            <h2 className="mt-2 text-lg font-black text-white">
               {title}
             </h2>
           </div>
 
-          <span className="shrink-0 rounded-full border border-amber-400/15 bg-amber-400/10 px-3 py-1.5 text-[9px] font-black text-amber-300">
+          <span className="shrink-0 rounded-full border border-amber-400/10 bg-amber-400/[0.06] px-3 py-1.5 text-[9px] font-black text-amber-300">
             {count} pending
           </span>
         </div>
@@ -1020,16 +1216,16 @@ function RequestQueue({
 
       <div className="space-y-3 p-4 sm:p-5">
         {count === 0 ? (
-          <div className="rounded-2xl border border-dashed border-white/10 bg-black/10 px-5 py-10 text-center">
+          <div className="rounded-2xl border border-dashed border-white/[0.08] bg-black/10 px-5 py-10 text-center">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-400/10 text-sm font-black text-emerald-300">
               ✓
             </div>
 
-            <p className="mt-3 text-sm font-black">
+            <p className="mt-3 text-sm font-black text-white">
               All clear
             </p>
 
-            <p className="mt-1 text-xs leading-5 text-white/30">
+            <p className="mt-1 text-xs leading-5 text-white/25">
               {emptyText}
             </p>
           </div>
@@ -1057,7 +1253,7 @@ function DepositCard({
   onReject: () => void;
 }) {
   return (
-    <article className="rounded-2xl border border-white/[0.07] bg-black/10 p-4 transition hover:border-white/10 hover:bg-white/[0.025]">
+    <article className="rounded-2xl border border-white/[0.06] bg-black/[0.10] p-4 transition hover:border-white/[0.10] hover:bg-white/[0.02]">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/10 text-sm font-black text-emerald-300">
           +
@@ -1066,32 +1262,38 @@ function DepositCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-black">
+              <p className="text-sm font-black text-white">
                 Deposit #{deposit.id}
               </p>
 
-              <p className="mt-1 break-all text-[10px] font-bold text-white/25">
+              <p className="mt-1 break-all text-[9px] font-bold text-white/20">
                 {deposit.reference}
               </p>
 
               {deposit.payment_reference && (
-                <p className="mt-1 break-all text-[10px] text-white/25">
-                  Payment: {deposit.payment_reference}
+                <p className="mt-1 break-all text-[9px] text-white/20">
+                  Payment:{" "}
+                  {
+                    deposit.payment_reference
+                  }
                 </p>
               )}
             </div>
 
             <p className="shrink-0 text-sm font-black text-emerald-300 sm:text-right">
-              +{formatNaira(deposit.amount)}
+              +
+              {formatNaira(
+                deposit.amount,
+              )}
             </p>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="rounded-full bg-white/[0.05] px-2.5 py-1 text-[9px] font-black text-white/35">
+            <span className="rounded-full bg-white/[0.04] px-2.5 py-1 text-[8px] font-black text-white/30">
               User #{deposit.user_id}
             </span>
 
-            <span className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[9px] font-black text-amber-300">
+            <span className="rounded-full bg-amber-400/[0.07] px-2.5 py-1 text-[8px] font-black text-amber-300">
               Pending
             </span>
           </div>
@@ -1101,7 +1303,7 @@ function DepositCard({
               type="button"
               disabled={loading}
               onClick={onReject}
-              className="min-h-10 rounded-xl border border-red-400/20 bg-red-400/5 px-3 text-[10px] font-black text-red-300 transition hover:bg-red-400/10 disabled:opacity-40"
+              className="min-h-10 rounded-xl border border-red-400/15 bg-red-400/[0.04] px-3 text-[9px] font-black text-red-300 transition hover:bg-red-400/[0.08] disabled:opacity-40"
             >
               Reject
             </button>
@@ -1110,9 +1312,11 @@ function DepositCard({
               type="button"
               disabled={loading}
               onClick={onApprove}
-              className="min-h-10 rounded-xl bg-emerald-500 px-3 text-[10px] font-black text-white transition hover:bg-emerald-400 disabled:opacity-40"
+              className="min-h-10 rounded-xl bg-emerald-500 px-3 text-[9px] font-black text-white transition hover:bg-emerald-400 disabled:opacity-40"
             >
-              {loading ? "Approving..." : "Approve"}
+              {loading
+                ? "Approving..."
+                : "Approve"}
             </button>
           </div>
         </div>
@@ -1137,7 +1341,7 @@ function WithdrawalCard({
   onReject: () => void;
 }) {
   return (
-    <article className="rounded-2xl border border-white/[0.07] bg-black/10 p-4 transition hover:border-white/10 hover:bg-white/[0.025]">
+    <article className="rounded-2xl border border-white/[0.06] bg-black/[0.10] p-4 transition hover:border-white/[0.10] hover:bg-white/[0.02]">
       <div className="flex items-start gap-3">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-400/10 text-sm font-black text-red-300">
           −
@@ -1146,15 +1350,16 @@ function WithdrawalCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <p className="text-sm font-black">
-                Withdrawal #{withdrawal.id}
+              <p className="text-sm font-black text-white">
+                Withdrawal #
+                {withdrawal.id}
               </p>
 
-              <p className="mt-1 break-all text-[10px] font-bold text-white/25">
+              <p className="mt-1 break-all text-[9px] font-bold text-white/20">
                 {withdrawal.reference}
               </p>
 
-              <p className="mt-1 text-[10px] text-white/25">
+              <p className="mt-1 text-[9px] text-white/20">
                 {formatTransactionType(
                   withdrawal.balance_type,
                 )}{" "}
@@ -1163,16 +1368,20 @@ function WithdrawalCard({
             </div>
 
             <p className="shrink-0 text-sm font-black text-red-300 sm:text-right">
-              −{formatNaira(withdrawal.amount)}
+              −
+              {formatNaira(
+                withdrawal.amount,
+              )}
             </p>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <span className="rounded-full bg-white/[0.05] px-2.5 py-1 text-[9px] font-black text-white/35">
-              User #{withdrawal.user_id}
+            <span className="rounded-full bg-white/[0.04] px-2.5 py-1 text-[8px] font-black text-white/30">
+              User #
+              {withdrawal.user_id}
             </span>
 
-            <span className="rounded-full bg-amber-400/10 px-2.5 py-1 text-[9px] font-black text-amber-300">
+            <span className="rounded-full bg-amber-400/[0.07] px-2.5 py-1 text-[8px] font-black text-amber-300">
               Pending
             </span>
           </div>
@@ -1182,7 +1391,7 @@ function WithdrawalCard({
               type="button"
               disabled={loading}
               onClick={onReject}
-              className="min-h-10 rounded-xl border border-red-400/20 bg-red-400/5 px-3 text-[10px] font-black text-red-300 transition hover:bg-red-400/10 disabled:opacity-40"
+              className="min-h-10 rounded-xl border border-red-400/15 bg-red-400/[0.04] px-3 text-[9px] font-black text-red-300 transition hover:bg-red-400/[0.08] disabled:opacity-40"
             >
               Reject
             </button>
@@ -1191,9 +1400,11 @@ function WithdrawalCard({
               type="button"
               disabled={loading}
               onClick={onApprove}
-              className="min-h-10 rounded-xl bg-emerald-500 px-3 text-[10px] font-black text-white transition hover:bg-emerald-400 disabled:opacity-40"
+              className="min-h-10 rounded-xl bg-emerald-500 px-3 text-[9px] font-black text-white transition hover:bg-emerald-400 disabled:opacity-40"
             >
-              {loading ? "Approving..." : "Approve"}
+              {loading
+                ? "Approving..."
+                : "Approve"}
             </button>
           </div>
         </div>
@@ -1224,8 +1435,8 @@ function QuickAction({
       href={href}
       className={`group rounded-2xl border p-4 transition duration-200 hover:-translate-y-0.5 ${
         featured
-          ? "border-violet-400/15 bg-violet-400/[0.05] hover:border-violet-400/30 hover:bg-violet-400/[0.08]"
-          : "border-white/[0.07] bg-black/10 hover:border-white/15 hover:bg-white/[0.035]"
+          ? "border-violet-400/15 bg-violet-500/[0.05] hover:border-violet-400/25 hover:bg-violet-500/[0.08]"
+          : "border-white/[0.06] bg-black/[0.10] hover:border-white/[0.12] hover:bg-white/[0.025]"
       }`}
     >
       <div className="flex items-start gap-3">
@@ -1233,18 +1444,18 @@ function QuickAction({
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black transition group-hover:scale-105 ${
             featured
               ? "bg-violet-400/10 text-violet-300"
-              : "bg-white/[0.05] text-white/50"
+              : "bg-white/[0.05] text-white/45"
           }`}
         >
           {icon}
         </div>
 
         <div className="min-w-0">
-          <p className="text-sm font-black">
+          <p className="text-sm font-black text-white">
             {title}
           </p>
 
-          <p className="mt-1 text-xs leading-5 text-white/30">
+          <p className="mt-1 text-xs leading-5 text-white/25">
             {description}
           </p>
         </div>
@@ -1254,67 +1465,81 @@ function QuickAction({
 }
 
 /* ============================================================
-   TONE HELPER
+   TONE
 ============================================================ */
 
-function getToneClasses(
-  tone: "neutral" | "green" | "purple" | "orange",
+function getToneStyle(
+  tone: Tone,
 ) {
   return {
     neutral: {
-      icon: "bg-white/[0.06] text-white/45",
+      icon:
+        "bg-white/[0.05] text-white/45",
     },
 
     green: {
-      icon: "bg-emerald-400/10 text-emerald-300",
+      icon:
+        "bg-emerald-400/10 text-emerald-300",
     },
 
     purple: {
-      icon: "bg-violet-400/10 text-violet-300",
+      icon:
+        "bg-violet-400/10 text-violet-300",
     },
 
     orange: {
-      icon: "bg-orange-400/10 text-orange-300",
+      icon:
+        "bg-orange-400/10 text-orange-300",
+    },
+
+    blue: {
+      icon:
+        "bg-blue-400/10 text-blue-300",
     },
   }[tone];
 }
 
 /* ============================================================
-   FORMAT NAIRA
+   FORMATTERS
 ============================================================ */
 
 function formatNaira(
-  value: string | number | undefined,
+  value:
+    | string
+    | number
+    | undefined
+    | null,
 ) {
-  const amount = Number(value ?? 0);
+  const amount =
+    Number(value ?? 0);
 
   if (!Number.isFinite(amount)) {
     return "₦0.00";
   }
 
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  return new Intl.NumberFormat(
+    "en-NG",
+    {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  ).format(amount);
 }
 
-/* ============================================================
-   FORMAT NUMBER
-============================================================ */
-
 function formatNumber(
-  value: number | undefined,
+  value:
+    | number
+    | undefined
+    | null,
 ) {
-  return new Intl.NumberFormat("en-NG").format(
+  return new Intl.NumberFormat(
+    "en-NG",
+  ).format(
     Number(value ?? 0),
   );
 }
-
-/* ============================================================
-   FORMAT TRANSACTION TYPE
-============================================================ */
 
 function formatTransactionType(
   value: string,
@@ -1323,7 +1548,9 @@ function formatTransactionType(
     .replace(/_/g, " ")
     .replace(/\s+/g, " ")
     .trim()
-    .replace(/\b\w/g, (letter) =>
-      letter.toUpperCase(),
+    .replace(
+      /\b\w/g,
+      (letter) =>
+        letter.toUpperCase(),
     );
 }

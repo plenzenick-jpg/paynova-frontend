@@ -1,8 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
+import { useRouter } from "next/navigation";
 
 import {
   getStoredUser,
@@ -24,28 +29,19 @@ import {
 ============================================================ */
 
 type IconName =
-  | "home"
   | "wallet"
   | "tasks"
   | "investment"
   | "transactions"
   | "deposit"
   | "withdraw"
-  | "bell"
-  | "settings"
-  | "user"
-  | "logout"
-  | "arrow"
-  | "plus"
-  | "chart"
   | "shield"
   | "refresh"
   | "eye"
   | "eyeOff"
-  | "help"
   | "chevron"
-  | "activity"
-  | "calendar";
+  | "plus"
+  | "logout";
 
 /* ============================================================
    ICON
@@ -73,15 +69,6 @@ function Icon({
   };
 
   switch (name) {
-    case "home":
-      return (
-        <svg {...common}>
-          <path d="m3 10 9-7 9 7" />
-          <path d="M5 9v11h14V9" />
-          <path d="M9 20v-6h6v6" />
-        </svg>
-      );
-
     case "wallet":
       return (
         <svg {...common}>
@@ -94,7 +81,13 @@ function Icon({
     case "tasks":
       return (
         <svg {...common}>
-          <rect x="4" y="3" width="16" height="18" rx="3" />
+          <rect
+            x="4"
+            y="3"
+            width="16"
+            height="18"
+            rx="3"
+          />
           <path d="M8 8h8" />
           <path d="M8 12h2" />
           <path d="m8 16 1.5 1.5L12 15" />
@@ -140,64 +133,6 @@ function Icon({
         </svg>
       );
 
-    case "bell":
-      return (
-        <svg {...common}>
-          <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
-          <path d="M10 21h4" />
-        </svg>
-      );
-
-    case "settings":
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="3" />
-          <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.7 1.7-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-2.4v-.2a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1-1.7-1.7.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.6-1H6.6v-2.4h.2a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L8 7.6l1.7-1.7.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.6v-.2h2.4v.2a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.7 1.7-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2V13h-.2a1.7 1.7 0 0 0-1.6 1Z" />
-        </svg>
-      );
-
-    case "user":
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M5 20a7 7 0 0 1 14 0" />
-        </svg>
-      );
-
-    case "logout":
-      return (
-        <svg {...common}>
-          <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5" />
-          <path d="m14 8 4 4-4 4" />
-          <path d="M18 12H9" />
-        </svg>
-      );
-
-    case "arrow":
-      return (
-        <svg {...common}>
-          <path d="M5 12h14" />
-          <path d="m13 6 6 6-6 6" />
-        </svg>
-      );
-
-    case "plus":
-      return (
-        <svg {...common}>
-          <path d="M12 5v14" />
-          <path d="M5 12h14" />
-        </svg>
-      );
-
-    case "chart":
-      return (
-        <svg {...common}>
-          <path d="M4 19V5" />
-          <path d="M4 19h16" />
-          <path d="m7 15 3-3 3 2 5-6" />
-        </svg>
-      );
-
     case "shield":
       return (
         <svg {...common}>
@@ -220,7 +155,11 @@ function Icon({
       return (
         <svg {...common}>
           <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
-          <circle cx="12" cy="12" r="2.5" />
+          <circle
+            cx="12"
+            cy="12"
+            r="2.5"
+          />
         </svg>
       );
 
@@ -234,15 +173,6 @@ function Icon({
         </svg>
       );
 
-    case "help":
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="9" />
-          <path d="M9.7 9a2.4 2.4 0 1 1 4.1 1.7c-.9.8-1.8 1.2-1.8 2.8" />
-          <path d="M12 17h.01" />
-        </svg>
-      );
-
     case "chevron":
       return (
         <svg {...common}>
@@ -250,18 +180,20 @@ function Icon({
         </svg>
       );
 
-    case "activity":
+    case "plus":
       return (
         <svg {...common}>
-          <path d="M3 12h4l2-7 4 14 2-7h6" />
+          <path d="M12 5v14" />
+          <path d="M5 12h14" />
         </svg>
       );
 
-    case "calendar":
+    case "logout":
       return (
         <svg {...common}>
-          <rect x="3" y="5" width="18" height="16" rx="2" />
-          <path d="M16 3v4M8 3v4M3 10h18" />
+          <path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5" />
+          <path d="m14 8 4 4-4 4" />
+          <path d="M18 12H9" />
         </svg>
       );
 
@@ -271,73 +203,36 @@ function Icon({
 }
 
 /* ============================================================
-   LOGO
-============================================================ */
-
-function PayNovaLogo() {
-  return (
-    <Link
-      href="/dashboard"
-      className="flex items-center gap-2.5"
-    >
-      <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#0f2748] shadow-[0_8px_24px_rgba(10,43,78,.35)]">
-        <span className="text-sm font-black text-white">
-          P
-        </span>
-      </div>
-
-      <span className="text-[18px] font-black tracking-[-0.055em] text-white">
-        Pay<span className="text-[#8db7e8]">Nova</span>
-      </span>
-    </Link>
-  );
-}
-
-/* ============================================================
-   NAVIGATION
-============================================================ */
-
-const navigation = [
-  {
-    href: "/dashboard",
-    label: "Home",
-    icon: "home" as IconName,
-  },
-  {
-    href: "/wallet",
-    label: "Wallet",
-    icon: "wallet" as IconName,
-  },
-  {
-    href: "/tasks",
-    label: "Tasks",
-    icon: "tasks" as IconName,
-  },
-  {
-    href: "/investments",
-    label: "Invest",
-    icon: "investment" as IconName,
-  },
-];
-
-/* ============================================================
    PAGE
 ============================================================ */
 
 export default function DashboardPage() {
   const router = useRouter();
-  const pathname = usePathname();
 
-  const [authChecking, setAuthChecking] = useState(true);
+  const [authChecking, setAuthChecking] =
+    useState(true);
+
   const [user, setUser] =
     useState<ReturnType<typeof getStoredUser>>(null);
-  const [wallet, setWallet] = useState<Wallet | null>(null);
+
+  const [wallet, setWallet] =
+    useState<Wallet | null>(null);
+
   const [transactions, setTransactions] =
     useState<Transaction[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+
+  const [loading, setLoading] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
   const [balanceVisible, setBalanceVisible] =
     useState(true);
+
+  /* ==========================================================
+     AUTH
+  ========================================================== */
 
   useEffect(() => {
     const token = getAccessToken();
@@ -352,6 +247,10 @@ export default function DashboardPage() {
     setUser(storedUser);
     setAuthChecking(false);
   }, [router]);
+
+  /* ==========================================================
+     SESSION MONITOR
+  ========================================================== */
 
   useEffect(() => {
     if (authChecking) {
@@ -378,83 +277,115 @@ export default function DashboardPage() {
     };
   }, [authChecking, router]);
 
-  const loadDashboard = useCallback(async () => {
-    const token = getAccessToken();
+  /* ==========================================================
+     LOAD DASHBOARD
+  ========================================================== */
 
-    if (!token) {
-      clearAuthSession();
-      router.replace("/login");
-      return;
-    }
+  const loadDashboard = useCallback(
+    async () => {
+      const token = getAccessToken();
 
-    try {
-      setLoading(true);
-      setError("");
-
-      const [walletData, transactionData] =
-        await Promise.all([
-          getWallet(),
-          getTransactions(),
-        ]);
-
-      setWallet(walletData);
-      setTransactions(transactionData);
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "";
-
-      const normalized = message.toLowerCase();
-
-      const authenticationError =
-        normalized.includes("401") ||
-        normalized.includes("unauthorized") ||
-        normalized.includes("authentication") ||
-        (normalized.includes("token") &&
-          normalized.includes("expired"));
-
-      if (authenticationError) {
+      if (!token) {
         clearAuthSession();
         router.replace("/login");
         return;
       }
 
-      setError(
-        message || "Unable to load your dashboard.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [router]);
+      try {
+        setLoading(true);
+        setError("");
+
+        const [
+          walletData,
+          transactionData,
+        ] = await Promise.all([
+          getWallet(),
+          getTransactions(),
+        ]);
+
+        setWallet(walletData);
+        setTransactions(transactionData);
+      } catch (err) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "";
+
+        const normalized =
+          message.toLowerCase();
+
+        const authenticationError =
+          normalized.includes("401") ||
+          normalized.includes("unauthorized") ||
+          normalized.includes(
+            "authentication",
+          ) ||
+          (normalized.includes("token") &&
+            normalized.includes("expired"));
+
+        if (authenticationError) {
+          clearAuthSession();
+          router.replace("/login");
+          return;
+        }
+
+        setError(
+          message ||
+            "Unable to load your dashboard.",
+        );
+      } finally {
+        setLoading(false);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     if (!authChecking) {
-      void loadDashboard();
+      loadDashboard();
     }
-  }, [authChecking, loadDashboard]);
+  }, [
+    authChecking,
+    loadDashboard,
+  ]);
+
+  /* ==========================================================
+     LOGOUT
+  ========================================================== */
 
   function handleLogout() {
     clearAuthSession();
+
     setUser(null);
     setWallet(null);
     setTransactions([]);
+
     router.replace("/login");
   }
 
-  /*
-   * IMPORTANT:
-   * Keep every hook above this point.
-   * The previous useMemo was below the authChecking
-   * conditional return, which caused React's hook-order error.
-   */
-  const recentTransactions = useMemo(
-    () => transactions.slice(0, 4),
-    [transactions],
-  );
+  /* ==========================================================
+     AUTH LOADING
+  ========================================================== */
 
-  const firstName = user?.first_name || "there";
+  if (authChecking) {
+    return <DashboardLoading />;
+  }
+
+  /* ==========================================================
+     USER
+  ========================================================== */
+
+  const firstName =
+    user?.first_name || "there";
+
+  /* ==========================================================
+     BALANCES
+  ========================================================== */
 
   const availableBalance =
-    Number(wallet?.available_balance ?? 0);
+    Number(
+      wallet?.available_balance ?? 0,
+    );
 
   const mainBalance =
     Number(wallet?.main_balance ?? 0);
@@ -463,63 +394,50 @@ export default function DashboardPage() {
     Number(wallet?.task_balance ?? 0);
 
   const investmentBalance =
-    Number(wallet?.investment_balance ?? 0);
+    Number(
+      wallet?.investment_balance ?? 0,
+    );
 
   const totalBalance =
     mainBalance +
     taskBalance +
     investmentBalance;
 
-  const userInitial =
-    firstName.charAt(0).toUpperCase();
+  const recentTransactions =
+    useMemo(
+      () =>
+        transactions.slice(0, 4),
+      [transactions],
+    );
 
-  const today = new Intl.DateTimeFormat("en-NG", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }).format(new Date());
+  /* ==========================================================
+     DATE
+  ========================================================== */
 
-  if (authChecking) {
-    return <DashboardLoading />;
-  }
+  const today =
+    new Intl.DateTimeFormat(
+      "en-NG",
+      {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      },
+    ).format(new Date());
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#050b14] text-[#0b1728]">
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] text-[#0b1728]">
       <CommunityPrompt />
 
-      <div className="pointer-events-none fixed inset-0 z-0">
-        <div className="absolute left-[-100px] top-[-120px] h-[300px] w-[300px] rounded-full bg-[#12365e]/30 blur-[110px]" />
-        <div className="absolute right-[-120px] top-[35%] h-[300px] w-[300px] rounded-full bg-[#102d50]/20 blur-[120px]" />
-      </div>
+      {/* ======================================================
+          CONTENT
+      ====================================================== */}
 
-      <div className="relative z-10 mx-auto min-h-screen w-full max-w-[620px] bg-[#f5f7fa] shadow-2xl shadow-black/30">
-        <header className="sticky top-0 z-30 border-b border-[#dce3eb] bg-[#f5f7fa]/95 backdrop-blur-xl">
-          <div className="flex h-[68px] items-center justify-between px-5">
-            <PayNovaLogo />
+      <div className="mx-auto min-h-screen w-full max-w-[620px] bg-[#f5f7fa]">
+        <div className="px-4 pb-8 pt-5 sm:px-5">
+          {/* ==================================================
+              GREETING + DATE
+          ================================================== */}
 
-            <div className="flex items-center gap-2">
-              <Link
-                href="/notifications"
-                aria-label="Notifications"
-                className="relative flex h-10 w-10 items-center justify-center rounded-full border border-[#dce3eb] bg-white text-[#1a2c42] shadow-sm"
-              >
-                <Icon name="bell" size={18} />
-
-                <span className="absolute right-[8px] top-[7px] h-1.5 w-1.5 rounded-full bg-[#245b91] ring-2 ring-white" />
-              </Link>
-
-              <Link
-                href="/settings"
-                aria-label="Account settings"
-                className="flex h-10 w-10 items-center justify-center rounded-full bg-[#0b1f3a] text-sm font-black text-white shadow-[0_6px_18px_rgba(11,31,58,.22)]"
-              >
-                {userInitial}
-              </Link>
-            </div>
-          </div>
-        </header>
-
-        <div className="px-4 pb-[118px] pt-5 sm:px-5">
           <section className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-[11px] font-bold text-[#6f8093]">
@@ -531,16 +449,19 @@ export default function DashboardPage() {
               </h1>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5 rounded-full border border-[#dce3eb] bg-white px-3 py-2 text-[9px] font-bold text-[#65778a] shadow-sm">
-              <Icon name="calendar" size={12} />
+            <div className="flex shrink-0 items-center rounded-full border border-[#dce3eb] bg-white px-3 py-2 text-[9px] font-bold text-[#65778a] shadow-sm">
               {today}
             </div>
           </section>
 
+          {/* ==================================================
+              ERROR
+          ================================================== */}
+
           {error && (
             <div className="mt-5 rounded-2xl border border-red-200 bg-red-50 p-4">
               <p className="text-xs font-black text-red-700">
-                Dashboard couldn&apos;t load
+                Dashboard couldn't load
               </p>
 
               <p className="mt-1 text-[10px] leading-4 text-red-500">
@@ -549,7 +470,7 @@ export default function DashboardPage() {
 
               <button
                 type="button"
-                onClick={() => void loadDashboard()}
+                onClick={loadDashboard}
                 disabled={loading}
                 className="mt-3 rounded-lg bg-red-600 px-3 py-2 text-[10px] font-black text-white disabled:opacity-50"
               >
@@ -557,6 +478,10 @@ export default function DashboardPage() {
               </button>
             </div>
           )}
+
+          {/* ==================================================
+              FINANCIAL OVERVIEW
+          ================================================== */}
 
           <section className="mt-6">
             <div className="relative overflow-hidden rounded-[28px] bg-white p-5 shadow-[0_14px_45px_rgba(15,35,58,.09)]">
@@ -597,7 +522,8 @@ export default function DashboardPage() {
                     type="button"
                     onClick={() =>
                       setBalanceVisible(
-                        (value) => !value,
+                        (value) =>
+                          !value,
                       )
                     }
                     aria-label={
@@ -622,7 +548,9 @@ export default function DashboardPage() {
                   {loading
                     ? "••••••"
                     : balanceVisible
-                      ? formatNaira(totalBalance)
+                      ? formatNaira(
+                          totalBalance,
+                        )
                       : "••••••••"}
                 </p>
 
@@ -630,27 +558,39 @@ export default function DashboardPage() {
                   <BalanceItem
                     label="Main"
                     value={mainBalance}
-                    visible={balanceVisible}
+                    visible={
+                      balanceVisible
+                    }
                     loading={loading}
                   />
 
                   <BalanceItem
                     label="Tasks"
                     value={taskBalance}
-                    visible={balanceVisible}
+                    visible={
+                      balanceVisible
+                    }
                     loading={loading}
                   />
 
                   <BalanceItem
                     label="Invest"
-                    value={investmentBalance}
-                    visible={balanceVisible}
+                    value={
+                      investmentBalance
+                    }
+                    visible={
+                      balanceVisible
+                    }
                     loading={loading}
                   />
                 </div>
               </div>
             </div>
           </section>
+
+          {/* ==================================================
+              QUICK ACTIONS
+          ================================================== */}
 
           <section className="mt-7">
             <div>
@@ -698,6 +638,10 @@ export default function DashboardPage() {
             </div>
           </section>
 
+          {/* ==================================================
+              AVAILABLE BALANCE
+          ================================================== */}
+
           <section className="mt-4">
             <Link
               href="/wallet"
@@ -705,7 +649,10 @@ export default function DashboardPage() {
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0b1f3a] text-white">
-                  <Icon name="wallet" size={17} />
+                  <Icon
+                    name="wallet"
+                    size={17}
+                  />
                 </div>
 
                 <div>
@@ -725,9 +672,16 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <Icon name="chevron" size={17} />
+              <Icon
+                name="chevron"
+                size={17}
+              />
             </Link>
           </section>
+
+          {/* ==================================================
+              RECENT ACTIVITY
+          ================================================== */}
 
           <section className="mt-7">
             <div className="flex items-center justify-between">
@@ -752,7 +706,8 @@ export default function DashboardPage() {
             <div className="mt-3 overflow-hidden rounded-[23px] border border-[#dfe5eb] bg-white shadow-[0_8px_30px_rgba(15,35,58,.05)]">
               {loading ? (
                 <LoadingTransactions />
-              ) : recentTransactions.length === 0 ? (
+              ) : recentTransactions.length ===
+                0 ? (
                 <EmptyTransactions />
               ) : (
                 <div className="divide-y divide-[#edf0f3]">
@@ -760,7 +715,9 @@ export default function DashboardPage() {
                     (transaction) => (
                       <TransactionRow
                         key={transaction.id}
-                        transaction={transaction}
+                        transaction={
+                          transaction
+                        }
                         balanceVisible={
                           balanceVisible
                         }
@@ -772,6 +729,10 @@ export default function DashboardPage() {
             </div>
           </section>
 
+          {/* ==================================================
+              ACCOUNT STATUS
+          ================================================== */}
+
           <section className="mt-5">
             <Link
               href="/settings"
@@ -779,7 +740,10 @@ export default function DashboardPage() {
             >
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3ee] text-[#26734a]">
-                  <Icon name="shield" size={17} />
+                  <Icon
+                    name="shield"
+                    size={17}
+                  />
                 </div>
 
                 <div>
@@ -795,54 +759,50 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              <Icon name="chevron" size={16} />
+              <Icon
+                name="chevron"
+                size={16}
+              />
             </Link>
           </section>
 
+          {/* ==================================================
+              REFRESH
+          ================================================== */}
+
           <button
             type="button"
-            onClick={() => void loadDashboard()}
+            onClick={loadDashboard}
             disabled={loading}
             className="mx-auto mt-6 flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-black text-[#7b8b9d] disabled:opacity-50"
           >
-            <Icon name="refresh" size={13} />
+            <Icon
+              name="refresh"
+              size={13}
+            />
 
             {loading
               ? "Refreshing..."
               : "Refresh dashboard"}
           </button>
 
+          {/* ==================================================
+              LOGOUT
+          ================================================== */}
+
           <button
             type="button"
             onClick={handleLogout}
             className="mx-auto mt-1 flex items-center gap-2 rounded-full px-4 py-2 text-[10px] font-bold text-[#a3adb8]"
           >
-            <Icon name="logout" size={13} />
+            <Icon
+              name="logout"
+              size={13}
+            />
+
             Log out
           </button>
         </div>
-
-        <Link
-          href="/support"
-          aria-label="Open PayNova support"
-          className="fixed bottom-[88px] right-5 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#0b1f3a] text-white shadow-[0_12px_30px_rgba(6,25,47,.28)] transition active:scale-95"
-        >
-          <Icon name="help" size={19} />
-        </Link>
-
-        <nav className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[620px] border-t border-[#dce3eb] bg-white/95 px-3 pb-[calc(env(safe-area-inset-bottom)+6px)] pt-2 backdrop-blur-xl">
-          <div className="grid grid-cols-4">
-            {navigation.map((item) => (
-              <MobileNavItem
-                key={item.href}
-                href={item.href}
-                label={item.label}
-                icon={item.icon}
-                active={pathname === item.href}
-              />
-            ))}
-          </div>
-        </nav>
       </div>
     </main>
   );
@@ -895,7 +855,11 @@ function QuickAction({
   icon: IconName;
   title: string;
   description: string;
-  tone: "navy" | "blue" | "green" | "orange";
+  tone:
+    | "navy"
+    | "blue"
+    | "green"
+    | "orange";
 }) {
   const tones = {
     navy: {
@@ -927,11 +891,16 @@ function QuickAction({
         <span
           className={`flex h-10 w-10 items-center justify-center rounded-xl ${style.icon}`}
         >
-          <Icon name={icon} size={18} />
+          <Icon
+            name={icon}
+            size={18}
+          />
         </span>
 
         <span className={style.arrow}>
-          <Icon name="arrow" size={13} />
+          <span className="text-sm">
+            →
+          </span>
         </span>
       </div>
 
@@ -949,59 +918,6 @@ function QuickAction({
 }
 
 /* ============================================================
-   MOBILE NAV
-============================================================ */
-
-function MobileNavItem({
-  href,
-  label,
-  icon,
-  active,
-}: {
-  href: string;
-  label: string;
-  icon: IconName;
-  active: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`flex min-h-[58px] flex-col items-center justify-center gap-1 rounded-xl transition ${
-        active
-          ? "text-[#0b1f3a]"
-          : "text-[#9aa5b1]"
-      }`}
-    >
-      <span
-        className={`flex h-8 w-10 items-center justify-center rounded-xl ${
-          active
-            ? "bg-[#e8eef5]"
-            : ""
-        }`}
-      >
-        <Icon
-          name={icon}
-          size={18}
-          strokeWidth={
-            active ? 2.1 : 1.7
-          }
-        />
-      </span>
-
-      <span
-        className={`text-[8px] font-black ${
-          active
-            ? "text-[#0b1f3a]"
-            : "text-[#9aa5b1]"
-        }`}
-      >
-        {label}
-      </span>
-    </Link>
-  );
-}
-
-/* ============================================================
    TRANSACTION ROW
 ============================================================ */
 
@@ -1012,8 +928,9 @@ function TransactionRow({
   transaction: Transaction;
   balanceVisible: boolean;
 }) {
-  const amount =
-    Number(transaction.amount);
+  const amount = Number(
+    transaction.amount,
+  );
 
   const type =
     transaction.transaction_type.toUpperCase();
@@ -1072,7 +989,9 @@ function TransactionRow({
           {positive ? "+" : "−"}
 
           {balanceVisible
-            ? formatNaira(Math.abs(amount))
+            ? formatNaira(
+                Math.abs(amount),
+              )
             : "••••"}
         </p>
 
@@ -1096,7 +1015,10 @@ function EmptyTransactions() {
   return (
     <div className="px-5 py-9 text-center">
       <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[#edf2f7] text-[#55708c]">
-        <Icon name="transactions" size={20} />
+        <Icon
+          name="transactions"
+          size={20}
+        />
       </div>
 
       <p className="mt-3 text-xs font-black text-[#243a50]">
@@ -1113,7 +1035,11 @@ function EmptyTransactions() {
         href="/deposit"
         className="mt-4 inline-flex min-h-9 items-center gap-1.5 rounded-xl bg-[#0b1f3a] px-4 text-[9px] font-black text-white"
       >
-        <Icon name="plus" size={12} />
+        <Icon
+          name="plus"
+          size={12}
+        />
+
         Make a deposit
       </Link>
     </div>
@@ -1126,22 +1052,25 @@ function EmptyTransactions() {
 
 function LoadingTransactions() {
   return (
-    <div className="space-y-0 divide-y divide-[#edf0f3]">
-      {[1, 2, 3].map((item) => (
-        <div
-          key={item}
-          className="flex h-[72px] animate-pulse items-center gap-3 px-4"
-        >
-          <div className="h-10 w-10 rounded-xl bg-[#edf1f5]" />
+    <div className="divide-y divide-[#edf0f3]">
+      {[1, 2, 3].map(
+        (item) => (
+          <div
+            key={item}
+            className="flex h-[72px] animate-pulse items-center gap-3 px-4"
+          >
+            <div className="h-10 w-10 rounded-xl bg-[#edf1f5]" />
 
-          <div className="flex-1">
-            <div className="h-2.5 w-28 rounded-full bg-[#edf1f5]" />
-            <div className="mt-2 h-2 w-20 rounded-full bg-[#f1f3f6]" />
+            <div className="flex-1">
+              <div className="h-2.5 w-28 rounded-full bg-[#edf1f5]" />
+
+              <div className="mt-2 h-2 w-20 rounded-full bg-[#f1f3f6]" />
+            </div>
+
+            <div className="h-2.5 w-16 rounded-full bg-[#edf1f5]" />
           </div>
-
-          <div className="h-2.5 w-16 rounded-full bg-[#edf1f5]" />
-        </div>
-      ))}
+        ),
+      )}
     </div>
   );
 }
@@ -1154,7 +1083,20 @@ function DashboardLoading() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#050b14] px-5">
       <div className="text-center">
-        <PayNovaLogo />
+        <div className="flex items-center justify-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-[#0f2748]">
+            <span className="text-sm font-black text-white">
+              P
+            </span>
+          </div>
+
+          <span className="text-[18px] font-black tracking-[-0.055em] text-white">
+            Pay
+            <span className="text-[#8db7e8]">
+              Nova
+            </span>
+          </span>
+        </div>
 
         <div className="relative mx-auto mt-9 flex h-10 w-10 items-center justify-center">
           <span className="absolute inset-0 animate-ping rounded-full bg-[#5d88b4]/10" />
@@ -1175,12 +1117,15 @@ function DashboardLoading() {
 ============================================================ */
 
 function formatNaira(amount: number) {
-  return new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(amount);
+  return new Intl.NumberFormat(
+    "en-NG",
+    {
+      style: "currency",
+      currency: "NGN",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    },
+  ).format(amount);
 }
 
 function formatTransactionType(
@@ -1195,10 +1140,13 @@ function formatTransactionType(
 
 function formatDate(date: string) {
   try {
-    return new Intl.DateTimeFormat("en-NG", {
-      day: "numeric",
-      month: "short",
-    }).format(new Date(date));
+    return new Intl.DateTimeFormat(
+      "en-NG",
+      {
+        day: "numeric",
+        month: "short",
+      },
+    ).format(new Date(date));
   } catch {
     return "";
   }

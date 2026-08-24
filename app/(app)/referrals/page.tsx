@@ -327,7 +327,7 @@ function SummaryCard({
 }
 
 /* -------------------------------------------------------------------------- */
-/* SKELETON                                                                   */
+/* LOADING SKELETON                                                           */
 /* -------------------------------------------------------------------------- */
 
 function LoadingSkeleton() {
@@ -532,7 +532,9 @@ export default function ReferralPage() {
   const [referrals, setReferrals] =
     useState<Referral[]>([]);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] =
+    useState(true);
+
   const [refreshing, setRefreshing] =
     useState(false);
 
@@ -684,7 +686,7 @@ export default function ReferralPage() {
   return (
     <main className="min-h-screen overflow-x-hidden bg-[#070912] text-white">
       {/* ------------------------------------------------------------------ */}
-      {/* V2 BACKGROUND                                                       */}
+      {/* BACKGROUND                                                           */}
       {/* ------------------------------------------------------------------ */}
 
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
@@ -725,8 +727,9 @@ export default function ReferralPage() {
             </h1>
 
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/35">
-              Invite people to PayNova, track qualifying referrals,
-              and monitor your referral rewards from one place.
+              Invite people to PayNova, track qualifying
+              referrals, and monitor your referral rewards
+              from one place.
             </p>
           </div>
 
@@ -735,6 +738,7 @@ export default function ReferralPage() {
             className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-5 text-xs font-black text-white/55 transition hover:-translate-y-0.5 hover:border-[#7567ff]/30 hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
           >
             Dashboard
+
             <Icon
               name="arrow-right"
               className="h-4 w-4"
@@ -837,9 +841,10 @@ export default function ReferralPage() {
               </h2>
 
               <p className="mt-3 max-w-xl text-sm leading-6 text-white/40">
-                Share your personal referral code or link with
-                people you trust. Your rewards depend on the
-                qualifying activity connected to each referral.
+                Share your personal referral code or link
+                with people you trust. Your rewards depend
+                on the qualifying activity connected to
+                each referral.
               </p>
 
               <div className="mt-6 grid gap-3 sm:grid-cols-3">
@@ -888,6 +893,7 @@ export default function ReferralPage() {
             </div>
 
             {/* CODE CARD */}
+
             <div className="relative overflow-hidden rounded-[30px] border border-white/[0.07] bg-black/20 p-5 sm:p-6">
               <div className="pointer-events-none absolute -right-10 -top-10 h-36 w-36 rounded-full bg-[#7567ff]/10 blur-3xl" />
 
@@ -943,8 +949,8 @@ export default function ReferralPage() {
                   </p>
 
                   <p className="mt-1 text-[10px] leading-5 text-white/30">
-                    Anyone who registers using this code can be
-                    attributed to your referral network.
+                    Anyone who registers using this code can
+                    be attributed to your referral network.
                   </p>
                 </div>
               </div>
@@ -1095,9 +1101,10 @@ export default function ReferralPage() {
                 </p>
 
                 <p className="mt-1 max-w-2xl text-xs leading-5 text-white/30">
-                  Your referral reward becomes eligible when the
-                  required qualifying activity is completed. This
-                  keeps the program consistent and transparent.
+                  Your referral reward becomes eligible when
+                  the required qualifying activity is completed.
+                  This keeps the program consistent and
+                  transparent.
                 </p>
               </div>
             </div>

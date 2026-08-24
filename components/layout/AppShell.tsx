@@ -1,6 +1,11 @@
+
 "use client";
 
-import { ReactNode, useEffect, useState } from "react";
+import {
+  ReactNode,
+  useEffect,
+  useState,
+} from "react";
 import { usePathname, useRouter } from "next/navigation";
 
 import AppHeader from "./AppHeader";
@@ -10,32 +15,29 @@ import HelpWidget from "./HelpWidget";
 
 type Currency = "NGN" | "USD";
 
-type Props = {
-  children: ReactNode;
-
-  title: string;
-
-  user?: {
-    first_name?: string;
-    last_name?: string;
-    email?: string;
-  } | null;
-
-  currency: Currency;
-
-  onCurrencyChange: (
-    nextCurrency: Currency,
-  ) => void;
-
-  onMenuOpen: () => void;
-
-  onLogout: () => void;
+type User = {
+  first_name?: string;
+  last_name?: string;
+  email?: string;
 };
 
+type Props = {
+  children: ReactNode;
+  user?: User | null;
+  title?: string;
+};
 
-function getPageTitle(pathname: string) {
+/* ============================================================
+   PAGE TITLE
+============================================================ */
+
+function getPageTitle(pathname: string): string {
   if (pathname === "/dashboard") {
     return "Dashboard";
+  }
+
+  if (pathname.startsWith("/wallet")) {
+    return "Wallet";
   }
 
   if (pathname.startsWith("/deposit")) {
@@ -46,8 +48,12 @@ function getPageTitle(pathname: string) {
     return "Withdraw";
   }
 
-  if (pathname.startsWith("/wallet")) {
-    return "Wallet";
+  if (pathname.startsWith("/transactions")) {
+    return "Transactions";
+  }
+
+  if (pathname.startsWith("/notifications")) {
+    return "Notifications";
   }
 
   if (pathname.startsWith("/tasks")) {
@@ -58,16 +64,8 @@ function getPageTitle(pathname: string) {
     return "Investments";
   }
 
-  if (pathname.startsWith("/transactions")) {
-    return "Transactions";
-  }
-
   if (pathname.startsWith("/referrals")) {
     return "Referrals";
-  }
-
-  if (pathname.startsWith("/notifications")) {
-    return "Notifications";
   }
 
   if (pathname.startsWith("/settings")) {
@@ -81,22 +79,32 @@ function getPageTitle(pathname: string) {
   return "PayNova";
 }
 
+/* ============================================================
+   APP SHELL
+============================================================ */
+
 export default function AppShell({
   children,
   user,
+  title,
 }: Props) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOpen, setMenuOpen] =
+    useState(false);
 
   const [currency, setCurrency] =
     useState<Currency>("NGN");
 
+  /* ==========================================================
+     LOAD SAVED CURRENCY
+  ========================================================== */
+
   useEffect(() => {
     const storedCurrency =
       window.localStorage.getItem(
-        "paynova_currency"
+        "paynova_currency",
       );
 
     if (
@@ -107,27 +115,39 @@ export default function AppShell({
     }
   }, []);
 
+  /* ==========================================================
+     CLOSE MENU AFTER NAVIGATION
+  ========================================================== */
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  /* ==========================================================
+     CURRENCY CHANGE
+  ========================================================== */
+
   function handleCurrencyChange(
-    nextCurrency: Currency
+    nextCurrency: Currency,
   ) {
     setCurrency(nextCurrency);
 
     window.localStorage.setItem(
       "paynova_currency",
-      nextCurrency
+      nextCurrency,
     );
   }
 
-  function handleLogout() {
-    /*
-     * Keep the existing PayNova logout mechanism
-     * here when we connect this shell to the current
-     * authentication implementation.
-     *
-     * For now we remove common local auth values.
-     */
+  /* ==========================================================
+     LOGOUT
+  ========================================================== */
 
+  function handleLogout() {
     const authKeys = [
+      "paynova_access_token",
+      "paynova_user",
+
+      // Compatibility with older authentication keys.
       "access_token",
       "token",
       "paynova_token",
@@ -144,37 +164,98 @@ export default function AppShell({
     router.replace("/login");
   }
 
+  /* ==========================================================
+     USER DISPLAY DATA
+  ========================================================== */
+
+  const firstName =
+    user?.first_name?.trim() || "";
+
+  const lastName =
+    user?.last_name?.trim() || "";
+
+  const fullName =
+    `${firstName} ${lastName}`.trim() ||
+    "User";
+
+  const userInitial =
+    firstName.charAt(0).toUpperCase() ||
+    "U";
+
+  const pageTitle =
+    title || getPageTitle(pathname);
+
+  /* ==========================================================
+     RENDER
+  ========================================================== */
+
   return (
-    <div className="paynova-app">
-      <div className="paynova-page">
+    <div className="paynova-app min-h-screen">
+      <div className="paynova-page min-h-screen">
+        {/* ====================================================
+            SHARED TOP HEADER
+        ==================================================== */}
+
         <AppHeader
-          title={getPageTitle(pathname)}
-          user={user}
+          title={pageTitle}
+          userName={fullName}
+          userEmail={user?.email || ""}
+          userInitial={userInitial}
           currency={currency}
-          onCurrencyChange={handleCurrencyChange}
-          onMenuOpen={() => setMenuOpen(true)}
+          onCurrencyChange={
+            handleCurrencyChange
+          }
+          onMenuOpen={() =>
+            setMenuOpen(true)
+          }
           onLogout={handleLogout}
         />
 
-        <main className="paynova-content">
+        {/* ====================================================
+            PAGE CONTENT
+
+            The bottom padding ensures that page content does
+            not disappear behind the shared mobile navigation.
+        ==================================================== */}
+
+        <main className="paynova-content min-h-[calc(100vh-68px)] pb-[92px]">
           {children}
         </main>
       </div>
 
+      {/* ======================================================
+          GLOBAL HELP WIDGET
+      ====================================================== */}
+
       <HelpWidget />
 
+      {/* ======================================================
+          SHARED MOBILE BOTTOM NAVIGATION
+      ====================================================== */}
+
       <AppNavigation
-        onMenuOpen={() => setMenuOpen(true)}
+        onMenuOpen={() =>
+          setMenuOpen(true)
+        }
       />
+
+      {/* ======================================================
+          SHARED SIDE MENU
+      ====================================================== */}
 
       <SideMenu
         open={menuOpen}
-        onClose={() => setMenuOpen(false)}
+        onClose={() =>
+          setMenuOpen(false)
+        }
         user={user}
         currency={currency}
-        onCurrencyChange={handleCurrencyChange}
+        onCurrencyChange={
+          handleCurrencyChange
+        }
         onLogout={handleLogout}
       />
     </div>
   );
 }
+

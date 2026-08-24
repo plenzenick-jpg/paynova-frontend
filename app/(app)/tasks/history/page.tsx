@@ -9,7 +9,13 @@ import {
   type TaskHistoryResponse,
 } from "@/lib/api";
 
-function formatNaira(value: string | number) {
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function formatNaira(
+  value: string | number,
+): string {
   const amount = Number(value);
 
   if (!Number.isFinite(amount)) {
@@ -24,8 +30,12 @@ function formatNaira(value: string | number) {
   }).format(amount);
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return "—";
+function formatDate(
+  value?: string | null,
+): string {
+  if (!value) {
+    return "—";
+  }
 
   const date = new Date(value);
 
@@ -42,18 +52,31 @@ function formatDate(value?: string | null) {
   }).format(date);
 }
 
-function normalizeStatus(status?: string) {
-  return String(status || "").trim().toUpperCase();
+function normalizeStatus(
+  status?: string,
+): string {
+  return String(status || "")
+    .trim()
+    .toUpperCase();
 }
 
-function formatStatus(status?: string) {
+function formatStatus(
+  status?: string,
+): string {
   return String(status || "Unknown")
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(
+      /\b\w/g,
+      (letter) =>
+        letter.toUpperCase(),
+    );
 }
 
-function getStatusStyle(status: string) {
-  const normalized = normalizeStatus(status);
+function getStatusStyle(
+  status: string,
+) {
+  const normalized =
+    normalizeStatus(status);
 
   if (
     normalized === "COMPLETED" ||
@@ -62,8 +85,8 @@ function getStatusStyle(status: string) {
   ) {
     return {
       wrapper:
-        "border-emerald-400/20 bg-emerald-400/10 text-emerald-300",
-      dot: "bg-emerald-400",
+        "bg-emerald-50 text-emerald-700",
+      dot: "bg-emerald-500",
     };
   }
 
@@ -74,8 +97,8 @@ function getStatusStyle(status: string) {
   ) {
     return {
       wrapper:
-        "border-red-400/20 bg-red-400/10 text-red-300",
-      dot: "bg-red-400",
+        "bg-red-50 text-red-700",
+      dot: "bg-red-500",
     };
   }
 
@@ -86,34 +109,21 @@ function getStatusStyle(status: string) {
   ) {
     return {
       wrapper:
-        "border-amber-400/20 bg-amber-400/10 text-amber-300",
-      dot: "bg-amber-400",
+        "bg-amber-50 text-amber-700",
+      dot: "bg-amber-500",
     };
   }
 
   return {
     wrapper:
-      "border-[#7567ff]/20 bg-[#7567ff]/10 text-[#a78bfa]",
+      "bg-[#f0edfb] text-[#705fb0]",
     dot: "bg-[#7567ff]",
   };
 }
 
-function StatusBadge({
-  status,
-}: {
-  status: string;
-}) {
-  const style = getStatusStyle(status);
-
-  return (
-    <span
-      className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] ${style.wrapper}`}
-    >
-      <span className={`h-1.5 w-1.5 rounded-full ${style.dot}`} />
-      {formatStatus(status)}
-    </span>
-  );
-}
+/* ============================================================
+   ICON
+============================================================ */
 
 function Icon({
   name,
@@ -134,15 +144,22 @@ function Icon({
     className,
     stroke: "currentColor",
     strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
+    strokeLinecap:
+      "round" as const,
+    strokeLinejoin:
+      "round" as const,
+    "aria-hidden": true,
   };
 
   switch (name) {
     case "search":
       return (
         <svg {...props}>
-          <circle cx="11" cy="11" r="7" />
+          <circle
+            cx="11"
+            cy="11"
+            r="7"
+          />
           <path d="m20 20-4-4" />
         </svg>
       );
@@ -165,7 +182,11 @@ function Icon({
     case "clock":
       return (
         <svg {...props}>
-          <circle cx="12" cy="12" r="8.5" />
+          <circle
+            cx="12"
+            cy="12"
+            r="8.5"
+          />
           <path d="M12 7.5V12l3 2" />
         </svg>
       );
@@ -185,38 +206,81 @@ function Icon({
           <path d="M4 8h14a2 2 0 0 1 2 2v3H16a2 2 0 1 0 0 4h4" />
         </svg>
       );
+
+    default:
+      return null;
   }
 }
 
+/* ============================================================
+   STATUS BADGE
+============================================================ */
+
+function StatusBadge({
+  status,
+}: {
+  status: string;
+}) {
+  const style =
+    getStatusStyle(status);
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] ${style.wrapper}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
+      />
+
+      {formatStatus(status)}
+    </span>
+  );
+}
+
+/* ============================================================
+   LOADING
+============================================================ */
+
 function LoadingSkeleton() {
   return (
-    <main className="min-h-screen bg-[#070912] px-4 py-6 text-white sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl animate-pulse">
-        <div className="h-9 w-32 rounded-xl bg-white/[0.05]" />
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] text-[#0b1728]">
+      <div className="mx-auto w-full max-w-[620px] px-4 pb-8 pt-5 sm:px-5">
+        <div className="animate-pulse">
+          <div className="h-2 w-28 rounded-full bg-[#dfe5eb]" />
 
-        <div className="mt-8 h-10 w-72 max-w-full rounded-xl bg-white/[0.05]" />
+          <div className="mt-3 h-8 w-52 rounded-xl bg-[#e7ebef]" />
 
-        <div className="mt-3 h-4 w-full max-w-xl rounded bg-white/[0.04]" />
+          <div className="mt-3 h-3 w-full max-w-md rounded bg-[#edf0f3]" />
 
-        <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((item) => (
-            <div
-              key={item}
-              className="h-28 rounded-[24px] border border-white/[0.06] bg-white/[0.025]"
-            />
-          ))}
-        </div>
+          <div className="mt-5 grid grid-cols-2 gap-3">
+            {[1, 2, 3, 4].map(
+              (item) => (
+                <div
+                  key={item}
+                  className="h-28 rounded-[21px] border border-[#e6eaee] bg-white"
+                />
+              ),
+            )}
+          </div>
 
-        <div className="mt-6 rounded-[32px] border border-white/[0.06] bg-[#0c101c] p-5">
-          <div className="h-12 rounded-2xl bg-white/[0.04]" />
+          <div className="mt-5 rounded-[28px] border border-[#e2e7eb] bg-white p-4 sm:p-5">
+            <div className="h-11 rounded-2xl bg-[#f1f4f7]" />
 
-          <div className="mt-5 space-y-3">
-            {[1, 2, 3, 4, 5].map((item) => (
-              <div
-                key={item}
-                className="h-36 rounded-[26px] bg-white/[0.03]"
-              />
-            ))}
+            <div className="mt-4 flex gap-2">
+              <div className="h-10 w-16 rounded-xl bg-[#f1f4f7]" />
+              <div className="h-10 w-16 rounded-xl bg-[#f1f4f7]" />
+            </div>
+
+            <div className="mt-4 space-y-3">
+              {[1, 2, 3].map(
+                (item) => (
+                  <div
+                    key={item}
+                    className="h-36 rounded-[21px] bg-[#f1f4f7]"
+                  />
+                ),
+              )}
+            </div>
           </div>
         </div>
       </div>
@@ -224,26 +288,33 @@ function LoadingSkeleton() {
   );
 }
 
+/* ============================================================
+   EMPTY STATE
+============================================================ */
+
 function EmptyState({
   onBrowse,
 }: {
   onBrowse: () => void;
 }) {
   return (
-    <div className="rounded-[28px] border border-dashed border-white/[0.1] bg-white/[0.02] px-6 py-16 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[22px] bg-[#7567ff]/10 text-[#a78bfa]">
-        <Icon name="wallet" className="h-7 w-7" />
+    <div className="rounded-[22px] border border-dashed border-[#dfe5eb] bg-[#f8fafc] px-5 py-14 text-center">
+      <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[20px] bg-[#eaf3fb] text-[#285b8f]">
+        <Icon
+          name="wallet"
+          className="h-6 w-6"
+        />
       </div>
 
-      <p className="mt-6 text-[9px] font-black uppercase tracking-[0.2em] text-[#a78bfa]">
+      <p className="mt-5 text-[8px] font-black uppercase tracking-[0.18em] text-[#7890aa]">
         Task activity
       </p>
 
-      <h2 className="mt-2 text-2xl font-black tracking-[-0.04em] text-white">
+      <h2 className="mt-2 text-[19px] font-black tracking-[-0.04em] text-[#243a50]">
         No task history yet
       </h2>
 
-      <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-white/35">
+      <p className="mx-auto mt-2 max-w-sm text-[10px] leading-5 text-[#9aa6b2]">
         Once you claim tasks, your submissions, verification
         status, completed work, and rewards will appear here.
       </p>
@@ -251,14 +322,21 @@ function EmptyState({
       <button
         type="button"
         onClick={onBrowse}
-        className="mt-7 inline-flex h-12 items-center gap-2 rounded-2xl bg-[#7567ff] px-6 text-xs font-black text-white transition hover:-translate-y-0.5 hover:bg-[#8478ff]"
+        className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-[16px] bg-[#0b1f3a] px-5 text-[10px] font-black text-white transition active:scale-[0.99]"
       >
         Browse tasks
-        <Icon name="arrow" className="h-4 w-4" />
+        <Icon
+          name="arrow"
+          className="h-3.5 w-3.5"
+        />
       </button>
     </div>
   );
 }
+
+/* ============================================================
+   HISTORY CARD
+============================================================ */
 
 function HistoryCard({
   item,
@@ -267,7 +345,8 @@ function HistoryCard({
   item: TaskHistoryItem;
   onOpen: () => void;
 }) {
-  const normalized = normalizeStatus(item.status);
+  const normalized =
+    normalizeStatus(item.status);
 
   const completed =
     normalized === "COMPLETED" ||
@@ -280,509 +359,773 @@ function HistoryCard({
     normalized === "EXPIRED";
 
   return (
-    <article className="group overflow-hidden rounded-[26px] border border-white/[0.07] bg-white/[0.025] transition duration-200 hover:-translate-y-0.5 hover:border-[#7567ff]/20 hover:bg-white/[0.035]">
-      <div className="p-5 sm:p-6">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#7567ff]/15 bg-[#7567ff]/10 px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] text-[#a78bfa]">
-                {item.category || "Task"}
-              </span>
-
-              <StatusBadge status={item.status} />
-            </div>
-
-            <h3 className="mt-3 line-clamp-2 text-base font-black tracking-tight text-white sm:text-lg">
-              {item.task_title}
-            </h3>
-
-            <p className="mt-2 text-[10px] font-bold text-white/25">
-              Claim #{item.claim_id}
-            </p>
-          </div>
-
-          <div className="shrink-0 sm:text-right">
-            <p className="text-[8px] font-black uppercase tracking-[0.15em] text-white/25">
-              Reward
-            </p>
-
-            <p className="mt-1 text-xl font-black tracking-tight text-white">
-              {formatNaira(item.reward)}
-            </p>
-
-            <p
-              className={`mt-1 text-[9px] font-black ${
-                item.reward_paid
-                  ? "text-emerald-400"
-                  : "text-white/25"
-              }`}
-            >
-              {item.reward_paid
-                ? "Reward paid"
-                : "Awaiting payment"}
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-5 grid gap-2 border-t border-white/[0.06] pt-5 sm:grid-cols-3">
-          <div className="rounded-2xl bg-white/[0.025] p-3">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
-              Claimed
-            </p>
-
-            <p className="mt-1 text-[10px] font-black text-white/55">
-              {formatDate(item.claimed_at)}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-white/[0.025] p-3">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
-              Proof
-            </p>
-
-            <p className="mt-1 text-[10px] font-black text-white/55">
-              {item.proof_submitted_at
-                ? "Submitted"
-                : "Not submitted"}
-            </p>
-          </div>
-
-          <div className="rounded-2xl bg-white/[0.025] p-3">
-            <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
-              Completed
-            </p>
-
-            <p className="mt-1 text-[10px] font-black text-white/55">
-              {item.completed_at
-                ? formatDate(item.completed_at)
-                : "—"}
-            </p>
-          </div>
-        </div>
-
-        {rejected &&
-          item.rejection_reason && (
-            <div className="mt-4 rounded-2xl border border-red-400/10 bg-red-500/[0.06] px-4 py-3">
-              <p className="text-[8px] font-black uppercase tracking-[0.12em] text-red-400">
-                Rejection reason
-              </p>
-
-              <p className="mt-1 text-[11px] leading-5 text-red-300/70">
-                {item.rejection_reason}
-              </p>
-            </div>
-          )}
-
-        {completed && (
-          <div className="mt-4 flex items-center gap-2 rounded-2xl border border-emerald-400/10 bg-emerald-500/[0.05] px-4 py-3">
-            <Icon
-              name="check"
-              className="h-3.5 w-3.5 text-emerald-400"
-            />
-
-            <span className="text-[10px] font-bold text-emerald-300/70">
-              Task successfully verified.
+    <article className="rounded-[21px] border border-[#dfe5eb] bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-full bg-[#f0edfb] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] text-[#705fb0]">
+              {item.category ||
+                "Task"}
             </span>
+
+            <StatusBadge
+              status={
+                item.status
+              }
+            />
+          </div>
+
+          <h3 className="mt-3 line-clamp-2 text-[14px] font-black tracking-tight text-[#243a50] sm:text-[15px]">
+            {item.task_title}
+          </h3>
+
+          <p className="mt-1 text-[9px] font-bold text-[#9aa6b2]">
+            Claim #{item.claim_id}
+          </p>
+        </div>
+
+        <div className="shrink-0 text-right">
+          <p className="text-[7px] font-black uppercase tracking-[0.13em] text-[#9aa6b2]">
+            Reward
+          </p>
+
+          <p className="mt-1 text-[16px] font-black tracking-tight text-[#0b1f3a]">
+            {formatNaira(
+              item.reward,
+            )}
+          </p>
+
+          <p
+            className={`mt-1 text-[8px] font-black ${
+              item.reward_paid
+                ? "text-emerald-700"
+                : "text-[#9aa6b2]"
+            }`}
+          >
+            {item.reward_paid
+              ? "Reward paid"
+              : "Awaiting payment"}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div className="rounded-[16px] bg-[#f8fafc] p-3">
+          <p className="text-[7px] font-black uppercase tracking-[0.11em] text-[#9aa6b2]">
+            Claimed
+          </p>
+
+          <p className="mt-1 text-[9px] font-black text-[#667789]">
+            {formatDate(
+              item.claimed_at,
+            )}
+          </p>
+        </div>
+
+        <div className="rounded-[16px] bg-[#f8fafc] p-3">
+          <p className="text-[7px] font-black uppercase tracking-[0.11em] text-[#9aa6b2]">
+            Proof
+          </p>
+
+          <p className="mt-1 text-[9px] font-black text-[#667789]">
+            {item.proof_submitted_at
+              ? "Submitted"
+              : "Not submitted"}
+          </p>
+        </div>
+
+        <div className="rounded-[16px] bg-[#f8fafc] p-3">
+          <p className="text-[7px] font-black uppercase tracking-[0.11em] text-[#9aa6b2]">
+            Completed
+          </p>
+
+          <p className="mt-1 text-[9px] font-black text-[#667789]">
+            {item.completed_at
+              ? formatDate(
+                  item.completed_at,
+                )
+              : "—"}
+          </p>
+        </div>
+      </div>
+
+      {rejected &&
+        item.rejection_reason && (
+          <div className="mt-3 rounded-[17px] border border-red-200 bg-red-50 px-3.5 py-3">
+            <p className="text-[7px] font-black uppercase tracking-[0.11em] text-red-600">
+              Rejection reason
+            </p>
+
+            <p className="mt-1 text-[10px] leading-5 text-red-700/70">
+              {
+                item.rejection_reason
+              }
+            </p>
           </div>
         )}
 
-        <button
-          type="button"
-          onClick={onOpen}
-          className="group mt-4 flex w-full items-center justify-between rounded-2xl bg-white/[0.035] px-4 py-3.5 text-[10px] font-black text-white/50 transition hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
-        >
-          <span>View claim details</span>
-
+      {completed && (
+        <div className="mt-3 flex items-center gap-2 rounded-[17px] bg-emerald-50 px-3.5 py-3">
           <Icon
-            name="arrow"
-            className="h-4 w-4 transition-transform group-hover:translate-x-0.5"
+            name="check"
+            className="h-3.5 w-3.5 shrink-0 text-emerald-600"
           />
-        </button>
-      </div>
+
+          <span className="text-[9px] font-bold text-emerald-700">
+            Task successfully verified.
+          </span>
+        </div>
+      )}
+
+      <button
+        type="button"
+        onClick={onOpen}
+        className="group mt-3 flex min-h-11 w-full items-center justify-between rounded-[16px] bg-[#f1f4f7] px-4 py-3 text-[9px] font-black text-[#667789] transition hover:bg-[#eaf3fb] hover:text-[#285b8f]"
+      >
+        <span>
+          View claim details
+        </span>
+
+        <Icon
+          name="arrow"
+          className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+        />
+      </button>
     </article>
   );
 }
+
+/* ============================================================
+   STAT CARD
+============================================================ */
+
+function StatCard({
+  label,
+  value,
+  description,
+  tone = "neutral",
+  icon,
+}: {
+  label: string;
+  value: string;
+  description: string;
+  tone?:
+    | "neutral"
+    | "green"
+    | "amber"
+    | "purple";
+  icon:
+    | "wallet"
+    | "check"
+    | "clock"
+    | "shield";
+}) {
+  const styles = {
+    neutral: {
+      icon:
+        "bg-[#edf2f8] text-[#285b8f]",
+      value:
+        "text-[#0b1f3a]",
+    },
+    green: {
+      icon:
+        "bg-emerald-50 text-emerald-700",
+      value:
+        "text-emerald-700",
+    },
+    amber: {
+      icon:
+        "bg-amber-50 text-amber-700",
+      value:
+        "text-amber-700",
+    },
+    purple: {
+      icon:
+        "bg-[#f0edfb] text-[#705fb0]",
+      value:
+        "text-[#705fb0]",
+    },
+  }[tone];
+
+  return (
+    <div className="rounded-[21px] border border-[#dfe5eb] bg-white p-4 shadow-sm sm:p-5">
+      <div
+        className={`flex h-9 w-9 items-center justify-center rounded-xl ${styles.icon}`}
+      >
+        <Icon
+          name={icon}
+          className="h-4 w-4"
+        />
+      </div>
+
+      <p className="mt-4 text-[8px] font-black uppercase tracking-[0.14em] text-[#9aa6b2]">
+        {label}
+      </p>
+
+      <p
+        className={`mt-2 break-words text-[20px] font-black tracking-tight ${styles.value}`}
+      >
+        {value}
+      </p>
+
+      <p className="mt-1 text-[9px] font-bold text-[#9aa6b2]">
+        {description}
+      </p>
+    </div>
+  );
+}
+
+/* ============================================================
+   PAGE
+============================================================ */
 
 export default function TaskHistoryPage() {
   const router = useRouter();
 
   const [history, setHistory] =
-    useState<TaskHistoryResponse | null>(null);
+    useState<TaskHistoryResponse | null>(
+      null,
+    );
 
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [loading, setLoading] =
+    useState(true);
 
-  const [filter, setFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
+  const [error, setError] =
+    useState("");
+
+  const [filter, setFilter] =
+    useState("ALL");
+
+  const [search, setSearch] =
+    useState("");
+
+  /* ==========================================================
+     LOAD
+  ========================================================== */
 
   useEffect(() => {
+    let mounted = true;
+
     async function loadHistory() {
       try {
         setLoading(true);
         setError("");
 
-        const response = await getTaskHistory();
+        const response =
+          await getTaskHistory();
+
+        if (!mounted) {
+          return;
+        }
 
         setHistory({
-          items: Array.isArray(response.items)
+          items: Array.isArray(
+            response.items,
+          )
             ? response.items
             : [],
-          total: Number(response.total) || 0,
+          total:
+            Number(response.total) ||
+            0,
         });
       } catch (err) {
+        if (!mounted) {
+          return;
+        }
+
         setError(
           err instanceof Error
             ? err.message
             : "Unable to load your task history.",
         );
       } finally {
-        setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     }
 
     void loadHistory();
+
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const items = history?.items ?? [];
+  const items =
+    history?.items ?? [];
 
-  const stats = useMemo(() => {
-    const completed = items.filter((item) => {
-      const status = normalizeStatus(item.status);
+  /* ==========================================================
+     STATS
+  ========================================================== */
 
-      return (
-        status === "COMPLETED" ||
-        status === "APPROVED" ||
-        status === "VERIFIED"
+  const stats =
+    useMemo(() => {
+      const completed =
+        items.filter(
+          (item) => {
+            const status =
+              normalizeStatus(
+                item.status,
+              );
+
+            return (
+              status ===
+                "COMPLETED" ||
+              status ===
+                "APPROVED" ||
+              status ===
+                "VERIFIED"
+            );
+          },
+        ).length;
+
+      const pending =
+        items.filter(
+          (item) => {
+            const status =
+              normalizeStatus(
+                item.status,
+              );
+
+            return [
+              "PENDING",
+              "SUBMITTED",
+              "UNDER_REVIEW",
+            ].includes(status);
+          },
+        ).length;
+
+      const rejected =
+        items.filter(
+          (item) => {
+            const status =
+              normalizeStatus(
+                item.status,
+              );
+
+            return (
+              status ===
+              "REJECTED"
+            );
+          },
+        ).length;
+
+      const paidRewards =
+        items.reduce(
+          (total, item) => {
+            if (
+              !item.reward_paid
+            ) {
+              return total;
+            }
+
+            const amount =
+              Number(
+                item.reward,
+              );
+
+            return Number.isFinite(
+              amount,
+            )
+              ? total + amount
+              : total;
+          },
+          0,
+        );
+
+      return {
+        total:
+          history?.total ??
+          items.length,
+        completed,
+        pending,
+        rejected,
+        paidRewards,
+      };
+    }, [history, items]);
+
+  /* ==========================================================
+     FILTER
+  ========================================================== */
+
+  const filteredItems =
+    useMemo(() => {
+      const query =
+        search
+          .trim()
+          .toLowerCase();
+
+      return items.filter(
+        (item) => {
+          const status =
+            normalizeStatus(
+              item.status,
+            );
+
+          let matchesFilter =
+            true;
+
+          if (
+            filter ===
+            "COMPLETED"
+          ) {
+            matchesFilter = [
+              "COMPLETED",
+              "APPROVED",
+              "VERIFIED",
+            ].includes(
+              status,
+            );
+          }
+
+          if (
+            filter ===
+            "PENDING"
+          ) {
+            matchesFilter = [
+              "PENDING",
+              "SUBMITTED",
+              "UNDER_REVIEW",
+            ].includes(
+              status,
+            );
+          }
+
+          if (
+            filter ===
+            "REJECTED"
+          ) {
+            matchesFilter =
+              status ===
+                "REJECTED" ||
+              status ===
+                "CANCELLED" ||
+              status ===
+                "EXPIRED";
+          }
+
+          if (
+            !matchesFilter
+          ) {
+            return false;
+          }
+
+          if (!query) {
+            return true;
+          }
+
+          return (
+            item.task_title
+              ?.toLowerCase()
+              .includes(
+                query,
+              ) ||
+            item.category
+              ?.toLowerCase()
+              .includes(
+                query,
+              ) ||
+            String(
+              item.claim_id,
+            ).includes(query)
+          );
+        },
       );
-    }).length;
+    }, [
+      items,
+      filter,
+      search,
+    ]);
 
-    const pending = items.filter((item) => {
-      const status = normalizeStatus(item.status);
-
-      return (
-        status === "PENDING" ||
-        status === "SUBMITTED" ||
-        status === "UNDER_REVIEW"
-      );
-    }).length;
-
-    const rejected = items.filter(
-      (item) =>
-        normalizeStatus(item.status) === "REJECTED",
-    ).length;
-
-    const paidRewards = items.reduce(
-      (total, item) => {
-        if (!item.reward_paid) return total;
-
-        const amount = Number(item.reward);
-
-        return Number.isFinite(amount)
-          ? total + amount
-          : total;
-      },
-      0,
-    );
-
-    return {
-      total: history?.total ?? items.length,
-      completed,
-      pending,
-      rejected,
-      paidRewards,
-    };
-  }, [history, items]);
-
-  const filteredItems = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    return items.filter((item) => {
-      const status = normalizeStatus(item.status);
-
-      let matchesFilter = true;
-
-      if (filter === "COMPLETED") {
-        matchesFilter = [
-          "COMPLETED",
-          "APPROVED",
-          "VERIFIED",
-        ].includes(status);
-      }
-
-      if (filter === "PENDING") {
-        matchesFilter = [
-          "PENDING",
-          "SUBMITTED",
-          "UNDER_REVIEW",
-        ].includes(status);
-      }
-
-      if (filter === "REJECTED") {
-        matchesFilter =
-          status === "REJECTED" ||
-          status === "CANCELLED" ||
-          status === "EXPIRED";
-      }
-
-      if (!matchesFilter) return false;
-
-      if (!query) return true;
-
-      return (
-        item.task_title?.toLowerCase().includes(query) ||
-        item.category?.toLowerCase().includes(query) ||
-        String(item.claim_id).includes(query)
-      );
-    });
-  }, [items, filter, search]);
+  /* ==========================================================
+     RENDER
+  ========================================================== */
 
   if (loading) {
-    return <LoadingSkeleton />;
+    return (
+      <LoadingSkeleton />
+    );
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#070912] text-white">
-      {/* V2 AMBIENT BACKGROUND */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-260px] h-[520px] w-[720px] -translate-x-1/2 rounded-full bg-[#7567ff]/[0.06] blur-[130px]" />
-        <div className="absolute bottom-[-250px] right-[-150px] h-[500px] w-[500px] rounded-full bg-blue-500/[0.035] blur-[130px]" />
-      </div>
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] text-[#0b1728]">
+      <div className="mx-auto w-full max-w-[620px]">
+        <div className="px-4 pb-8 pt-5 sm:px-5">
+          {/* ==================================================
+              HEADER
+          ================================================== */}
 
-      <div className="relative mx-auto max-w-7xl px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* HEADER */}
-        <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <button
-              type="button"
-              onClick={() => router.push("/tasks")}
-              className="group mb-5 inline-flex items-center gap-2 text-[10px] font-black text-white/35 transition hover:text-white"
-            >
-              <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.03] transition group-hover:-translate-x-0.5">
-                ←
-              </span>
+          <header className="mb-6">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#285b8f]" />
 
-              Back to Task Wallet
-            </button>
+              <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[#7890aa]">
+                Task Wallet
+              </p>
+            </div>
 
-            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-[#a78bfa]">
-              Task Wallet
-            </p>
-
-            <h1 className="mt-2 text-3xl font-black tracking-[-0.055em] text-white sm:text-4xl lg:text-[46px] lg:leading-[1.05]">
+            <h1 className="mt-2 text-[27px] font-black tracking-[-0.055em] text-[#0b1f3a]">
               Task history
             </h1>
 
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-white/35">
+            <p className="mt-1.5 max-w-[500px] text-[11px] leading-5 text-[#8795a4]">
               Track your claimed tasks, submissions, verification
               progress, and rewards from one place.
             </p>
-          </div>
 
-          <button
-            type="button"
-            onClick={() => router.push("/tasks")}
-            className="inline-flex h-11 items-center justify-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-5 text-xs font-black text-white/55 transition hover:-translate-y-0.5 hover:border-[#7567ff]/30 hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
-          >
-            Browse tasks
-            <Icon name="arrow" className="h-4 w-4" />
-          </button>
-        </header>
-
-        {/* ERROR */}
-        {error && (
-          <div className="mt-6 rounded-[22px] border border-red-400/15 bg-red-500/[0.06] p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-sm font-black text-red-400">
-                !
-              </div>
-
-              <div>
-                <p className="text-xs font-black text-red-300">
-                  Unable to load task history
-                </p>
-
-                <p className="mt-1 text-[11px] leading-5 text-red-300/55">
-                  {error}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* SUMMARY */}
-        <section className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-[24px] border border-white/[0.07] bg-[#0c101c] p-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/[0.04] text-white/45">
-              <Icon name="wallet" className="h-4 w-4" />
-            </div>
-
-            <p className="mt-4 text-[8px] font-black uppercase tracking-[0.15em] text-white/25">
-              Total claims
-            </p>
-
-            <p className="mt-2 text-2xl font-black tracking-tight text-white">
-              {stats.total}
-            </p>
-
-            <p className="mt-1 text-[10px] font-bold text-white/20">
-              All task activity
-            </p>
-          </div>
-
-          <div className="rounded-[24px] border border-white/[0.07] bg-[#0c101c] p-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-400/10 text-emerald-400">
-              <Icon name="check" className="h-4 w-4" />
-            </div>
-
-            <p className="mt-4 text-[8px] font-black uppercase tracking-[0.15em] text-white/25">
-              Completed
-            </p>
-
-            <p className="mt-2 text-2xl font-black tracking-tight text-emerald-400">
-              {stats.completed}
-            </p>
-
-            <p className="mt-1 text-[10px] font-bold text-white/20">
-              Successfully verified
-            </p>
-          </div>
-
-          <div className="rounded-[24px] border border-white/[0.07] bg-[#0c101c] p-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/10 text-amber-400">
-              <Icon name="clock" className="h-4 w-4" />
-            </div>
-
-            <p className="mt-4 text-[8px] font-black uppercase tracking-[0.15em] text-white/25">
-              Under review
-            </p>
-
-            <p className="mt-2 text-2xl font-black tracking-tight text-amber-300">
-              {stats.pending}
-            </p>
-
-            <p className="mt-1 text-[10px] font-bold text-white/20">
-              Awaiting verification
-            </p>
-          </div>
-
-          <div className="rounded-[24px] border border-white/[0.07] bg-[#0c101c] p-5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#7567ff]/10 text-[#a78bfa]">
-              <span className="text-sm font-black">
-                ₦
-              </span>
-            </div>
-
-            <p className="mt-4 text-[8px] font-black uppercase tracking-[0.15em] text-white/25">
-              Rewards paid
-            </p>
-
-            <p className="mt-2 break-words text-2xl font-black tracking-tight text-[#a78bfa]">
-              {formatNaira(stats.paidRewards)}
-            </p>
-
-            <p className="mt-1 text-[10px] font-bold text-white/20">
-              Successfully credited
-            </p>
-          </div>
-        </section>
-
-        {/* HISTORY */}
-        <section className="mt-6 rounded-[32px] border border-white/[0.07] bg-[#0c101c] p-4 shadow-[0_30px_100px_rgba(0,0,0,0.18)] sm:p-6">
-          {/* TOOLBAR */}
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-            <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
-                Activity
-              </p>
-
-              <p className="mt-1 text-sm font-black text-white/70">
-                {filteredItems.length}{" "}
-                {filteredItems.length === 1
-                  ? "claim"
-                  : "claims"}{" "}
-                shown
-              </p>
-            </div>
-
-            <div className="relative">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  "/tasks",
+                )
+              }
+              className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-4 text-[9px] font-black text-[#285b8f] shadow-sm"
+            >
+              Browse tasks
               <Icon
-                name="search"
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/20"
+                name="arrow"
+                className="h-3.5 w-3.5"
               />
+            </button>
+          </header>
 
-              <input
-                value={search}
-                onChange={(event) =>
-                  setSearch(event.target.value)
-                }
-                placeholder="Search tasks..."
-                className="h-11 w-full rounded-2xl border border-white/[0.07] bg-white/[0.025] pl-10 pr-4 text-xs font-bold text-white outline-none transition placeholder:text-white/20 focus:border-[#7567ff]/40 focus:bg-white/[0.04] focus:ring-4 focus:ring-[#7567ff]/10 sm:w-64"
-              />
+          {/* ==================================================
+              ERROR
+          ================================================== */}
+
+          {error && (
+            <div className="mb-4 rounded-[20px] border border-red-200 bg-red-50 p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-100 text-xs font-black text-red-600">
+                  !
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-red-800">
+                    Unable to load task history
+                  </p>
+
+                  <p className="mt-1 break-words text-[10px] leading-5 text-red-600">
+                    {error}
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* FILTERS */}
-          <div className="mt-5 flex gap-2 overflow-x-auto pb-1">
-            {[
-              ["ALL", "All"],
-              ["COMPLETED", "Completed"],
-              ["PENDING", "Pending"],
-              ["REJECTED", "Rejected"],
-            ].map(([value, label]) => {
-              const active = filter === value;
+          {/* ==================================================
+              SUMMARY
+          ================================================== */}
 
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() => setFilter(value)}
-                  className={`shrink-0 rounded-xl px-4 py-2.5 text-[10px] font-black transition ${
-                    active
-                      ? "bg-[#7567ff] text-white shadow-[0_8px_22px_rgba(117,103,255,0.18)]"
-                      : "border border-white/[0.06] bg-white/[0.025] text-white/35 hover:bg-white/[0.05] hover:text-white/60"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
+          <section className="grid grid-cols-2 gap-3">
+            <StatCard
+              label="Total claims"
+              value={String(
+                stats.total,
+              )}
+              description="All task activity"
+              tone="neutral"
+              icon="wallet"
+            />
 
-          {/* LIST */}
-          <div className="mt-5">
-            {filteredItems.length === 0 ? (
-              <EmptyState
-                onBrowse={() => router.push("/tasks")}
-              />
-            ) : (
-              <div className="space-y-3">
-                {filteredItems.map((item) => (
-                  <HistoryCard
-                    key={item.claim_id}
-                    item={item}
-                    onOpen={() =>
+            <StatCard
+              label="Completed"
+              value={String(
+                stats.completed,
+              )}
+              description="Successfully verified"
+              tone="green"
+              icon="check"
+            />
+
+            <StatCard
+              label="Under review"
+              value={String(
+                stats.pending,
+              )}
+              description="Awaiting verification"
+              tone="amber"
+              icon="clock"
+            />
+
+            <StatCard
+              label="Rewards paid"
+              value={formatNaira(
+                stats.paidRewards,
+              )}
+              description="Successfully credited"
+              tone="purple"
+              icon="shield"
+            />
+          </section>
+
+          {/* ==================================================
+              HISTORY
+          ================================================== */}
+
+          <section className="mt-5 overflow-hidden rounded-[28px] border border-[#dfe5eb] bg-white shadow-[0_8px_28px_rgba(15,35,58,.045)]">
+            <div className="p-4 sm:p-5">
+              <div className="flex flex-col gap-3">
+                <div>
+                  <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#7890aa]">
+                    Activity
+                  </p>
+
+                  <p className="mt-1 text-[14px] font-black text-[#243a50]">
+                    {filteredItems.length}{" "}
+                    {filteredItems.length ===
+                    1
+                      ? "claim"
+                      : "claims"}{" "}
+                    shown
+                  </p>
+                </div>
+
+                <div className="relative">
+                  <Icon
+                    name="search"
+                    className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#9aa6b2]"
+                  />
+
+                  <input
+                    value={search}
+                    onChange={(
+                      event,
+                    ) =>
+                      setSearch(
+                        event.target
+                          .value,
+                      )
+                    }
+                    placeholder="Search tasks..."
+                    className="h-11 w-full rounded-xl border border-[#dfe5eb] bg-[#f8fafc] pl-10 pr-4 text-[10px] font-bold text-[#243a50] outline-none transition placeholder:text-[#a7b0ba] focus:border-[#285b8f]/40 focus:bg-white focus:ring-4 focus:ring-[#285b8f]/10"
+                  />
+                </div>
+              </div>
+
+              {/* FILTERS */}
+
+              <div className="mt-4 flex gap-2 overflow-x-auto pb-1">
+                {[
+                  [
+                    "ALL",
+                    "All",
+                  ],
+                  [
+                    "COMPLETED",
+                    "Completed",
+                  ],
+                  [
+                    "PENDING",
+                    "Pending",
+                  ],
+                  [
+                    "REJECTED",
+                    "Rejected",
+                  ],
+                ].map(
+                  ([
+                    value,
+                    label,
+                  ]) => {
+                    const active =
+                      filter ===
+                      value;
+
+                    return (
+                      <button
+                        key={
+                          value
+                        }
+                        type="button"
+                        onClick={() =>
+                          setFilter(
+                            value,
+                          )
+                        }
+                        className={`shrink-0 rounded-xl px-4 py-2.5 text-[9px] font-black transition ${
+                          active
+                            ? "bg-[#0b1f3a] text-white shadow-sm"
+                            : "border border-[#dfe5eb] bg-white text-[#718296] hover:bg-[#f8fafc]"
+                        }`}
+                      >
+                        {
+                          label
+                        }
+                      </button>
+                    );
+                  },
+                )}
+              </div>
+
+              {/* LIST */}
+
+              <div className="mt-4">
+                {filteredItems.length ===
+                0 ? (
+                  <EmptyState
+                    onBrowse={() =>
                       router.push(
-                        `/tasks/${item.task_id}/claim/${item.claim_id}`,
+                        "/tasks",
                       )
                     }
                   />
-                ))}
+                ) : (
+                  <div className="space-y-3">
+                    {filteredItems.map(
+                      (
+                        item,
+                      ) => (
+                        <HistoryCard
+                          key={
+                            item.claim_id
+                          }
+                          item={
+                            item
+                          }
+                          onOpen={() =>
+                            router.push(
+                              `/tasks/${item.task_id}/claim/${item.claim_id}`,
+                            )
+                          }
+                        />
+                      ),
+                    )}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+          </section>
+
+          {/* ==================================================
+              SECURITY
+          ================================================== */}
+
+          <div className="mt-5 rounded-[22px] border border-[#dfe5eb] bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#eaf3fb] text-[#285b8f]">
+                <Icon
+                  name="shield"
+                  className="h-4 w-4"
+                />
+              </div>
+
+              <div>
+                <p className="text-[10px] font-black text-[#243a50]">
+                  Your task records are protected
+                </p>
+
+                <p className="mt-1 text-[9px] leading-5 text-[#9aa6b2]">
+                  Your PayNova task activity and reward records
+                  are securely maintained.
+                </p>
+              </div>
+            </div>
           </div>
-        </section>
 
-        {/* SECURITY FOOTER */}
-        <div className="flex items-center justify-center gap-2 px-4 py-7 text-center text-[10px] font-bold leading-5 text-white/20">
-          <Icon
-            name="shield"
-            className="h-3.5 w-3.5 shrink-0"
-          />
-
-          <span>
-            Your PayNova task activity and reward records are
-            securely maintained.
-          </span>
+          <div className="h-2" />
         </div>
       </div>
     </main>

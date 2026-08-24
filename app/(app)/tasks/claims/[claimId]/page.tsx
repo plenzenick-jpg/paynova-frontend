@@ -16,6 +16,10 @@ import {
   type TaskClaim,
 } from "@/lib/api";
 
+/* ============================================================
+   CONSTANTS
+============================================================ */
+
 const MAX_PROOF_SIZE = 10 * 1024 * 1024;
 
 const ALLOWED_PROOF_TYPES = [
@@ -26,20 +30,33 @@ const ALLOWED_PROOF_TYPES = [
   "application/pdf",
 ];
 
-function formatNaira(value: string | number) {
+/* ============================================================
+   HELPERS
+============================================================ */
+
+function formatNaira(
+  value: string | number,
+): string {
   const amount = Number(value);
 
-  if (!Number.isFinite(amount)) return "₦0.00";
+  if (!Number.isFinite(amount)) {
+    return "₦0.00";
+  }
 
   return new Intl.NumberFormat("en-NG", {
     style: "currency",
     currency: "NGN",
     minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(amount);
 }
 
-function formatDate(value?: string | null) {
-  if (!value) return "Not available";
+function formatDate(
+  value?: string | null,
+): string {
+  if (!value) {
+    return "Not available";
+  }
 
   const date = new Date(value);
 
@@ -56,13 +73,26 @@ function formatDate(value?: string | null) {
   }).format(date);
 }
 
-function formatRemaining(milliseconds: number) {
-  if (milliseconds <= 0) return "00:00:00";
+function formatRemaining(
+  milliseconds: number,
+): string {
+  if (milliseconds <= 0) {
+    return "00:00:00";
+  }
 
-  const totalSeconds = Math.floor(milliseconds / 1000);
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
+  const totalSeconds =
+    Math.floor(milliseconds / 1000);
+
+  const hours =
+    Math.floor(totalSeconds / 3600);
+
+  const minutes =
+    Math.floor(
+      (totalSeconds % 3600) / 60,
+    );
+
+  const seconds =
+    totalSeconds % 60;
 
   return [
     String(hours).padStart(2, "0"),
@@ -71,25 +101,42 @@ function formatRemaining(milliseconds: number) {
   ].join(":");
 }
 
-function normalizeStatus(status?: string) {
-  return String(status || "").trim().toUpperCase();
+function normalizeStatus(
+  status?: string,
+): string {
+  return String(status || "")
+    .trim()
+    .toUpperCase();
 }
 
-function formatStatus(status?: string) {
+function formatStatus(
+  status?: string,
+): string {
   return String(status || "UNKNOWN")
     .replace(/_/g, " ")
-    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+    .replace(
+      /\b\w/g,
+      (letter) =>
+        letter.toUpperCase(),
+    );
 }
 
-function getStatusClass(status?: string) {
-  const normalized = normalizeStatus(status);
+function getStatusStyle(
+  status?: string,
+) {
+  const normalized =
+    normalizeStatus(status);
 
   if (
     normalized === "COMPLETED" ||
     normalized === "APPROVED" ||
     normalized === "VERIFIED"
   ) {
-    return "border-emerald-400/20 bg-emerald-400/10 text-emerald-300";
+    return {
+      wrapper:
+        "bg-emerald-50 text-emerald-700",
+      dot: "bg-emerald-500",
+    };
   }
 
   if (
@@ -97,25 +144,108 @@ function getStatusClass(status?: string) {
     normalized === "EXPIRED" ||
     normalized === "CANCELLED"
   ) {
-    return "border-red-400/20 bg-red-400/10 text-red-300";
+    return {
+      wrapper:
+        "bg-red-50 text-red-700",
+      dot: "bg-red-500",
+    };
   }
 
   if (
     normalized === "SUBMITTED" ||
     normalized === "PENDING"
   ) {
-    return "border-amber-400/20 bg-amber-400/10 text-amber-300";
+    return {
+      wrapper:
+        "bg-amber-50 text-amber-700",
+      dot: "bg-amber-500",
+    };
   }
 
-  return "border-white/10 bg-white/5 text-white/60";
+  return {
+    wrapper:
+      "bg-[#f0edfb] text-[#705fb0]",
+    dot: "bg-[#7567ff]",
+  };
 }
+
+function getClaimFromHistory(
+  item: {
+    claim_id: number;
+    task_id: number;
+    status: string;
+    reward: string | number;
+    reward_paid: boolean;
+    claimed_at: string;
+    expires_at?: string | null;
+    proof_submitted_at?: string | null;
+    reviewed_at?: string | null;
+    rejection_reason?: string | null;
+    completed_at?: string | null;
+  },
+): TaskClaim {
+  return {
+    id: item.claim_id,
+    user_id: 0,
+    task_id: item.task_id,
+    status: item.status,
+    reward: item.reward,
+    reward_paid: item.reward_paid,
+    claimed_at: item.claimed_at,
+    expires_at:
+      item.expires_at ?? null,
+    proof_submitted_at:
+      item.proof_submitted_at ??
+      null,
+    reviewed_at:
+      item.reviewed_at ?? null,
+    rejection_reason:
+      item.rejection_reason ??
+      null,
+    completed_at:
+      item.completed_at ?? null,
+    verified_at: null,
+    created_at: item.claimed_at,
+    updated_at: item.claimed_at,
+  };
+}
+
+/* ============================================================
+   STATUS BADGE
+============================================================ */
+
+function StatusBadge({
+  status,
+}: {
+  status: string;
+}) {
+  const style =
+    getStatusStyle(status);
+
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.1em] ${style.wrapper}`}
+    >
+      <span
+        className={`h-1.5 w-1.5 rounded-full ${style.dot}`}
+      />
+
+      {formatStatus(status)}
+    </span>
+  );
+}
+
+/* ============================================================
+   STATUS ICON
+============================================================ */
 
 function StatusIcon({
   status,
 }: {
   status?: string;
 }) {
-  const normalized = normalizeStatus(status);
+  const normalized =
+    normalizeStatus(status);
 
   if (
     normalized === "COMPLETED" ||
@@ -129,6 +259,7 @@ function StatusIcon({
         className="h-3.5 w-3.5"
         stroke="currentColor"
         strokeWidth="3"
+        aria-hidden="true"
       >
         <path
           d="m5 12 4.5 4.5L19 7"
@@ -151,6 +282,7 @@ function StatusIcon({
         className="h-3.5 w-3.5"
         stroke="currentColor"
         strokeWidth="2.5"
+        aria-hidden="true"
       >
         <path
           d="M7 7l10 10M17 7 7 17"
@@ -167,8 +299,13 @@ function StatusIcon({
       className="h-3.5 w-3.5"
       stroke="currentColor"
       strokeWidth="2"
+      aria-hidden="true"
     >
-      <circle cx="12" cy="12" r="8" />
+      <circle
+        cx="12"
+        cy="12"
+        r="8"
+      />
       <path
         d="M12 8v4l2.5 2"
         strokeLinecap="round"
@@ -178,89 +315,9 @@ function StatusIcon({
   );
 }
 
-function InfoCard({
-  label,
-  value,
-  description,
-  accent = "neutral",
-}: {
-  label: string;
-  value: string;
-  description?: string;
-  accent?: "neutral" | "green" | "purple" | "red" | "amber";
-}) {
-  const styles = {
-    neutral: {
-      wrapper:
-        "border-gray-200 bg-white",
-      label: "text-gray-400",
-      value: "text-gray-950",
-    },
-
-    green: {
-      wrapper:
-        "border-emerald-200 bg-emerald-50/70",
-      label: "text-emerald-600",
-      value: "text-emerald-950",
-    },
-
-    purple: {
-      wrapper:
-        "border-[#635BFF]/20 bg-[#635BFF]/10",
-      label: "text-[#635BFF]",
-      value: "text-gray-950",
-    },
-
-    red: {
-      wrapper:
-        "border-red-200 bg-red-50/70",
-      label: "text-red-600",
-      value: "text-red-950",
-    },
-
-    amber: {
-      wrapper:
-        "border-amber-200 bg-amber-50/70",
-      label: "text-amber-600",
-      value: "text-amber-950",
-    },
-  };
-
-  const style = styles[accent];
-
-  return (
-    <div
-      className={[
-        "rounded-2xl border p-4 shadow-sm",
-        style.wrapper,
-      ].join(" ")}
-    >
-      <p
-        className={[
-          "text-[9px] font-black uppercase tracking-[0.14em]",
-          style.label,
-        ].join(" ")}
-      >
-        {label}
-      </p>
-
-      <p
-        className={[
-          "mt-2 break-words text-sm font-black",
-          style.value,
-        ].join(" ")}
-      >
-        {value}
-      </p>
-
-      {description && (
-        <p className="mt-1 text-[10px] font-medium leading-5 text-gray-400">
-          {description}
-        </p>
-      )}
-    </div>
-  );
-}
+/* ============================================================
+   ICON
+============================================================ */
 
 function Icon({
   name,
@@ -285,8 +342,11 @@ function Icon({
     className,
     stroke: "currentColor",
     strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
+    strokeLinecap:
+      "round" as const,
+    strokeLinejoin:
+      "round" as const,
+    "aria-hidden": true,
   };
 
   switch (name) {
@@ -309,7 +369,11 @@ function Icon({
     case "clock":
       return (
         <svg {...props}>
-          <circle cx="12" cy="12" r="8.5" />
+          <circle
+            cx="12"
+            cy="12"
+            r="8.5"
+          />
           <path d="M12 7.5V12l3 2" />
         </svg>
       );
@@ -366,102 +430,220 @@ function Icon({
     case "info":
       return (
         <svg {...props}>
-          <circle cx="12" cy="12" r="9" />
+          <circle
+            cx="12"
+            cy="12"
+            r="9"
+          />
           <path d="M12 10v6" />
           <path d="M12 7.5h.01" />
         </svg>
       );
+
+    default:
+      return null;
   }
 }
 
-function getClaimFromHistory(item: {
-  claim_id: number;
-  task_id: number;
-  status: string;
-  reward: string | number;
-  reward_paid: boolean;
-  claimed_at: string;
-  expires_at?: string | null;
-  proof_submitted_at?: string | null;
-  reviewed_at?: string | null;
-  rejection_reason?: string | null;
-  completed_at?: string | null;
-}): TaskClaim {
-  return {
-    id: item.claim_id,
-    user_id: 0,
-    task_id: item.task_id,
-    status: item.status,
-    reward: item.reward,
-    reward_paid: item.reward_paid,
-    claimed_at: item.claimed_at,
-    expires_at: item.expires_at ?? null,
-    proof_submitted_at: item.proof_submitted_at ?? null,
-    reviewed_at: item.reviewed_at ?? null,
-    rejection_reason: item.rejection_reason ?? null,
-    completed_at: item.completed_at ?? null,
-    verified_at: null,
-    created_at: item.claimed_at,
-    updated_at: item.claimed_at,
+/* ============================================================
+   INFO CARD
+============================================================ */
+
+function InfoCard({
+  label,
+  value,
+  description,
+  accent = "neutral",
+}: {
+  label: string;
+  value: string;
+  description?: string;
+  accent?:
+    | "neutral"
+    | "green"
+    | "purple"
+    | "red"
+    | "amber";
+}) {
+  const styles = {
+    neutral: {
+      wrapper:
+        "border-[#dfe5eb] bg-white",
+      label: "text-[#9aa6b2]",
+      value: "text-[#0b1f3a]",
+    },
+
+    green: {
+      wrapper:
+        "border-emerald-100 bg-emerald-50",
+      label: "text-emerald-600",
+      value: "text-emerald-800",
+    },
+
+    purple: {
+      wrapper:
+        "border-[#ddd8f2] bg-[#f0edfb]",
+      label: "text-[#705fb0]",
+      value: "text-[#493e79]",
+    },
+
+    red: {
+      wrapper:
+        "border-red-100 bg-red-50",
+      label: "text-red-600",
+      value: "text-red-800",
+    },
+
+    amber: {
+      wrapper:
+        "border-amber-100 bg-amber-50",
+      label: "text-amber-600",
+      value: "text-amber-800",
+    },
   };
+
+  const style =
+    styles[accent];
+
+  return (
+    <div
+      className={[
+        "rounded-[17px] border p-4 shadow-sm",
+        style.wrapper,
+      ].join(" ")}
+    >
+      <p
+        className={[
+          "text-[8px] font-black uppercase tracking-[0.13em]",
+          style.label,
+        ].join(" ")}
+      >
+        {label}
+      </p>
+
+      <p
+        className={[
+          "mt-1.5 break-words text-xs font-black",
+          style.value,
+        ].join(" ")}
+      >
+        {value}
+      </p>
+
+      {description && (
+        <p className="mt-1 text-[9px] font-medium leading-5 text-[#9aa6b2]">
+          {description}
+        </p>
+      )}
+    </div>
+  );
 }
+
+/* ============================================================
+   LOADING
+============================================================ */
 
 function LoadingSkeleton() {
   return (
-    <main className="min-h-screen bg-[#070912] px-4 py-6 text-white sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-7xl animate-pulse">
-        <div className="h-9 w-28 rounded-xl bg-white/5" />
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] text-[#0b1728]">
+      <div className="mx-auto w-full max-w-[620px] px-4 pb-8 pt-5 sm:px-5">
+        <div className="animate-pulse">
+          <div className="h-9 w-24 rounded-xl bg-[#e5e9ed]" />
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="rounded-[32px] border border-white/[0.06] bg-[#0c101c] p-6 sm:p-9">
-            <div className="h-6 w-28 rounded-full bg-white/5" />
-            <div className="mt-7 h-12 w-4/5 rounded-xl bg-white/5" />
-            <div className="mt-4 h-4 w-full rounded bg-white/5" />
-            <div className="mt-2 h-4 w-3/4 rounded bg-white/5" />
-            <div className="mt-8 h-32 rounded-[24px] bg-white/5" />
-            <div className="mt-6 h-56 rounded-[24px] bg-white/5" />
+          <div className="mt-5 rounded-[28px] border border-[#e1e6eb] bg-white p-5 sm:p-6">
+            <div className="h-6 w-24 rounded-full bg-[#edf1f5]" />
+
+            <div className="mt-5 h-9 w-4/5 rounded-xl bg-[#edf1f5]" />
+
+            <div className="mt-3 h-3 w-full rounded bg-[#f0f2f5]" />
+
+            <div className="mt-2 h-3 w-2/3 rounded bg-[#f0f2f5]" />
+
+            <div className="mt-6 h-28 rounded-[21px] bg-[#f0f3f6]" />
+
+            <div className="mt-4 h-24 rounded-[21px] bg-[#f0f3f6]" />
+
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="h-20 rounded-[17px] bg-[#f0f3f6]" />
+              <div className="h-20 rounded-[17px] bg-[#f0f3f6]" />
+            </div>
           </div>
 
-          <div className="space-y-6">
-            <div className="h-64 rounded-[32px] bg-[#0c101c]" />
-            <div className="h-72 rounded-[32px] bg-[#0c101c]" />
-          </div>
+          <div className="mt-4 h-36 rounded-[24px] bg-white" />
+          <div className="mt-4 h-52 rounded-[24px] bg-white" />
         </div>
       </div>
     </main>
   );
 }
 
+/* ============================================================
+   PAGE
+============================================================ */
+
 export default function TaskClaimPage() {
-  const router = useRouter();
-  const params = useParams();
+  const router =
+    useRouter();
 
-  const taskId = Number(params.taskId);
-  const claimId = Number(params.claimId);
+  const params =
+    useParams();
 
-  const [task, setTask] = useState<Task | null>(null);
-  const [claim, setClaim] = useState<TaskClaim | null>(null);
+  const taskId =
+    Number(params.taskId);
 
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
+  const claimId =
+    Number(params.claimId);
 
-  const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const [task, setTask] =
+    useState<Task | null>(
+      null,
+    );
 
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofNote, setProofNote] = useState("");
+  const [claim, setClaim] =
+    useState<TaskClaim | null>(
+      null,
+    );
 
-  const [now, setNow] = useState(Date.now());
+  const [loading, setLoading] =
+    useState(true);
+
+  const [submitting, setSubmitting] =
+    useState(false);
+
+  const [error, setError] =
+    useState("");
+
+  const [success, setSuccess] =
+    useState("");
+
+  const [proofFile, setProofFile] =
+    useState<File | null>(null);
+
+  const [proofNote, setProofNote] =
+    useState("");
+
+  const [now, setNow] =
+    useState(Date.now());
+
+  /* ==========================================================
+     CLOCK
+  ========================================================== */
 
   useEffect(() => {
-    const interval = window.setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
+    const interval =
+      window.setInterval(() => {
+        setNow(Date.now());
+      }, 1000);
 
-    return () => {
-      window.clearInterval(interval);
-    };
+    return () =>
+      window.clearInterval(
+        interval,
+      );
   }, []);
+
+  /* ==========================================================
+     LOAD CLAIM
+  ========================================================== */
 
   useEffect(() => {
     if (
@@ -470,24 +652,39 @@ export default function TaskClaimPage() {
       !Number.isInteger(claimId) ||
       claimId <= 0
     ) {
-      setError("Invalid task claim.");
+      setError(
+        "Invalid task claim.",
+      );
       setLoading(false);
       return;
     }
+
+    let mounted = true;
 
     async function loadClaim() {
       try {
         setLoading(true);
         setError("");
 
-        const [taskData, history] = await Promise.all([
+        const [
+          taskData,
+          history,
+        ] = await Promise.all([
           getTask(taskId),
           getTaskHistory(),
         ]);
 
-        const historyItem = history.items.find(
-          (item) => Number(item.claim_id) === claimId,
-        );
+        if (!mounted) {
+          return;
+        }
+
+        const historyItem =
+          history.items.find(
+            (item) =>
+              Number(
+                item.claim_id,
+              ) === claimId,
+          );
 
         if (!historyItem) {
           throw new Error(
@@ -496,39 +693,72 @@ export default function TaskClaimPage() {
         }
 
         setTask(taskData);
-        setClaim(getClaimFromHistory(historyItem));
+
+        setClaim(
+          getClaimFromHistory(
+            historyItem,
+          ),
+        );
       } catch (err) {
+        if (!mounted) {
+          return;
+        }
+
         setError(
           err instanceof Error
             ? err.message
             : "Unable to load this task claim.",
         );
       } finally {
-        setLoading(false);
+        if (mounted) {
+          setLoading(false);
+        }
       }
     }
 
     void loadClaim();
+
+    return () => {
+      mounted = false;
+    };
   }, [taskId, claimId]);
 
-  const remaining = useMemo(() => {
-    if (!claim?.expires_at) {
-      return Infinity;
-    }
+  /* ==========================================================
+     DERIVED STATE
+  ========================================================== */
 
-    const expiry = new Date(claim.expires_at).getTime();
+  const remaining =
+    useMemo(() => {
+      if (!claim?.expires_at) {
+        return Infinity;
+      }
 
-    if (!Number.isFinite(expiry)) {
-      return Infinity;
-    }
+      const expiry =
+        new Date(
+          claim.expires_at,
+        ).getTime();
 
-    return Math.max(expiry - now, 0);
-  }, [claim?.expires_at, now]);
+      if (!Number.isFinite(expiry)) {
+        return Infinity;
+      }
+
+      return Math.max(
+        expiry - now,
+        0,
+      );
+    }, [
+      claim?.expires_at,
+      now,
+    ]);
 
   const expired =
-    remaining !== Infinity && remaining <= 0;
+    remaining !== Infinity &&
+    remaining <= 0;
 
-  const status = normalizeStatus(claim?.status);
+  const status =
+    normalizeStatus(
+      claim?.status,
+    );
 
   const isCompleted =
     status === "COMPLETED" ||
@@ -539,14 +769,17 @@ export default function TaskClaimPage() {
     status === "REJECTED";
 
   const isSubmitted =
-    Boolean(claim?.proof_submitted_at) ||
+    Boolean(
+      claim?.proof_submitted_at,
+    ) ||
     status === "SUBMITTED" ||
     status === "PENDING";
 
   const isUrgent =
     remaining !== Infinity &&
     remaining > 0 &&
-    remaining <= 5 * 60 * 1000;
+    remaining <=
+      5 * 60 * 1000;
 
   const canSubmit =
     Boolean(claim) &&
@@ -559,28 +792,46 @@ export default function TaskClaimPage() {
     !isSubmitted;
 
   const isImage =
-    proofFile?.type.startsWith("image/") ?? false;
+    proofFile?.type.startsWith(
+      "image/",
+    ) ?? false;
 
-  const previewUrl = useMemo(() => {
-    if (!proofFile || !isImage) {
-      return null;
-    }
+  const previewUrl =
+    useMemo(() => {
+      if (
+        !proofFile ||
+        !isImage
+      ) {
+        return null;
+      }
 
-    return URL.createObjectURL(proofFile);
-  }, [proofFile, isImage]);
+      return URL.createObjectURL(
+        proofFile,
+      );
+    }, [
+      proofFile,
+      isImage,
+    ]);
 
   useEffect(() => {
     return () => {
       if (previewUrl) {
-        URL.revokeObjectURL(previewUrl);
+        URL.revokeObjectURL(
+          previewUrl,
+        );
       }
     };
   }, [previewUrl]);
 
+  /* ==========================================================
+     FILE HANDLERS
+  ========================================================== */
+
   function handleFileChange(
     event: ChangeEvent<HTMLInputElement>,
   ) {
-    const file = event.target.files?.[0];
+    const file =
+      event.target.files?.[0];
 
     setError("");
     setSuccess("");
@@ -590,9 +841,12 @@ export default function TaskClaimPage() {
       return;
     }
 
-    if (!ALLOWED_PROOF_TYPES.includes(file.type)) {
+    if (
+      !ALLOWED_PROOF_TYPES.includes(
+        file.type,
+      )
+    ) {
       setProofFile(null);
-
       event.target.value = "";
 
       setError(
@@ -602,9 +856,11 @@ export default function TaskClaimPage() {
       return;
     }
 
-    if (file.size > MAX_PROOF_SIZE) {
+    if (
+      file.size >
+      MAX_PROOF_SIZE
+    ) {
       setProofFile(null);
-
       event.target.value = "";
 
       setError(
@@ -620,23 +876,32 @@ export default function TaskClaimPage() {
   function removeFile() {
     setProofFile(null);
 
-    const input = document.getElementById(
-      "proof-file",
-    ) as HTMLInputElement | null;
+    const input =
+      document.getElementById(
+        "proof-file",
+      ) as HTMLInputElement | null;
 
     if (input) {
       input.value = "";
     }
   }
 
+  /* ==========================================================
+     SUBMIT PROOF
+  ========================================================== */
+
   async function handleSubmit() {
-    if (!claim || !task) return;
+    if (!claim || !task) {
+      return;
+    }
 
     setError("");
     setSuccess("");
 
     if (!proofFile) {
-      setError("Please select your proof file first.");
+      setError(
+        "Please select your proof file first.",
+      );
       return;
     }
 
@@ -650,19 +915,25 @@ export default function TaskClaimPage() {
     try {
       setSubmitting(true);
 
-      const result = await submitTaskProof(
-        claim.id,
-        proofFile,
-        proofNote.trim() || undefined,
+      const result =
+        await submitTaskProof(
+          claim.id,
+          proofFile,
+          proofNote.trim() ||
+            undefined,
+        );
+
+      setClaim(
+        result.claim,
       );
 
-      setClaim(result.claim);
       setProofFile(null);
       setProofNote("");
 
-      const input = document.getElementById(
-        "proof-file",
-      ) as HTMLInputElement | null;
+      const input =
+        document.getElementById(
+          "proof-file",
+        ) as HTMLInputElement | null;
 
       if (input) {
         input.value = "";
@@ -683,458 +954,449 @@ export default function TaskClaimPage() {
     }
   }
 
+  /* ==========================================================
+     LOADING
+  ========================================================== */
+
   if (loading) {
-    return <LoadingSkeleton />;
+    return (
+      <LoadingSkeleton />
+    );
   }
+
+  /* ==========================================================
+     MISSING CLAIM
+  ========================================================== */
 
   if (!task || !claim) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#070912] px-4">
-        <div className="w-full max-w-md rounded-[32px] border border-white/[0.08] bg-[#0c101c] p-8 text-center text-white shadow-2xl">
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/10 text-xl font-black text-red-400">
-            !
+      <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] px-4 py-5 text-[#0b1728] sm:px-5">
+        <div className="mx-auto flex min-h-[70vh] w-full max-w-[620px] items-center">
+          <div className="w-full rounded-[28px] border border-[#dfe5eb] bg-white p-7 text-center shadow-sm">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[20px] bg-red-50 text-lg font-black text-red-600">
+              !
+            </div>
+
+            <p className="mt-5 text-[8px] font-black uppercase tracking-[0.18em] text-red-600">
+              Task Wallet
+            </p>
+
+            <h1 className="mt-2 text-[21px] font-black tracking-[-0.04em] text-[#243a50]">
+              Claim unavailable
+            </h1>
+
+            <p className="mt-2 text-[10px] leading-5 text-[#9aa6b2]">
+              {error ||
+                "We couldn't load this task claim."}
+            </p>
+
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  "/tasks",
+                )
+              }
+              className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-[16px] bg-[#0b1f3a] px-5 text-[10px] font-black text-white"
+            >
+              <Icon
+                name="arrow-left"
+                className="h-3.5 w-3.5"
+              />
+              Back to tasks
+            </button>
           </div>
-
-          <p className="mt-5 text-[10px] font-black uppercase tracking-[0.2em] text-red-400">
-            Task Wallet
-          </p>
-
-          <h1 className="mt-2 text-2xl font-black tracking-tight">
-            Claim unavailable
-          </h1>
-
-          <p className="mt-3 text-sm leading-6 text-white/45">
-            {error || "We couldn't load this task claim."}
-          </p>
-
-          <button
-            type="button"
-            onClick={() => router.push("/tasks")}
-            className="mt-7 inline-flex h-12 items-center gap-2 rounded-2xl bg-[#7567ff] px-6 text-xs font-black text-white transition hover:bg-[#8478ff]"
-          >
-            <Icon name="arrow-left" className="h-4 w-4" />
-            Back to tasks
-          </button>
         </div>
       </main>
     );
   }
 
-  return (
-    <main className="min-h-screen bg-[#070912] px-4 py-5 text-white sm:px-6 sm:py-7 lg:px-10">
-      {/* V2 BACKGROUND */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute left-1/2 top-[-240px] h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-[#635bff]/[0.07] blur-[130px]" />
-        <div className="absolute bottom-[-250px] right-[-150px] h-[500px] w-[500px] rounded-full bg-blue-500/[0.035] blur-[130px]" />
-      </div>
+  /* ==========================================================
+     MAIN
+  ========================================================== */
 
-      <div className="relative mx-auto max-w-7xl">
-        {/* HEADER */}
-        <header className="flex items-center justify-between gap-4">
-          <button
-            type="button"
-            onClick={() => router.push("/tasks")}
-            className="group inline-flex items-center gap-2 text-xs font-black text-white/45 transition hover:text-white"
-          >
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.035] transition group-hover:-translate-x-0.5 group-hover:border-white/15 group-hover:bg-white/[0.06]">
+  return (
+    <main className="min-h-screen overflow-x-hidden bg-[#f5f7fa] text-[#0b1728]">
+      <div className="mx-auto w-full max-w-[620px]">
+        <div className="px-4 pb-8 pt-5 sm:px-5">
+          {/* ==================================================
+              TOP CONTROLS
+          ================================================== */}
+
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  "/tasks",
+                )
+              }
+              className="group inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[9px] font-black text-[#667789] shadow-sm"
+            >
               <Icon
                 name="arrow-left"
-                className="h-4 w-4"
+                className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5"
               />
-            </span>
 
-            <span className="hidden sm:inline">
-              Task marketplace
-            </span>
-
-            <span className="sm:hidden">
               Tasks
-            </span>
-          </button>
+            </button>
 
-          <button
-            type="button"
-            onClick={() =>
-              router.push("/tasks/history")
-            }
-            className="inline-flex h-9 items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.035] px-3.5 text-[10px] font-black text-white/55 transition hover:border-[#7567ff]/30 hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
-          >
-            Activity
-            <Icon
-              name="arrow-right"
-              className="h-3.5 w-3.5"
-            />
-          </button>
-        </header>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  "/tasks/history",
+                )
+              }
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-white px-3.5 text-[9px] font-black text-[#285b8f] shadow-sm"
+            >
+              Activity
+              <Icon
+                name="arrow-right"
+                className="h-3.5 w-3.5"
+              />
+            </button>
+          </div>
 
-        {/* ALERTS */}
-        {error && (
-          <div className="mt-5 rounded-2xl border border-red-400/15 bg-red-500/[0.07] p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-red-500/10 text-sm font-black text-red-400">
-                !
-              </div>
+          {/* ==================================================
+              ALERTS
+          ================================================== */}
 
-              <div>
-                <p className="text-xs font-black text-red-300">
-                  Action required
-                </p>
+          {error && (
+            <div className="mt-4 rounded-[20px] border border-red-200 bg-red-50 p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-100 text-xs font-black text-red-600">
+                  !
+                </div>
 
-                <p className="mt-1 text-[11px] leading-5 text-red-300/60">
-                  {error}
-                </p>
+                <div>
+                  <p className="text-xs font-black text-red-800">
+                    Action required
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-red-600">
+                    {error}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {success && (
-          <div className="mt-5 rounded-2xl border border-emerald-400/15 bg-emerald-500/[0.07] p-4">
-            <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-500/10 text-sm font-black text-emerald-400">
-                <Icon
-                  name="check"
-                  className="h-4 w-4"
-                />
-              </div>
+          {success && (
+            <div className="mt-4 rounded-[20px] border border-emerald-200 bg-emerald-50 p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+                  <Icon
+                    name="check"
+                    className="h-4 w-4"
+                  />
+                </div>
 
-              <div>
-                <p className="text-xs font-black text-emerald-300">
-                  Proof submitted
-                </p>
+                <div>
+                  <p className="text-xs font-black text-emerald-800">
+                    Proof submitted
+                  </p>
 
-                <p className="mt-1 text-[11px] leading-5 text-emerald-300/60">
-                  {success}
-                </p>
+                  <p className="mt-1 text-[10px] leading-5 text-emerald-700">
+                    {success}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          )}
 
-        <div className="mt-7 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          {/* MAIN */}
-          <section className="min-w-0 rounded-[32px] border border-white/[0.07] bg-[#0c101c] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.25)] sm:p-8 lg:p-10">
-            {/* TOP META */}
+          {/* ==================================================
+              CLAIM HEADER
+          ================================================== */}
+
+          <section className="mt-5 rounded-[28px] border border-[#dfe5eb] bg-white p-5 shadow-[0_8px_28px_rgba(15,35,58,.045)] sm:p-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-[#7567ff]/20 bg-[#7567ff]/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.14em] text-[#a78bfa]">
+              <span className="rounded-full bg-[#f0edfb] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.12em] text-[#705fb0]">
                 {task.category}
               </span>
 
-              <span className="rounded-full border border-white/[0.07] bg-white/[0.035] px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.14em] text-white/40">
+              <span className="rounded-full bg-[#f1f4f7] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.12em] text-[#718296]">
                 {task.tier}
               </span>
 
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.12em] ${getStatusClass(
-                  claim.status,
-                )}`}
-              >
-                <StatusIcon status={claim.status} />
-                {formatStatus(claim.status)}
-              </span>
+              <StatusBadge
+                status={
+                  claim.status
+                }
+              />
             </div>
 
-            {/* TITLE */}
-            <h1 className="mt-6 max-w-4xl text-3xl font-black tracking-[-0.055em] text-white sm:text-4xl lg:text-[46px] lg:leading-[1.05]">
+            <h1 className="mt-4 text-[24px] font-black tracking-[-0.05em] text-[#0b1f3a] sm:text-[29px]">
               {task.title}
             </h1>
 
-            <p className="mt-5 max-w-3xl text-sm leading-7 text-white/45">
+            <p className="mt-2 text-[11px] leading-5 text-[#8795a4]">
               {task.description}
             </p>
 
-            {/* TASK URL */}
             {task.task_url && (
               <a
                 href={task.task_url}
                 target="_blank"
                 rel="noreferrer"
-                className="group mt-6 inline-flex items-center gap-2 rounded-xl border border-white/[0.07] bg-white/[0.035] px-4 py-3 text-[10px] font-black text-white/60 transition hover:border-[#7567ff]/30 hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
+                className="group mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-[#f1f4f7] px-3.5 text-[9px] font-black text-[#667789] transition hover:bg-[#eaf3fb] hover:text-[#285b8f]"
               >
                 Open task destination
                 <Icon
                   name="external"
-                  className="h-3.5 w-3.5 transition group-hover:translate-x-0.5"
+                  className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
                 />
               </a>
             )}
+          </section>
 
-            {/* REWARD */}
-            <div className="relative mt-8 overflow-hidden rounded-[26px] border border-[#7567ff]/15 bg-gradient-to-br from-[#7567ff]/10 via-white/[0.025] to-transparent p-5 sm:p-6">
-              <div className="pointer-events-none absolute -right-20 -top-20 h-48 w-48 rounded-full bg-[#7567ff]/10 blur-3xl" />
+          {/* ==================================================
+              REWARD
+          ================================================== */}
 
-              <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
-                    Potential earnings
-                  </p>
+          <section className="mt-4 rounded-[24px] border border-[#d9dff0] bg-[#f0edfb] p-5">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[8px] font-black uppercase tracking-[0.15em] text-[#705fb0]">
+                  Potential earnings
+                </p>
 
-                  <p className="mt-2 text-3xl font-black tracking-[-0.05em] text-white sm:text-4xl">
-                    {formatNaira(claim.reward)}
-                  </p>
+                <p className="mt-2 text-[30px] font-black tracking-[-0.055em] text-[#493e79]">
+                  {formatNaira(
+                    claim.reward,
+                  )}
+                </p>
 
-                  <p className="mt-1 text-[10px] text-white/30">
-                    Credited after successful verification.
-                  </p>
-                </div>
+                <p className="mt-1 text-[9px] text-[#705fb0]/70">
+                  Credited after successful verification.
+                </p>
+              </div>
 
-                <div className="rounded-2xl border border-white/[0.07] bg-black/10 px-4 py-3">
-                  <p className="text-[8px] font-black uppercase tracking-[0.15em] text-white/25">
-                    Claim ID
-                  </p>
+              <div className="rounded-[16px] bg-white/60 px-3 py-2.5 text-right">
+                <p className="text-[7px] font-black uppercase tracking-[0.13em] text-[#9aa6b2]">
+                  Claim ID
+                </p>
 
-                  <p className="mt-1 font-mono text-xs font-black text-white/70">
-                    #{claim.id}
-                  </p>
-                </div>
+                <p className="mt-1 font-mono text-[10px] font-black text-[#493e79]">
+                  #{claim.id}
+                </p>
               </div>
             </div>
+          </section>
 
-            {/* COUNTDOWN */}
-            {!isCompleted &&
-              !isRejected &&
-              !isSubmitted && (
-                <div
-                  className={`mt-5 overflow-hidden rounded-[26px] border p-5 ${
-                    expired
-                      ? "border-red-400/15 bg-red-500/[0.06]"
-                      : isUrgent
-                        ? "border-amber-400/15 bg-amber-500/[0.06]"
-                        : "border-white/[0.07] bg-white/[0.025]"
-                  }`}
-                >
-                  <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span
-                          className={`h-2 w-2 rounded-full ${
-                            expired
-                              ? "bg-red-400"
-                              : isUrgent
-                                ? "animate-pulse bg-amber-400"
-                                : "animate-pulse bg-emerald-400"
-                          }`}
-                        />
+          {/* ==================================================
+              COUNTDOWN
+          ================================================== */}
 
-                        <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
-                          Time remaining
-                        </p>
-                      </div>
-
-                      <p
-                        className={`mt-2 font-mono text-3xl font-black tracking-[-0.04em] ${
+          {!isCompleted &&
+            !isRejected &&
+            !isSubmitted && (
+              <section
+                className={`mt-4 rounded-[22px] border p-4 ${
+                  expired
+                    ? "border-red-200 bg-red-50"
+                    : isUrgent
+                      ? "border-amber-200 bg-amber-50"
+                      : "border-[#dfe5eb] bg-white"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span
+                        className={`h-2 w-2 rounded-full ${
                           expired
-                            ? "text-red-400"
+                            ? "bg-red-500"
                             : isUrgent
-                              ? "text-amber-300"
-                              : "text-white"
+                              ? "animate-pulse bg-amber-500"
+                              : "animate-pulse bg-emerald-500"
                         }`}
-                      >
-                        {expired
-                          ? "Expired"
-                          : formatRemaining(remaining)}
+                      />
+
+                      <p className="text-[8px] font-black uppercase tracking-[0.14em] text-[#8795a4]">
+                        Time remaining
                       </p>
                     </div>
 
-                    <div className="rounded-xl border border-white/[0.06] bg-white/[0.035] px-4 py-3 text-[10px] font-bold text-white/40">
+                    <p
+                      className={`mt-1.5 font-mono text-[25px] font-black tracking-[-0.04em] ${
+                        expired
+                          ? "text-red-700"
+                          : isUrgent
+                            ? "text-amber-700"
+                            : "text-[#0b1f3a]"
+                      }`}
+                    >
                       {expired
-                        ? "Submission closed"
-                        : isUrgent
-                          ? "Complete this task soon"
-                          : "Finish before the timer ends"}
-                    </div>
+                        ? "Expired"
+                        : formatRemaining(
+                            remaining,
+                          )}
+                    </p>
                   </div>
+
+                  <div
+                    className={`rounded-xl px-3 py-2 text-right text-[8px] font-black ${
+                      expired
+                        ? "bg-red-100 text-red-700"
+                        : isUrgent
+                          ? "bg-amber-100 text-amber-700"
+                          : "bg-[#f1f4f7] text-[#718296]"
+                    }`}
+                  >
+                    {expired
+                      ? "Submission closed"
+                      : isUrgent
+                        ? "Finish soon"
+                        : "Before timer ends"}
+                  </div>
+                </div>
+              </section>
+            )}
+
+          {/* ==================================================
+              INSTRUCTIONS
+          ================================================== */}
+
+          {(task.instructions ||
+            task.proof_instructions) && (
+            <section className="mt-4 rounded-[24px] border border-[#dfe5eb] bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#eaf3fb] text-[#285b8f]">
+                  <Icon
+                    name="info"
+                    className="h-4 w-4"
+                  />
+                </div>
+
+                <div>
+                  <p className="text-[12px] font-black text-[#243a50]">
+                    How to complete this task
+                  </p>
+
+                  <p className="mt-0.5 text-[9px] text-[#9aa6b2]">
+                    Follow the requirements carefully.
+                  </p>
+                </div>
+              </div>
+
+              {task.instructions && (
+                <div className="mt-5 whitespace-pre-wrap text-[11px] leading-6 text-[#667789]">
+                  {task.instructions}
                 </div>
               )}
 
-            {/* INSTRUCTIONS */}
-            {(task.instructions ||
-              task.proof_instructions) && (
-              <div className="mt-8 rounded-[26px] border border-white/[0.07] bg-white/[0.025] p-5 sm:p-6">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7567ff]/10 text-[#a78bfa]">
+              {task.proof_instructions && (
+                <div className="mt-5 border-t border-[#edf0f3] pt-5">
+                  <p className="text-[8px] font-black uppercase tracking-[0.13em] text-[#9aa6b2]">
+                    Proof requirements
+                  </p>
+
+                  <p className="mt-2 whitespace-pre-wrap text-[11px] leading-6 text-[#718296]">
+                    {
+                      task.proof_instructions
+                    }
+                  </p>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ==================================================
+              CLAIM OVERVIEW
+          ================================================== */}
+
+          <section className="mt-4">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#7890aa]">
+                Claim overview
+              </p>
+
+              <p className="mt-1 text-[11px] text-[#9aa6b2]">
+                Current information for this task.
+              </p>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-2.5">
+              <InfoCard
+                label="Reward"
+                value={formatNaira(
+                  claim.reward,
+                )}
+                accent="green"
+              />
+
+              <InfoCard
+                label="Claimed"
+                value={formatDate(
+                  claim.claimed_at,
+                )}
+              />
+
+              <InfoCard
+                label="Expires"
+                value={
+                  claim.expires_at
+                    ? formatDate(
+                        claim.expires_at,
+                      )
+                    : "No expiry"
+                }
+              />
+
+              <InfoCard
+                label="Reward status"
+                value={
+                  claim.reward_paid
+                    ? "Paid"
+                    : "Awaiting verification"
+                }
+                accent={
+                  claim.reward_paid
+                    ? "green"
+                    : "neutral"
+                }
+              />
+            </div>
+          </section>
+
+          {/* ==================================================
+              EXPIRED
+          ================================================== */}
+
+          {expired &&
+            !isCompleted &&
+            !isSubmitted &&
+            !isRejected && (
+              <section className="mt-4 rounded-[24px] border border-red-200 bg-red-50 p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
                     <Icon
-                      name="info"
+                      name="clock"
                       className="h-4 w-4"
                     />
                   </div>
 
                   <div>
-                    <p className="text-xs font-black text-white">
-                      How to complete this task
+                    <p className="text-[12px] font-black text-red-800">
+                      This claim has expired
                     </p>
 
-                    <p className="mt-0.5 text-[10px] text-white/30">
-                      Follow the requirements carefully.
+                    <p className="mt-1 text-[10px] leading-5 text-red-700/70">
+                      The submission window has closed. Browse the
+                      marketplace for another available task.
                     </p>
-                  </div>
-                </div>
-
-                {task.instructions && (
-                  <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-white/55">
-                    {task.instructions}
-                  </div>
-                )}
-
-                {task.proof_instructions && (
-                  <div className="mt-5 border-t border-white/[0.06] pt-5">
-                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-white/25">
-                      Proof requirements
-                    </p>
-
-                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/50">
-                      {task.proof_instructions}
-                    </p>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* CLAIM DETAILS */}
-            <div className="mt-8">
-              <div>
-                <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
-                  Claim overview
-                </p>
-
-                <p className="mt-1 text-xs text-white/25">
-                  Current information for this task.
-                </p>
-              </div>
-
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <InfoCard
-                  label="Reward"
-                  value={formatNaira(claim.reward)}
-                  accent="green"
-                />
-
-                <InfoCard
-                  label="Claimed"
-                  value={formatDate(claim.claimed_at)}
-                />
-
-                <InfoCard
-                  label="Expires"
-                  value={
-                    claim.expires_at
-                      ? formatDate(claim.expires_at)
-                      : "No expiry"
-                  }
-                />
-
-                <InfoCard
-                  label="Reward status"
-                  value={
-                    claim.reward_paid
-                      ? "Paid"
-                      : "Awaiting verification"
-                  }
-                  accent={
-                    claim.reward_paid
-                      ? "green"
-                      : "neutral"
-                  }
-                />
-              </div>
-            </div>
-
-            {/* EXPIRED */}
-            {expired &&
-              !isCompleted &&
-              !isSubmitted &&
-              !isRejected && (
-                <div className="mt-8 rounded-[26px] border border-red-400/15 bg-red-500/[0.06] p-5 sm:p-6">
-                  <div className="flex items-start gap-4">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10 text-red-400">
-                      <Icon
-                        name="clock"
-                        className="h-5 w-5"
-                      />
-                    </div>
-
-                    <div>
-                      <p className="text-sm font-black text-red-300">
-                        This claim has expired
-                      </p>
-
-                      <p className="mt-1 text-xs leading-6 text-red-300/50">
-                        The submission window has closed.
-                        Browse the marketplace for another
-                        available task.
-                      </p>
-
-                      <button
-                        type="button"
-                        onClick={() => router.push("/tasks")}
-                        className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-red-500/10 px-4 text-[10px] font-black text-red-300 transition hover:bg-red-500/20"
-                      >
-                        Browse tasks
-                        <Icon
-                          name="arrow-right"
-                          className="h-3.5 w-3.5"
-                        />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-            {/* COMPLETED */}
-            {isCompleted && (
-              <div className="mt-8 rounded-[26px] border border-emerald-400/15 bg-emerald-500/[0.06] p-5 sm:p-6">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-400">
-                    <Icon
-                      name="check"
-                      className="h-5 w-5"
-                    />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-black text-emerald-300">
-                      Task completed
-                    </p>
-
-                    <p className="mt-1 text-xs leading-6 text-emerald-300/50">
-                      Your submission has been successfully
-                      verified.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* REJECTED */}
-            {isRejected && (
-              <div className="mt-8 rounded-[26px] border border-red-400/15 bg-red-500/[0.06] p-5 sm:p-6">
-                <div className="flex items-start gap-4">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10 text-red-400">
-                    !
-                  </div>
-
-                  <div className="min-w-0">
-                    <p className="text-sm font-black text-red-300">
-                      Proof was rejected
-                    </p>
-
-                    <p className="mt-1 text-xs leading-6 text-red-300/50">
-                      {claim.rejection_reason ||
-                        "Your submitted proof was not accepted."}
-                    </p>
-
-                    {claim.reviewed_at && (
-                      <p className="mt-3 text-[10px] text-red-300/30">
-                        Reviewed {formatDate(claim.reviewed_at)}
-                      </p>
-                    )}
 
                     <button
                       type="button"
-                      onClick={() => router.push("/tasks")}
-                      className="mt-4 inline-flex h-10 items-center gap-2 rounded-xl bg-red-500/10 px-4 text-[10px] font-black text-red-300 transition hover:bg-red-500/20"
+                      onClick={() =>
+                        router.push(
+                          "/tasks",
+                        )
+                      }
+                      className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-100 px-4 text-[9px] font-black text-red-700"
                     >
-                      Find another task
+                      Browse tasks
                       <Icon
                         name="arrow-right"
                         className="h-3.5 w-3.5"
@@ -1142,458 +1404,498 @@ export default function TaskClaimPage() {
                     </button>
                   </div>
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* PROOF SUBMISSION */}
-            {!isCompleted &&
-              !isRejected &&
-              !isSubmitted &&
-              !expired && (
-                <div className="mt-10 border-t border-white/[0.06] pt-9">
-                  <div>
-                    <span className="inline-flex rounded-full border border-[#7567ff]/15 bg-[#7567ff]/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#a78bfa]">
-                      Submit proof
-                    </span>
+          {/* ==================================================
+              COMPLETED
+          ================================================== */}
 
-                    <h2 className="mt-4 text-2xl font-black tracking-[-0.04em] text-white">
-                      Prove you completed the task.
-                    </h2>
-
-                    <p className="mt-2 max-w-2xl text-sm leading-6 text-white/40">
-                      Upload clear evidence that directly
-                      demonstrates completion. Your proof will
-                      be reviewed before the reward is credited.
-                    </p>
-                  </div>
-
-                  {/* FILE */}
-                  <div className="mt-7">
-                    <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="proof-file"
-                        className="text-xs font-black text-white/70"
-                      >
-                        Proof file
-                      </label>
-
-                      <span className="text-[9px] font-bold text-white/25">
-                        JPG, PNG, WEBP, GIF or PDF · 10 MB max
-                      </span>
-                    </div>
-
-                    {!proofFile ? (
-                      <label
-                        htmlFor="proof-file"
-                        className="group mt-3 flex min-h-[220px] cursor-pointer flex-col items-center justify-center rounded-[28px] border border-dashed border-white/[0.12] bg-white/[0.02] p-6 text-center transition hover:border-[#7567ff]/40 hover:bg-[#7567ff]/[0.035]"
-                      >
-                        <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7567ff]/10 text-[#a78bfa] transition group-hover:-translate-y-1">
-                          <Icon
-                            name="upload"
-                            className="h-6 w-6"
-                          />
-                        </div>
-
-                        <p className="mt-4 text-xs font-black text-white/75">
-                          Upload your proof
-                        </p>
-
-                        <p className="mt-1 max-w-sm text-[10px] leading-5 text-white/25">
-                          Choose a screenshot, image, or PDF
-                          that clearly proves the task was
-                          completed.
-                        </p>
-
-                        <span className="mt-5 inline-flex h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.04] px-4 text-[10px] font-black text-white/55 transition group-hover:border-[#7567ff]/30 group-hover:text-[#a78bfa]">
-                          Choose file
-                        </span>
-
-                        <input
-                          id="proof-file"
-                          type="file"
-                          className="hidden"
-                          accept={ALLOWED_PROOF_TYPES.join(",")}
-                          onChange={handleFileChange}
-                        />
-                      </label>
-                    ) : (
-                      <div className="mt-3 overflow-hidden rounded-[28px] border border-white/[0.08] bg-white/[0.025]">
-                        {previewUrl && (
-                          <div className="border-b border-white/[0.07] bg-black/10 p-3">
-                            <img
-                              src={previewUrl}
-                              alt="Selected proof preview"
-                              className="max-h-[360px] w-full rounded-2xl object-contain"
-                            />
-                          </div>
-                        )}
-
-                        <div className="flex items-center gap-3 p-4">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#7567ff]/10 text-[#a78bfa]">
-                            <Icon
-                              name="file"
-                              className="h-5 w-5"
-                            />
-                          </div>
-
-                          <div className="min-w-0 flex-1">
-                            <p className="truncate text-xs font-black text-white/75">
-                              {proofFile.name}
-                            </p>
-
-                            <p className="mt-1 text-[10px] text-white/25">
-                              {(
-                                proofFile.size /
-                                (1024 * 1024)
-                              ).toFixed(2)}{" "}
-                              MB
-                            </p>
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={removeFile}
-                            className="flex h-9 w-9 items-center justify-center rounded-xl text-white/30 transition hover:bg-red-500/10 hover:text-red-400"
-                            aria-label="Remove file"
-                          >
-                            <Icon
-                              name="x"
-                              className="h-4 w-4"
-                            />
-                          </button>
-                        </div>
-
-                        <label
-                          htmlFor="proof-file"
-                          className="block cursor-pointer border-t border-white/[0.07] py-3 text-center text-[10px] font-black text-[#a78bfa] transition hover:bg-[#7567ff]/[0.04]"
-                        >
-                          Choose a different file
-                        </label>
-
-                        <input
-                          id="proof-file"
-                          type="file"
-                          className="hidden"
-                          accept={ALLOWED_PROOF_TYPES.join(",")}
-                          onChange={handleFileChange}
-                        />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* NOTE */}
-                  <div className="mt-5">
-                    <div className="flex items-center justify-between">
-                      <label
-                        htmlFor="proof-note"
-                        className="text-xs font-black text-white/70"
-                      >
-                        Note{" "}
-                        <span className="font-medium text-white/25">
-                          optional
-                        </span>
-                      </label>
-
-                      <span className="text-[9px] text-white/25">
-                        {proofNote.length}/500
-                      </span>
-                    </div>
-
-                    <textarea
-                      id="proof-note"
-                      value={proofNote}
-                      maxLength={500}
-                      rows={4}
-                      onChange={(event) => {
-                        setProofNote(event.target.value);
-                        setError("");
-                      }}
-                      placeholder="Tell the reviewer anything important about your submission..."
-                      className="mt-3 w-full resize-none rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 py-3 text-sm text-white outline-none transition placeholder:text-white/20 focus:border-[#7567ff]/50 focus:bg-white/[0.04] focus:ring-4 focus:ring-[#7567ff]/10"
-                    />
-                  </div>
-
-                  {/* SUBMIT */}
-                  <button
-                    type="button"
-                    onClick={handleSubmit}
-                    disabled={!canSubmit}
-                    className="mt-5 flex h-14 w-full items-center justify-center gap-3 rounded-2xl bg-[#7567ff] text-sm font-black text-white shadow-[0_15px_40px_rgba(117,103,255,0.18)] transition hover:-translate-y-0.5 hover:bg-[#8478ff] hover:shadow-[0_18px_45px_rgba(117,103,255,0.25)] disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:translate-y-0"
-                  >
-                    {submitting ? (
-                      <>
-                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                        Submitting...
-                      </>
-                    ) : (
-                      <>
-                        Submit proof
-                        <Icon
-                          name="arrow-right"
-                          className="h-4 w-4"
-                        />
-                      </>
-                    )}
-                  </button>
-
-                  <div className="mt-4 flex items-center justify-center gap-2 text-center text-[10px] leading-5 text-white/20">
-                    <Icon
-                      name="shield"
-                      className="h-3.5 w-3.5 shrink-0"
-                    />
-                    Genuine submissions only. Proof is reviewed
-                    before rewards are released.
-                  </div>
-                </div>
-              )}
-
-            {/* PENDING */}
-            {isSubmitted &&
-              !isCompleted &&
-              !isRejected && (
-                <div className="mt-9 border-t border-white/[0.06] pt-8">
-                  <div className="rounded-[26px] border border-amber-400/15 bg-amber-500/[0.06] p-5 sm:p-6">
-                    <div className="flex items-start gap-4">
-                      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-300">
-                        <Icon
-                          name="clock"
-                          className="h-5 w-5"
-                        />
-                      </div>
-
-                      <div>
-                        <p className="text-sm font-black text-amber-200">
-                          Proof is under review
-                        </p>
-
-                        <p className="mt-1 text-xs leading-6 text-amber-200/45">
-                          Your proof has been received. You do
-                          not need to submit it again.
-                        </p>
-
-                        {claim.proof_submitted_at && (
-                          <p className="mt-3 text-[10px] text-amber-200/30">
-                            Submitted{" "}
-                            {formatDate(
-                              claim.proof_submitted_at,
-                            )}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-            {/* ACTIVITY */}
-            <div className="mt-9 border-t border-white/[0.06] pt-8">
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
-                Claim activity
-              </p>
-
-              <div className="mt-5 space-y-5">
-                <div className="flex gap-4">
-                  <div className="relative flex w-4 justify-center">
-                    <div className="mt-1.5 h-2.5 w-2.5 rounded-full bg-[#7567ff] ring-4 ring-[#7567ff]/10" />
-
-                    <div className="absolute top-4 h-full w-px bg-white/[0.07]" />
-                  </div>
-
-                  <div>
-                    <p className="text-xs font-black text-white/70">
-                      Task claimed
-                    </p>
-
-                    <p className="mt-1 text-[10px] text-white/25">
-                      {formatDate(claim.claimed_at)}
-                    </p>
-                  </div>
-                </div>
-
-                {claim.proof_submitted_at && (
-                  <div className="flex gap-4">
-                    <div className="relative flex w-4 justify-center">
-                      <div className="mt-1.5 h-2.5 w-2.5 rounded-full bg-amber-400 ring-4 ring-amber-400/10" />
-
-                      {claim.reviewed_at && (
-                        <div className="absolute top-4 h-full w-px bg-white/[0.07]" />
-                      )}
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-black text-white/70">
-                        Proof submitted
-                      </p>
-
-                      <p className="mt-1 text-[10px] text-white/25">
-                        {formatDate(
-                          claim.proof_submitted_at,
-                        )}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {claim.reviewed_at && (
-                  <div className="flex gap-4">
-                    <div className="relative flex w-4 justify-center">
-                      <div
-                        className={`mt-1.5 h-2.5 w-2.5 rounded-full ring-4 ${
-                          isRejected
-                            ? "bg-red-400 ring-red-400/10"
-                            : "bg-emerald-400 ring-emerald-400/10"
-                        }`}
-                      />
-
-                      {claim.completed_at && (
-                        <div className="absolute top-4 h-full w-px bg-white/[0.07]" />
-                      )}
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-black text-white/70">
-                        Proof reviewed
-                      </p>
-
-                      <p className="mt-1 text-[10px] text-white/25">
-                        {formatDate(claim.reviewed_at)}
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {claim.completed_at && (
-                  <div className="flex gap-4">
-                    <div className="flex w-4 justify-center">
-                      <div className="mt-1.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-4 ring-emerald-400/10" />
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-black text-white/70">
-                        Task completed
-                      </p>
-
-                      <p className="mt-1 text-[10px] text-white/25">
-                        {formatDate(claim.completed_at)}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
-
-          {/* SIDEBAR */}
-          <aside className="space-y-5 lg:sticky lg:top-6 lg:self-start">
-            {/* REWARD CARD */}
-            <div className="relative overflow-hidden rounded-[32px] border border-white/[0.07] bg-gradient-to-br from-[#17132c] via-[#0d101b] to-[#0b0e18] p-6 shadow-[0_25px_80px_rgba(0,0,0,0.3)]">
-              <div className="pointer-events-none absolute -right-20 -top-20 h-52 w-52 rounded-full bg-[#7567ff]/20 blur-3xl" />
-
-              <div className="relative">
-                <div className="flex items-center justify-between">
-                  <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/30">
-                    Task reward
-                  </p>
-
-                  <span className="rounded-full border border-white/[0.07] bg-white/[0.04] px-2.5 py-1 text-[8px] font-black uppercase tracking-wider text-white/30">
-                    PayNova
-                  </span>
-                </div>
-
-                <p className="mt-5 text-4xl font-black tracking-[-0.06em] text-white">
-                  {formatNaira(claim.reward)}
-                </p>
-
-                <p className="mt-2 text-xs leading-5 text-white/30">
-                  {claim.reward_paid
-                    ? "Reward already credited."
-                    : "Released after successful verification."}
-                </p>
-
-                <div className="mt-6 border-t border-white/[0.07] pt-5">
-                  <p className="text-[8px] font-black uppercase tracking-[0.16em] text-white/20">
-                    Current status
-                  </p>
-
-                  <span
-                    className={`mt-2 inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[9px] font-black uppercase tracking-wider ${getStatusClass(
-                      claim.status,
-                    )}`}
-                  >
-                    <StatusIcon status={claim.status} />
-                    {formatStatus(claim.status)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* DETAILS */}
-            <div className="rounded-[32px] border border-white/[0.07] bg-[#0c101c] p-6">
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
-                Claim details
-              </p>
-
-              <div className="mt-6 space-y-5">
-                {[
-                  ["Category", task.category],
-                  ["Tier", task.tier],
-                  ["Claim ID", `#${claim.id}`],
-                  ["Task ID", `#${task.id}`],
-                  ["Claimed", formatDate(claim.claimed_at)],
-                  [
-                    "Expires",
-                    claim.expires_at
-                      ? formatDate(claim.expires_at)
-                      : "No expiry",
-                  ],
-                ].map(([label, value]) => (
-                  <div
-                    key={label}
-                    className="flex items-start justify-between gap-4"
-                  >
-                    <span className="text-[9px] font-bold uppercase tracking-[0.1em] text-white/20">
-                      {label}
-                    </span>
-
-                    <span className="max-w-[62%] text-right text-[11px] font-black text-white/55">
-                      {value}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* PROOF STANDARD */}
-            <div className="rounded-[32px] border border-[#7567ff]/15 bg-[#7567ff]/[0.05] p-6">
+          {isCompleted && (
+            <section className="mt-4 rounded-[24px] border border-emerald-200 bg-emerald-50 p-5">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7567ff]/10 text-[#a78bfa]">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
                   <Icon
-                    name="shield"
+                    name="check"
                     className="h-5 w-5"
                   />
                 </div>
 
                 <div>
-                  <p className="text-xs font-black text-white/75">
-                    Proof standards
+                  <p className="text-[12px] font-black text-emerald-800">
+                    Task completed
                   </p>
 
-                  <p className="mt-2 text-[10px] leading-5 text-white/30">
-                    Strong proof makes verification faster
-                    and helps protect your reward.
+                  <p className="mt-1 text-[10px] leading-5 text-emerald-700/70">
+                    Your submission has been successfully verified.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* ==================================================
+              REJECTED
+          ================================================== */}
+
+          {isRejected && (
+            <section className="mt-4 rounded-[24px] border border-red-200 bg-red-50 p-5">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-100 text-red-600">
+                  !
+                </div>
+
+                <div className="min-w-0">
+                  <p className="text-[12px] font-black text-red-800">
+                    Proof was rejected
                   </p>
 
-                  <div className="mt-4 space-y-2.5">
-                    {[
-                      "Clear and readable",
-                      "Genuine evidence",
-                      "Directly related to task",
-                    ].map((item) => (
+                  <p className="mt-1 text-[10px] leading-5 text-red-700/70">
+                    {claim.rejection_reason ||
+                      "Your submitted proof was not accepted."}
+                  </p>
+
+                  {claim.reviewed_at && (
+                    <p className="mt-2 text-[9px] text-red-700/50">
+                      Reviewed{" "}
+                      {formatDate(
+                        claim.reviewed_at,
+                      )}
+                    </p>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.push(
+                        "/tasks",
+                      )
+                    }
+                    className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-red-100 px-4 text-[9px] font-black text-red-700"
+                  >
+                    Find another task
+                    <Icon
+                      name="arrow-right"
+                      className="h-3.5 w-3.5"
+                    />
+                  </button>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* ==================================================
+              PROOF SUBMISSION
+          ================================================== */}
+
+          {!isCompleted &&
+            !isRejected &&
+            !isSubmitted &&
+            !expired && (
+              <section className="mt-6 rounded-[28px] border border-[#dfe5eb] bg-white p-5 shadow-[0_8px_28px_rgba(15,35,58,.045)] sm:p-6">
+                <div>
+                  <span className="inline-flex rounded-full bg-[#f0edfb] px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.15em] text-[#705fb0]">
+                    Submit proof
+                  </span>
+
+                  <h2 className="mt-3 text-[21px] font-black tracking-[-0.04em] text-[#0b1f3a]">
+                    Prove you completed the task.
+                  </h2>
+
+                  <p className="mt-1.5 text-[10px] leading-5 text-[#8795a4]">
+                    Upload clear evidence that directly demonstrates
+                    completion. Your proof will be reviewed before
+                    the reward is credited.
+                  </p>
+                </div>
+
+                {/* FILE */}
+
+                <div className="mt-6">
+                  <div className="flex items-center justify-between gap-3">
+                    <label
+                      htmlFor="proof-file"
+                      className="text-[11px] font-black text-[#42566c]"
+                    >
+                      Proof file
+                    </label>
+
+                    <span className="text-[8px] font-bold text-[#9aa6b2]">
+                      JPG, PNG, WEBP, GIF or PDF · 10 MB
+                    </span>
+                  </div>
+
+                  {!proofFile ? (
+                    <label
+                      htmlFor="proof-file"
+                      className="group mt-3 flex min-h-[190px] cursor-pointer flex-col items-center justify-center rounded-[22px] border border-dashed border-[#dfe5eb] bg-[#f8fafc] p-6 text-center transition hover:border-[#285b8f]/30 hover:bg-[#f4f8fb]"
+                    >
+                      <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eaf3fb] text-[#285b8f] transition group-hover:-translate-y-0.5">
+                        <Icon
+                          name="upload"
+                          className="h-5 w-5"
+                        />
+                      </div>
+
+                      <p className="mt-3 text-[11px] font-black text-[#243a50]">
+                        Upload your proof
+                      </p>
+
+                      <p className="mt-1 max-w-sm text-[9px] leading-5 text-[#9aa6b2]">
+                        Choose a screenshot, image, or PDF that clearly
+                        proves the task was completed.
+                      </p>
+
+                      <span className="mt-4 inline-flex min-h-9 items-center rounded-xl bg-white px-4 text-[9px] font-black text-[#285b8f] shadow-sm">
+                        Choose file
+                      </span>
+
+                      <input
+                        id="proof-file"
+                        type="file"
+                        className="hidden"
+                        accept={ALLOWED_PROOF_TYPES.join(
+                          ",",
+                        )}
+                        onChange={
+                          handleFileChange
+                        }
+                      />
+                    </label>
+                  ) : (
+                    <div className="mt-3 overflow-hidden rounded-[22px] border border-[#dfe5eb] bg-[#f8fafc]">
+                      {previewUrl && (
+                        <div className="border-b border-[#e7ebef] bg-[#eef2f5] p-3">
+                          <img
+                            src={previewUrl}
+                            alt="Selected proof preview"
+                            className="max-h-[330px] w-full rounded-2xl object-contain"
+                          />
+                        </div>
+                      )}
+
+                      <div className="flex items-center gap-3 p-4">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#eaf3fb] text-[#285b8f]">
+                          <Icon
+                            name="file"
+                            className="h-4 w-4"
+                          />
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[10px] font-black text-[#42566c]">
+                            {proofFile.name}
+                          </p>
+
+                          <p className="mt-1 text-[8px] text-[#9aa6b2]">
+                            {(
+                              proofFile.size /
+                              (1024 *
+                                1024)
+                            ).toFixed(2)}{" "}
+                            MB
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={
+                            removeFile
+                          }
+                          className="flex h-9 w-9 items-center justify-center rounded-xl text-[#9aa6b2] transition hover:bg-red-50 hover:text-red-600"
+                          aria-label="Remove file"
+                        >
+                          <Icon
+                            name="x"
+                            className="h-4 w-4"
+                          />
+                        </button>
+                      </div>
+
+                      <label
+                        htmlFor="proof-file"
+                        className="block cursor-pointer border-t border-[#e7ebef] py-3 text-center text-[9px] font-black text-[#285b8f] transition hover:bg-[#eef5fa]"
+                      >
+                        Choose a different file
+                      </label>
+                    </div>
+                  )}
+                </div>
+
+                {/* NOTE */}
+
+                <div className="mt-5">
+                  <div className="flex items-center justify-between">
+                    <label
+                      htmlFor="proof-note"
+                      className="text-[11px] font-black text-[#42566c]"
+                    >
+                      Note{" "}
+                      <span className="font-medium text-[#a1abb5]">
+                        optional
+                      </span>
+                    </label>
+
+                    <span className="text-[8px] text-[#9aa6b2]">
+                      {proofNote.length}/500
+                    </span>
+                  </div>
+
+                  <textarea
+                    id="proof-note"
+                    value={proofNote}
+                    maxLength={500}
+                    rows={4}
+                    onChange={(
+                      event,
+                    ) => {
+                      setProofNote(
+                        event.target
+                          .value,
+                      );
+                      setError("");
+                    }}
+                    placeholder="Tell the reviewer anything important about your submission..."
+                    className="mt-2.5 w-full resize-none rounded-[18px] border border-[#dfe5eb] bg-[#f8fafc] px-4 py-3 text-[11px] text-[#243a50] outline-none transition placeholder:text-[#aab2ba] focus:border-[#285b8f]/40 focus:bg-white focus:ring-4 focus:ring-[#285b8f]/10"
+                  />
+                </div>
+
+                {/* SUBMIT */}
+
+                <button
+                  type="button"
+                  onClick={
+                    handleSubmit
+                  }
+                  disabled={
+                    !canSubmit
+                  }
+                  className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-[17px] bg-[#0b1f3a] text-[11px] font-black text-white shadow-[0_10px_25px_rgba(11,31,58,.12)] transition hover:-translate-y-0.5 hover:bg-[#102b50] disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:translate-y-0"
+                >
+                  {submitting ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      Submitting...
+                    </>
+                  ) : (
+                    <>
+                      Submit proof
+                      <Icon
+                        name="arrow-right"
+                        className="h-3.5 w-3.5"
+                      />
+                    </>
+                  )}
+                </button>
+
+                <div className="mt-3 flex items-center justify-center gap-2 text-center text-[8px] leading-4 text-[#a0a9b2]">
+                  <Icon
+                    name="shield"
+                    className="h-3 w-3 shrink-0"
+                  />
+
+                  Genuine submissions only. Proof is reviewed before
+                  rewards are released.
+                </div>
+              </section>
+            )}
+
+          {/* ==================================================
+              PENDING
+          ================================================== */}
+
+          {isSubmitted &&
+            !isCompleted &&
+            !isRejected && (
+              <section className="mt-4 rounded-[24px] border border-amber-200 bg-amber-50 p-5">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+                    <Icon
+                      name="clock"
+                      className="h-4 w-4"
+                    />
+                  </div>
+
+                  <div>
+                    <p className="text-[12px] font-black text-amber-800">
+                      Proof is under review
+                    </p>
+
+                    <p className="mt-1 text-[10px] leading-5 text-amber-800/65">
+                      Your proof has been received. You do not need to
+                      submit it again.
+                    </p>
+
+                    {claim.proof_submitted_at && (
+                      <p className="mt-2 text-[9px] text-amber-800/50">
+                        Submitted{" "}
+                        {formatDate(
+                          claim.proof_submitted_at,
+                        )}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+
+          {/* ==================================================
+              CLAIM ACTIVITY
+          ================================================== */}
+
+          <section className="mt-5 rounded-[24px] border border-[#dfe5eb] bg-white p-5 shadow-sm">
+            <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#7890aa]">
+              Claim activity
+            </p>
+
+            <div className="mt-5 space-y-5">
+              <TimelineItem
+                label="Task claimed"
+                date={claim.claimed_at}
+                color="blue"
+                last={
+                  !claim.proof_submitted_at
+                }
+              />
+
+              {claim.proof_submitted_at && (
+                <TimelineItem
+                  label="Proof submitted"
+                  date={
+                    claim.proof_submitted_at
+                  }
+                  color="amber"
+                  last={
+                    !claim.reviewed_at
+                  }
+                />
+              )}
+
+              {claim.reviewed_at && (
+                <TimelineItem
+                  label="Proof reviewed"
+                  date={
+                    claim.reviewed_at
+                  }
+                  color={
+                    isRejected
+                      ? "red"
+                      : "green"
+                  }
+                  last={
+                    !claim.completed_at
+                  }
+                />
+              )}
+
+              {claim.completed_at && (
+                <TimelineItem
+                  label="Task completed"
+                  date={
+                    claim.completed_at
+                  }
+                  color="green"
+                  last
+                />
+              )}
+            </div>
+          </section>
+
+          {/* ==================================================
+              CLAIM DETAILS
+          ================================================== */}
+
+          <section className="mt-4 rounded-[24px] border border-[#dfe5eb] bg-white p-5 shadow-sm">
+            <p className="text-[9px] font-black uppercase tracking-[0.15em] text-[#7890aa]">
+              Claim details
+            </p>
+
+            <div className="mt-5 space-y-4">
+              {[
+                [
+                  "Category",
+                  task.category,
+                ],
+                [
+                  "Tier",
+                  task.tier,
+                ],
+                [
+                  "Claim ID",
+                  `#${claim.id}`,
+                ],
+                [
+                  "Task ID",
+                  `#${task.id}`,
+                ],
+                [
+                  "Claimed",
+                  formatDate(
+                    claim.claimed_at,
+                  ),
+                ],
+                [
+                  "Expires",
+                  claim.expires_at
+                    ? formatDate(
+                        claim.expires_at,
+                      )
+                    : "No expiry",
+                ],
+              ].map(
+                ([label, value]) => (
+                  <div
+                    key={label}
+                    className="flex items-start justify-between gap-4 border-b border-[#edf0f3] pb-3 last:border-0 last:pb-0"
+                  >
+                    <span className="text-[8px] font-bold uppercase tracking-[0.1em] text-[#9aa6b2]">
+                      {label}
+                    </span>
+
+                    <span className="max-w-[62%] break-words text-right text-[10px] font-black text-[#42566c]">
+                      {value}
+                    </span>
+                  </div>
+                ),
+              )}
+            </div>
+          </section>
+
+          {/* ==================================================
+              PROOF STANDARDS
+          ================================================== */}
+
+          <section className="mt-4 rounded-[24px] border border-[#d9dff0] bg-[#f0edfb] p-5">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60 text-[#705fb0]">
+                <Icon
+                  name="shield"
+                  className="h-4 w-4"
+                />
+              </div>
+
+              <div>
+                <p className="text-[11px] font-black text-[#493e79]">
+                  Proof standards
+                </p>
+
+                <p className="mt-1 text-[9px] leading-5 text-[#705fb0]/75">
+                  Strong proof makes verification faster and helps
+                  protect your reward.
+                </p>
+
+                <div className="mt-4 space-y-2">
+                  {[
+                    "Clear and readable",
+                    "Genuine evidence",
+                    "Directly related to task",
+                  ].map(
+                    (item) => (
                       <div
                         key={item}
-                        className="flex items-center gap-2 text-[10px] font-bold text-white/40"
+                        className="flex items-center gap-2 text-[9px] font-bold text-[#705fb0]"
                       >
-                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-400/10 text-emerald-400">
+                        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/70 text-emerald-600">
                           <Icon
                             name="check"
                             className="h-2.5 w-2.5"
@@ -1602,45 +1904,109 @@ export default function TaskClaimPage() {
 
                         {item}
                       </div>
-                    ))}
-                  </div>
+                    ),
+                  )}
                 </div>
               </div>
             </div>
+          </section>
 
-            {/* NAVIGATION */}
-            <div className="rounded-[32px] border border-white/[0.07] bg-[#0c101c] p-4">
-              <button
-                type="button"
-                onClick={() =>
-                  router.push("/tasks/history")
-                }
-                className="group flex w-full items-center justify-between rounded-2xl bg-white/[0.035] px-4 py-3.5 text-xs font-black text-white/55 transition hover:bg-[#7567ff]/10 hover:text-[#a78bfa]"
-              >
-                <span>Task history</span>
+          {/* ==================================================
+              NAVIGATION
+          ================================================== */}
 
-                <Icon
-                  name="arrow-right"
-                  className="h-4 w-4 transition group-hover:translate-x-0.5"
-                />
-              </button>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  "/tasks/history",
+                )
+              }
+              className="flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-white text-[9px] font-black text-[#667789] shadow-sm"
+            >
+              Task history
+              <Icon
+                name="arrow-right"
+                className="h-3.5 w-3.5"
+              />
+            </button>
 
-              <button
-                type="button"
-                onClick={() => router.push("/tasks")}
-                className="group mt-2 flex w-full items-center justify-between rounded-2xl px-4 py-3.5 text-xs font-black text-white/30 transition hover:bg-white/[0.035] hover:text-white/60"
-              >
-                <span>Browse more tasks</span>
+            <button
+              type="button"
+              onClick={() =>
+                router.push(
+                  "/tasks",
+                )
+              }
+              className="flex min-h-11 items-center justify-center gap-2 rounded-[16px] bg-[#0b1f3a] text-[9px] font-black text-white shadow-sm"
+            >
+              More tasks
+              <Icon
+                name="arrow-right"
+                className="h-3.5 w-3.5"
+              />
+            </button>
+          </div>
 
-                <Icon
-                  name="arrow-right"
-                  className="h-4 w-4 transition group-hover:translate-x-0.5"
-                />
-              </button>
-            </div>
-          </aside>
+          <div className="h-2" />
         </div>
       </div>
     </main>
+  );
+}
+
+/* ============================================================
+   TIMELINE ITEM
+============================================================ */
+
+function TimelineItem({
+  label,
+  date,
+  color,
+  last = false,
+}: {
+  label: string;
+  date: string;
+  color:
+    | "blue"
+    | "amber"
+    | "green"
+    | "red";
+  last?: boolean;
+}) {
+  const styles = {
+    blue:
+      "bg-[#285b8f] ring-[#eaf3fb]",
+    amber:
+      "bg-amber-500 ring-amber-50",
+    green:
+      "bg-emerald-500 ring-emerald-50",
+    red:
+      "bg-red-500 ring-red-50",
+  };
+
+  return (
+    <div className="flex gap-3">
+      <div className="relative flex w-4 justify-center">
+        <div
+          className={`mt-1.5 h-2.5 w-2.5 rounded-full ring-4 ${styles[color]}`}
+        />
+
+        {!last && (
+          <div className="absolute top-5 h-full w-px bg-[#edf0f3]" />
+        )}
+      </div>
+
+      <div>
+        <p className="text-[10px] font-black text-[#42566c]">
+          {label}
+        </p>
+
+        <p className="mt-1 text-[8px] text-[#9aa6b2]">
+          {formatDate(date)}
+        </p>
+      </div>
+    </div>
   );
 }
