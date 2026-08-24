@@ -107,7 +107,7 @@ function getStatusClasses(status: string) {
       return "border-red-400/20 bg-red-400/10 text-red-300";
 
     default:
-      return "border-white/10 bg-white/[0.04] text-white/35";
+      return "border-white/10 bg-white/[0.04] text-white/40";
   }
 }
 
@@ -195,44 +195,6 @@ function getErrorMessage(
 }
 
 /* ============================================================
-   ICON BOX
-============================================================ */
-
-function IconBox({
-  children,
-  tone = "purple",
-}: {
-  children: React.ReactNode;
-  tone?:
-    | "purple"
-    | "green"
-    | "red"
-    | "blue"
-    | "amber";
-}) {
-  const classes = {
-    purple:
-      "bg-violet-400/10 text-violet-300",
-    green:
-      "bg-emerald-400/10 text-emerald-300",
-    red:
-      "bg-red-400/10 text-red-300",
-    blue:
-      "bg-blue-400/10 text-blue-300",
-    amber:
-      "bg-amber-400/10 text-amber-300",
-  }[tone];
-
-  return (
-    <div
-      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${classes}`}
-    >
-      {children}
-    </div>
-  );
-}
-
-/* ============================================================
    PAGE
 ============================================================ */
 
@@ -265,7 +227,7 @@ export default function AdminWithdrawalsPage() {
     useState(false);
 
   /* ==========================================================
-     LOAD WITHDRAWALS
+     LOAD
   ========================================================== */
 
   const loadWithdrawals = useCallback(
@@ -344,25 +306,21 @@ export default function AdminWithdrawalsPage() {
   ========================================================== */
 
   const pendingCount =
-    withdrawals.length;
+    withdrawals.filter(
+      (withdrawal) =>
+        String(
+          withdrawal.status,
+        ).toUpperCase() === "PENDING",
+    ).length;
 
-  const totalValue = useMemo(() => {
-    return withdrawals.reduce(
-      (total, withdrawal) =>
-        total +
-        Number(withdrawal.amount ?? 0),
-      0,
-    );
-  }, [withdrawals]);
-
-  const pendingAmountCount = useMemo(
+  const totalValue = useMemo(
     () =>
-      withdrawals.filter(
-        (withdrawal) =>
-          String(
-            withdrawal.status,
-          ).toUpperCase() === "PENDING",
-      ).length,
+      withdrawals.reduce(
+        (total, withdrawal) =>
+          total +
+          Number(withdrawal.amount ?? 0),
+        0,
+      ),
     [withdrawals],
   );
 
@@ -389,7 +347,7 @@ export default function AdminWithdrawalsPage() {
   );
 
   /* ==========================================================
-     OPEN ACTION
+     ACTIONS
   ========================================================== */
 
   function openAction(
@@ -410,10 +368,6 @@ export default function AdminWithdrawalsPage() {
     setSuccess("");
   }
 
-  /* ==========================================================
-     CLOSE ACTION
-  ========================================================== */
-
   function closeAction() {
     if (processing) {
       return;
@@ -423,10 +377,6 @@ export default function AdminWithdrawalsPage() {
     setAction(null);
     setReason("");
   }
-
-  /* ==========================================================
-     HANDLE ACTION
-  ========================================================== */
 
   async function handleAction() {
     if (
@@ -524,72 +474,71 @@ export default function AdminWithdrawalsPage() {
   }
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#080b0a] text-white">
-      {/* ========================================================
-          AMBIENT BACKGROUND
-      ======================================================== */}
+    <main className="min-h-screen overflow-x-hidden bg-[#08090b] text-white">
+      {/* ======================================================
+          BACKGROUND
+      ====================================================== */}
 
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 top-0 h-[430px] w-[430px] rounded-full bg-violet-600/10 blur-[130px]" />
+        <div className="absolute -left-48 -top-48 h-[520px] w-[520px] rounded-full bg-violet-600/[0.08] blur-[150px]" />
 
-        <div className="absolute right-[-100px] top-[30%] h-[380px] w-[380px] rounded-full bg-orange-500/5 blur-[130px]" />
+        <div className="absolute right-[-180px] top-[35%] h-[450px] w-[450px] rounded-full bg-orange-500/[0.035] blur-[150px]" />
 
-        <div className="absolute bottom-[-160px] left-[45%] h-[360px] w-[360px] rounded-full bg-blue-500/5 blur-[130px]" />
+        <div className="absolute bottom-[-200px] left-[40%] h-[420px] w-[420px] rounded-full bg-blue-500/[0.035] blur-[150px]" />
 
         <div
-          className="absolute inset-0 opacity-[0.028]"
+          className="absolute inset-0 opacity-[0.022]"
           style={{
             backgroundImage:
               "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
-            backgroundSize:
-              "40px 40px",
+            backgroundSize: "42px 42px",
           }}
         />
       </div>
 
-      <div className="relative mx-auto w-full max-w-[1500px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
+      <div className="relative mx-auto w-full max-w-[1480px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-10">
         {/* ====================================================
             HEADER
         ==================================================== */}
 
-        <header className="mb-7">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
+        <header className="mb-8">
+          <div className="flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between">
+            <div className="min-w-0">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-lg shadow-violet-500/20">
+                <div className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-xl shadow-violet-500/20">
                   P
                 </div>
 
                 <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
-                    PayNova administration
+                  <p className="text-[9px] font-black uppercase tracking-[0.22em] text-violet-300">
+                    PayNova Admin
                   </p>
 
-                  <p className="text-[10px] font-bold text-white/25">
+                  <p className="mt-0.5 text-[10px] font-bold text-white/25">
                     Financial operations
                   </p>
                 </div>
               </div>
 
-              <div className="mt-6">
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full border border-orange-400/20 bg-orange-400/10 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-orange-300">
+              <div className="mt-7">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-orange-400/20 bg-orange-400/10 px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.14em] text-orange-300">
                     Withdrawal control
                   </span>
 
-                  <span className="rounded-full border border-emerald-400/15 bg-emerald-400/5 px-2.5 py-1.5 text-[9px] font-black text-emerald-300">
-                    Secure review queue
+                  <span className="rounded-full border border-emerald-400/15 bg-emerald-400/[0.06] px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.12em] text-emerald-300">
+                    Secure queue
                   </span>
                 </div>
 
-                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] sm:text-4xl lg:text-5xl">
-                  Withdrawal management.
+                <h1 className="mt-4 text-3xl font-black tracking-[-0.055em] sm:text-4xl lg:text-[48px]">
+                  Withdrawal management
                 </h1>
 
                 <p className="mt-3 max-w-2xl text-sm font-medium leading-6 text-white/35">
-                  Review payout requests, verify account details,
-                  and safely move withdrawals through the
-                  approval lifecycle.
+                  Review payout requests, verify destination
+                  details, and safely move withdrawals through
+                  their lifecycle.
                 </p>
               </div>
             </div>
@@ -597,14 +546,14 @@ export default function AdminWithdrawalsPage() {
             <div className="flex flex-wrap gap-2">
               <a
                 href="/admin"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 text-xs font-black text-white/50 transition hover:border-white/15 hover:bg-white/[0.05] hover:text-white"
               >
                 Dashboard
               </a>
 
               <a
                 href="/admin/wallet"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white"
+                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 text-xs font-black text-white/50 transition hover:border-violet-400/20 hover:bg-violet-400/[0.06] hover:text-white"
               >
                 Wallet control
               </a>
@@ -618,14 +567,14 @@ export default function AdminWithdrawalsPage() {
                   loading ||
                   refreshing
                 }
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-500 px-5 text-xs font-black text-white shadow-lg shadow-violet-500/20 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-violet-500 px-5 text-xs font-black text-white shadow-xl shadow-violet-500/15 transition hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {refreshing && (
                   <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
                 )}
 
                 {refreshing
-                  ? "Refreshing..."
+                  ? "Refreshing"
                   : "Refresh queue"}
               </button>
             </div>
@@ -657,12 +606,12 @@ export default function AdminWithdrawalsPage() {
         )}
 
         {/* ====================================================
-            METRICS
+            OVERVIEW
         ==================================================== */}
 
         <section>
           <div className="mb-4">
-            <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/25">
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/25">
               Queue overview
             </p>
 
@@ -671,23 +620,21 @@ export default function AdminWithdrawalsPage() {
             </h2>
 
             <p className="mt-1 text-xs leading-5 text-white/30">
-              Live view of requests currently available to the
-              administrator queue.
+              Current withdrawal requests requiring or awaiting
+              administrative action.
             </p>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <MetricCard
-              label="Pending requests"
+              label="Pending"
               value={
                 loading
                   ? "—"
                   : String(pendingCount)
               }
-              description="Requests currently in the queue"
-              icon={
-                <ClockIcon />
-              }
+              description="Awaiting administrator review"
+              icon={<ClockIcon />}
               tone="amber"
             />
 
@@ -700,10 +647,8 @@ export default function AdminWithdrawalsPage() {
                       totalValue,
                     )
               }
-              description="Total value currently visible"
-              icon={
-                <WalletIcon />
-              }
+              description="Total visible withdrawal value"
+              icon={<WalletIcon />}
               tone="purple"
             />
 
@@ -716,10 +661,8 @@ export default function AdminWithdrawalsPage() {
                       approvedCount,
                     )
               }
-              description="Awaiting payout completion"
-              icon={
-                <CheckIcon />
-              }
+              description="Awaiting completion"
+              icon={<CheckIcon />}
               tone="blue"
             />
 
@@ -733,9 +676,7 @@ export default function AdminWithdrawalsPage() {
                     )
               }
               description="Currently being processed"
-              icon={
-                <ProcessIcon />
-              }
+              icon={<ProcessIcon />}
               tone="emerald"
             />
           </div>
@@ -745,10 +686,10 @@ export default function AdminWithdrawalsPage() {
             QUEUE
         ==================================================== */}
 
-        <section className="mt-7">
+        <section className="mt-8">
           <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
+              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
                 Review queue
               </p>
 
@@ -757,15 +698,15 @@ export default function AdminWithdrawalsPage() {
               </h2>
 
               <p className="mt-1 text-xs leading-5 text-white/30">
-                Verify payout destination details before approving or
-                completing a withdrawal.
+                Verify the payout destination before approving
+                or completing a request.
               </p>
             </div>
 
             {!loading &&
               pendingCount > 0 && (
-                <span className="w-fit rounded-full border border-orange-400/15 bg-orange-400/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.1em] text-orange-300">
-                  {pendingCount} in queue
+                <span className="w-fit rounded-full border border-orange-400/15 bg-orange-400/10 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.12em] text-orange-300">
+                  {pendingCount} pending
                 </span>
               )}
           </div>
@@ -777,42 +718,37 @@ export default function AdminWithdrawalsPage() {
           ) : (
             <div className="space-y-3">
               {withdrawals.map(
-                (withdrawal) => {
-                  const actions =
-                    getAvailableActions(
+                (withdrawal) => (
+                  <WithdrawalCard
+                    key={
+                      withdrawal.id
+                    }
+                    withdrawal={
+                      withdrawal
+                    }
+                    actions={getAvailableActions(
                       withdrawal,
-                    );
-
-                  return (
-                    <WithdrawalCard
-                      key={
-                        withdrawal.id
-                      }
-                      withdrawal={
-                        withdrawal
-                      }
-                      actions={actions}
-                      onAction={
-                        openAction
-                      }
-                    />
-                  );
-                },
+                    )}
+                    onAction={
+                      openAction
+                    }
+                  />
+                ),
               )}
             </div>
           )}
         </section>
 
         {/* ====================================================
-            ADMIN NOTE
+            SECURITY NOTE
         ==================================================== */}
 
-        <section className="mt-7">
-          <div className="rounded-[24px] border border-amber-400/15 bg-amber-400/[0.05] p-5 sm:p-6">
-            <div className="flex items-start gap-3">
-              <IconBox tone="amber">
+        <section className="mt-8">
+          <div className="overflow-hidden rounded-[26px] border border-amber-400/15 bg-amber-400/[0.045]">
+            <div className="flex items-start gap-4 p-5 sm:p-6">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400/10 text-sm font-black text-amber-300">
                 !
-              </IconBox>
+              </div>
 
               <div>
                 <p className="text-sm font-black text-amber-300">
@@ -820,10 +756,10 @@ export default function AdminWithdrawalsPage() {
                 </p>
 
                 <p className="mt-1 max-w-3xl text-[10px] leading-5 text-amber-200/40">
-                  Confirm the requested amount and payout destination
-                  before approving a withdrawal. Only mark an approved
-                  or processing withdrawal as completed after the payout
-                  has actually been sent.
+                  Confirm the amount and payout destination before
+                  approving a withdrawal. Only mark an approved or
+                  processing withdrawal as completed after the payout
+                  has actually been sent successfully.
                 </p>
               </div>
             </div>
@@ -848,7 +784,7 @@ export default function AdminWithdrawalsPage() {
           <div className="flex flex-wrap gap-2">
             <a
               href="/admin/deposits"
-              className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
+              className="rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
             >
               Deposits
             </a>
@@ -864,7 +800,7 @@ export default function AdminWithdrawalsPage() {
       </div>
 
       {/* ======================================================
-          ACTION MODAL
+          MODAL
       ====================================================== */}
 
       {selectedWithdrawal &&
@@ -922,14 +858,14 @@ function MetricCard({
   };
 
   return (
-    <div className="group rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.05]">
+    <div className="group rounded-[24px] border border-white/[0.08] bg-white/[0.03] p-5 transition duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.045]">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
             {label}
           </p>
 
-          <p className="mt-3 break-words text-2xl font-black tracking-[-0.045em] text-white">
+          <p className="mt-3 break-words text-2xl font-black tracking-[-0.05em] text-white">
             {value}
           </p>
 
@@ -965,9 +901,9 @@ function WithdrawalCard({
   ) => void;
 }) {
   return (
-    <article className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035] transition duration-200 hover:border-white/15 hover:bg-white/[0.045]">
+    <article className="group overflow-hidden rounded-[28px] border border-white/[0.08] bg-white/[0.03] transition duration-200 hover:border-white/[0.14] hover:bg-white/[0.04]">
       <div className="p-4 sm:p-5 lg:p-6">
-        <div className="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
           <div className="flex min-w-0 items-start gap-4">
             <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-orange-400/10 text-lg font-black text-orange-300">
               ↑
@@ -975,8 +911,9 @@ function WithdrawalCard({
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h3 className="text-sm font-black text-white/80">
-                  Withdrawal #{withdrawal.id}
+                <h3 className="text-sm font-black text-white/85">
+                  Withdrawal #
+                  {withdrawal.id}
                 </h3>
 
                 <StatusBadge
@@ -986,7 +923,7 @@ function WithdrawalCard({
                 />
               </div>
 
-              <p className="mt-2 text-2xl font-black tracking-[-0.045em] text-white">
+              <p className="mt-2 text-2xl font-black tracking-[-0.05em] text-white">
                 {formatAmount(
                   withdrawal.amount,
                 )}
@@ -994,7 +931,8 @@ function WithdrawalCard({
 
               <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[10px] font-medium text-white/25">
                 <span>
-                  User #{withdrawal.user_id}
+                  User #
+                  {withdrawal.user_id}
                 </span>
 
                 <span>
@@ -1015,7 +953,7 @@ function WithdrawalCard({
               {(withdrawal.bank_name ||
                 withdrawal.account_name ||
                 withdrawal.account_number) && (
-                <div className="mt-4 grid gap-2 rounded-2xl border border-white/[0.06] bg-black/10 p-3 sm:grid-cols-3">
+                <div className="mt-4 grid gap-3 rounded-2xl border border-white/[0.06] bg-black/15 p-4 sm:grid-cols-3">
                   {withdrawal.bank_name && (
                     <DetailItem
                       label="Bank"
@@ -1061,7 +999,7 @@ function WithdrawalCard({
                       "approve",
                     )
                   }
-                  className="min-h-11 rounded-xl bg-violet-500 px-5 py-3 text-xs font-black text-white shadow-lg shadow-violet-500/10 transition hover:bg-violet-400"
+                  className="min-h-11 rounded-xl bg-violet-500 px-5 py-3 text-xs font-black text-white shadow-lg shadow-violet-500/10 transition hover:bg-violet-400 active:scale-[0.98]"
                 >
                   Approve
                 </button>
@@ -1078,7 +1016,7 @@ function WithdrawalCard({
                       "complete",
                     )
                   }
-                  className="min-h-11 rounded-xl bg-emerald-500 px-5 py-3 text-xs font-black text-white transition hover:bg-emerald-400"
+                  className="min-h-11 rounded-xl bg-emerald-500 px-5 py-3 text-xs font-black text-white transition hover:bg-emerald-400 active:scale-[0.98]"
                 >
                   Complete
                 </button>
@@ -1095,7 +1033,7 @@ function WithdrawalCard({
                       "reject",
                     )
                   }
-                  className="min-h-11 rounded-xl border border-red-400/20 bg-red-400/[0.06] px-5 py-3 text-xs font-black text-red-300 transition hover:bg-red-400/[0.1]"
+                  className="min-h-11 rounded-xl border border-red-400/20 bg-red-400/[0.06] px-5 py-3 text-xs font-black text-red-300 transition hover:bg-red-400/[0.11] active:scale-[0.98]"
                 >
                   Reject
                 </button>
@@ -1105,7 +1043,7 @@ function WithdrawalCard({
         </div>
       </div>
 
-      <div className="grid border-t border-white/[0.06] bg-black/[0.08] sm:grid-cols-3">
+      <div className="grid border-t border-white/[0.06] bg-black/[0.09] sm:grid-cols-3">
         <div className="border-b border-white/[0.06] p-3.5 sm:border-b-0 sm:border-r">
           <p className="text-[8px] font-black uppercase tracking-[0.14em] text-white/20">
             Status
@@ -1222,30 +1160,33 @@ function ActionModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/70 p-3 backdrop-blur-md sm:items-center sm:p-6"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/75 p-3 backdrop-blur-md sm:items-center sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-labelledby="withdrawal-action-title"
     >
-      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[30px] border border-white/10 bg-[#111514] shadow-2xl shadow-black/50">
+      <div className="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-[30px] border border-white/[0.09] bg-[#111416] shadow-2xl shadow-black/60">
+        {/* HEADER */}
+
         <div className="border-b border-white/[0.07] p-5 sm:p-6">
           <div className="flex items-start justify-between gap-4">
             <div className="flex items-start gap-3">
-              <IconBox
-                tone={
+              <div
+                className={[
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black",
                   isReject
-                    ? "red"
+                    ? "bg-red-400/10 text-red-300"
                     : isComplete
-                      ? "green"
-                      : "purple"
-                }
+                      ? "bg-emerald-400/10 text-emerald-300"
+                      : "bg-violet-400/10 text-violet-300",
+                ].join(" ")}
               >
                 {isReject
                   ? "!"
                   : isComplete
                     ? "✓"
                     : "↑"}
-              </IconBox>
+              </div>
 
               <div>
                 <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
@@ -1260,7 +1201,8 @@ function ActionModal({
                 </h2>
 
                 <p className="mt-1 text-[10px] leading-5 text-white/30">
-                  Confirm the request details before continuing.
+                  Review the request before confirming this
+                  action.
                 </p>
               </div>
             </div>
@@ -1269,7 +1211,7 @@ function ActionModal({
               type="button"
               onClick={onClose}
               disabled={processing}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-lg font-bold text-white/35 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-lg font-bold text-white/30 transition hover:bg-white/[0.08] hover:text-white disabled:opacity-40"
               aria-label="Close dialog"
             >
               ×
@@ -1277,9 +1219,9 @@ function ActionModal({
           </div>
         </div>
 
-        <div className="p-5 sm:p-6">
-          {/* SUMMARY */}
+        {/* BODY */}
 
+        <div className="p-5 sm:p-6">
           <div className="rounded-[22px] border border-white/[0.07] bg-black/15 p-4">
             <InfoRow
               label="Withdrawal"
@@ -1317,6 +1259,15 @@ function ActionModal({
               />
             )}
 
+            {withdrawal.account_name && (
+              <InfoRow
+                label="Account name"
+                value={
+                  withdrawal.account_name
+                }
+              />
+            )}
+
             {withdrawal.account_number && (
               <InfoRow
                 label="Account"
@@ -1328,8 +1279,6 @@ function ActionModal({
             )}
           </div>
 
-          {/* APPROVE NOTICE */}
-
           {isApprove && (
             <Notice
               tone="blue"
@@ -1338,8 +1287,6 @@ function ActionModal({
             />
           )}
 
-          {/* COMPLETE NOTICE */}
-
           {isComplete && (
             <Notice
               tone="green"
@@ -1347,8 +1294,6 @@ function ActionModal({
               text="Only mark this withdrawal as completed after the payout has actually been sent successfully."
             />
           )}
-
-          {/* REJECT */}
 
           {isReject && (
             <>
@@ -1383,12 +1328,10 @@ function ActionModal({
               <Notice
                 tone="red"
                 title="Administrative record"
-                text="The rejection reason will be submitted with the withdrawal action and should clearly explain why the request was not accepted."
+                text="The rejection reason will be saved with this action. Use a clear and professional explanation."
               />
             </>
           )}
-
-          {/* ACTIONS */}
 
           <div className="mt-6 grid gap-2 sm:grid-cols-2">
             <button
@@ -1409,7 +1352,7 @@ function ActionModal({
                   !reason.trim())
               }
               className={[
-                "min-h-11 rounded-xl px-5 text-xs font-black text-white transition disabled:cursor-not-allowed disabled:opacity-40",
+                "min-h-11 rounded-xl px-5 text-xs font-black text-white transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40",
                 isReject
                   ? "bg-red-500 hover:bg-red-400"
                   : isComplete
@@ -1453,7 +1396,7 @@ function InfoRow({
 
       <span
         className={[
-          "truncate text-right",
+          "max-w-[65%] truncate text-right",
           emphasized
             ? "text-base font-black text-white"
             : "text-xs font-bold text-white/60",
@@ -1547,13 +1490,16 @@ function Alert({
       ].join(" ")}
       role="alert"
     >
-      <IconBox
-        tone={
-          success ? "green" : "red"
-        }
+      <div
+        className={[
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black",
+          success
+            ? "bg-emerald-400/10 text-emerald-300"
+            : "bg-red-400/10 text-red-300",
+        ].join(" ")}
       >
         {success ? "✓" : "!"}
-      </IconBox>
+      </div>
 
       <div className="min-w-0 flex-1">
         <p
@@ -1592,7 +1538,7 @@ function Alert({
 }
 
 /* ============================================================
-   EMPTY STATE
+   EMPTY
 ============================================================ */
 
 function EmptyState() {
@@ -1603,7 +1549,7 @@ function EmptyState() {
       </div>
 
       <h3 className="mt-5 text-lg font-black">
-        No pending withdrawals
+        Queue is clear
       </h3>
 
       <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-white/30">
@@ -1612,14 +1558,14 @@ function EmptyState() {
       </p>
 
       <p className="mt-4 text-[9px] font-black uppercase tracking-[0.14em] text-white/15">
-        Queue clear
+        No action required
       </p>
     </div>
   );
 }
 
 /* ============================================================
-   LOADING
+   SKELETON
 ============================================================ */
 
 function WithdrawalSkeleton() {
@@ -1630,7 +1576,7 @@ function WithdrawalSkeleton() {
       }).map((_, index) => (
         <div
           key={index}
-          className="animate-pulse overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035]"
+          className="animate-pulse overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.03]"
         >
           <div className="flex flex-col gap-5 p-5 sm:p-6 xl:flex-row xl:items-center">
             <div className="flex flex-1 gap-4">
@@ -1658,7 +1604,7 @@ function WithdrawalSkeleton() {
 }
 
 /* ============================================================
-   STATUS BADGE
+   STATUS
 ============================================================ */
 
 function StatusBadge({

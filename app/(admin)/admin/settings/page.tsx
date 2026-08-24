@@ -18,11 +18,7 @@ import {
    TYPES
 ============================================================ */
 
-type SettingTone =
-  | "neutral"
-  | "green"
-  | "amber"
-  | "red";
+type SettingTone = "neutral" | "green" | "amber" | "red";
 
 type ToggleProps = {
   label: string;
@@ -37,164 +33,77 @@ type ToggleProps = {
 ============================================================ */
 
 export default function AdminSettingsPage() {
-  const [settings, setSettings] =
-    useState<SystemSettings | null>(null);
+  const [settings, setSettings] = useState<SystemSettings | null>(null);
 
-  const [loading, setLoading] =
-    useState(true);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
 
-  const [saving, setSaving] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
-
-  const [success, setSuccess] =
-    useState("");
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
 
   /* GENERAL */
 
-  const [siteName, setSiteName] =
-    useState("PayNova");
-
-  const [supportEmail, setSupportEmail] =
-    useState("");
-
-  const [supportPhone, setSupportPhone] =
-    useState("");
+  const [siteName, setSiteName] = useState("PayNova");
+  const [supportEmail, setSupportEmail] = useState("");
+  const [supportPhone, setSupportPhone] = useState("");
 
   /* SYSTEM */
 
-  const [maintenance, setMaintenance] =
-    useState(false);
-
-  const [
-    maintenanceMessage,
-    setMaintenanceMessage,
-  ] = useState("");
+  const [maintenance, setMaintenance] = useState(false);
+  const [maintenanceMessage, setMaintenanceMessage] = useState("");
 
   /* USERS */
 
-  const [
-    registrationEnabled,
-    setRegistrationEnabled,
-  ] = useState(true);
-
-  const [
-    emailVerificationRequired,
-    setEmailVerificationRequired,
-  ] = useState(false);
+  const [registrationEnabled, setRegistrationEnabled] = useState(true);
+  const [emailVerificationRequired, setEmailVerificationRequired] =
+    useState(false);
 
   /* DEPOSIT ACCOUNT */
 
-  const [
-    depositAccountActive,
-    setDepositAccountActive,
-  ] = useState(false);
-
-  const [
-    depositBankName,
-    setDepositBankName,
-  ] = useState("");
-
-  const [
-    depositAccountName,
-    setDepositAccountName,
-  ] = useState("");
-
-  const [
-    depositAccountNumber,
-    setDepositAccountNumber,
-  ] = useState("");
+  const [depositAccountActive, setDepositAccountActive] = useState(false);
+  const [depositBankName, setDepositBankName] = useState("");
+  const [depositAccountName, setDepositAccountName] = useState("");
+  const [depositAccountNumber, setDepositAccountNumber] = useState("");
 
   /* WALLET */
 
-  const [depositsEnabled, setDepositsEnabled] =
-    useState(true);
+  const [depositsEnabled, setDepositsEnabled] = useState(true);
+  const [withdrawalsEnabled, setWithdrawalsEnabled] = useState(true);
+  const [minimumWithdrawal, setMinimumWithdrawal] = useState("7500");
 
-  const [
-    withdrawalsEnabled,
-    setWithdrawalsEnabled,
-  ] = useState(true);
-
-  const [
-    minimumWithdrawal,
-    setMinimumWithdrawal,
-  ] = useState("7500");
-
-  /* ==========================================================
+  /* ============================================================
      LOAD
-  ========================================================== */
+  ============================================================ */
 
   async function loadSettings() {
     try {
       setLoading(true);
       setError("");
 
-      const data =
-        await getAdminSystemSettings();
+      const data = await getAdminSystemSettings();
 
       setSettings(data);
 
-      setSiteName(
-        data.site_name ?? "",
-      );
+      setSiteName(data.site_name ?? "PayNova");
+      setSupportEmail(data.support_email ?? "");
+      setSupportPhone(data.support_phone ?? "");
 
-      setSupportEmail(
-        data.support_email ?? "",
-      );
+      setMaintenance(data.maintenance);
+      setMaintenanceMessage(data.maintenance_message ?? "");
 
-      setSupportPhone(
-        data.support_phone ?? "",
-      );
+      setRegistrationEnabled(data.registration_enabled);
+      setEmailVerificationRequired(data.email_verification_required);
 
-      setMaintenance(
-        data.maintenance,
-      );
+      setDepositAccountActive(data.deposit_account_active);
+      setDepositBankName(data.deposit_bank_name ?? "");
+      setDepositAccountName(data.deposit_account_name ?? "");
+      setDepositAccountNumber(data.deposit_account_number ?? "");
 
-      setMaintenanceMessage(
-        data.maintenance_message ??
-          "",
-      );
-
-      setRegistrationEnabled(
-        data.registration_enabled,
-      );
-
-      setEmailVerificationRequired(
-        data.email_verification_required,
-      );
-
-      setDepositAccountActive(
-        data.deposit_account_active,
-      );
-
-      setDepositBankName(
-        data.deposit_bank_name ?? "",
-      );
-
-      setDepositAccountName(
-        data.deposit_account_name ?? "",
-      );
-
-      setDepositAccountNumber(
-        data.deposit_account_number ??
-          "",
-      );
-
-      setDepositsEnabled(
-        data.deposits_enabled,
-      );
-
-      setWithdrawalsEnabled(
-        data.withdrawals_enabled,
-      );
+      setDepositsEnabled(data.deposits_enabled);
+      setWithdrawalsEnabled(data.withdrawals_enabled);
 
       setMinimumWithdrawal(
-        String(
-          data.minimum_withdrawal ??
-            7500,
-        ),
+        String(data.minimum_withdrawal ?? 7500),
       );
     } catch (err) {
       setError(
@@ -211,32 +120,22 @@ export default function AdminSettingsPage() {
     void loadSettings();
   }, []);
 
-  /* ==========================================================
+  /* ============================================================
      SAVE
-  ========================================================== */
+  ============================================================ */
 
-  async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
-  ) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const minimum =
-      Number(minimumWithdrawal);
+    const minimum = Number(minimumWithdrawal);
 
-    if (
-      !Number.isFinite(minimum) ||
-      minimum <= 0
-    ) {
-      setError(
-        "Minimum withdrawal must be greater than zero.",
-      );
+    if (!siteName.trim()) {
+      setError("Application name is required.");
       return;
     }
 
-    if (!siteName.trim()) {
-      setError(
-        "Application name is required.",
-      );
+    if (!Number.isFinite(minimum) || minimum <= 0) {
+      setError("Minimum withdrawal must be greater than zero.");
       return;
     }
 
@@ -252,12 +151,9 @@ export default function AdminSettingsPage() {
       return;
     }
 
-    if (
-      depositsEnabled &&
-      !depositAccountActive
-    ) {
+    if (depositsEnabled && !depositAccountActive) {
       setError(
-        "Deposits are enabled, but the deposit account is inactive. Activate the deposit account or disable deposits.",
+        "Deposits are enabled, but the deposit account is inactive. Activate the account or disable deposits.",
       );
       return;
     }
@@ -267,61 +163,43 @@ export default function AdminSettingsPage() {
       setError("");
       setSuccess("");
 
-      const updated =
-        await updateAdminSystemSettings({
-          site_name:
-            siteName.trim(),
+      const updated = await updateAdminSystemSettings({
+        site_name: siteName.trim(),
 
-          support_email:
-            supportEmail.trim() ||
-            null,
+        support_email: supportEmail.trim() || null,
+        support_phone: supportPhone.trim() || null,
 
-          support_phone:
-            supportPhone.trim() ||
-            null,
+        maintenance,
 
-          maintenance,
+        maintenance_message:
+          maintenanceMessage.trim() || null,
 
-          maintenance_message:
-            maintenanceMessage.trim() ||
-            null,
+        registration_enabled: registrationEnabled,
 
-          registration_enabled:
-            registrationEnabled,
+        email_verification_required:
+          emailVerificationRequired,
 
-          email_verification_required:
-            emailVerificationRequired,
+        deposit_account_active:
+          depositAccountActive,
 
-          deposit_account_active:
-            depositAccountActive,
+        deposit_bank_name:
+          depositBankName.trim() || null,
 
-          deposit_bank_name:
-            depositBankName.trim() ||
-            null,
+        deposit_account_name:
+          depositAccountName.trim() || null,
 
-          deposit_account_name:
-            depositAccountName.trim() ||
-            null,
+        deposit_account_number:
+          depositAccountNumber.trim() || null,
 
-          deposit_account_number:
-            depositAccountNumber.trim() ||
-            null,
+        deposits_enabled: depositsEnabled,
+        withdrawals_enabled: withdrawalsEnabled,
 
-          deposits_enabled:
-            depositsEnabled,
-
-          withdrawals_enabled:
-            withdrawalsEnabled,
-
-          minimum_withdrawal:
-            minimum,
-        });
+        minimum_withdrawal: minimum,
+      });
 
       setSettings(updated);
 
-      setSuccess(
-        "System settings updated successfully.",
-      );
+      setSuccess("Your PayNova configuration has been updated.");
     } catch (err) {
       setError(
         err instanceof Error
@@ -333,129 +211,119 @@ export default function AdminSettingsPage() {
     }
   }
 
-  /* ==========================================================
+  /* ============================================================
      STATUS
-  ========================================================== */
+  ============================================================ */
 
   const systemStatus = useMemo(() => {
     if (maintenance) {
       return {
-        label: "Maintenance mode",
-        description:
-          "User access is restricted",
+        label: "Maintenance",
+        description: "User activity is restricted",
         tone: "amber" as SettingTone,
       };
     }
 
     return {
-      label: "System operational",
-      description:
-        "Platform is available",
+      label: "Operational",
+      description: "All systems available",
       tone: "green" as SettingTone,
     };
   }, [maintenance]);
 
-  /* ==========================================================
+  /* ============================================================
      LOADING
-  ========================================================== */
+  ============================================================ */
 
   if (loading) {
     return <SettingsSkeleton />;
   }
 
-  /* ==========================================================
+  /* ============================================================
      RENDER
-  ========================================================== */
+  ============================================================ */
 
   return (
-    <main className="min-h-screen overflow-x-hidden bg-[#080b0a] text-white">
-      {/* ========================================================
-          AMBIENT BACKGROUND
-      ======================================================== */}
+    <main className="min-h-screen overflow-x-hidden bg-[#070908] text-white">
+      {/* BACKGROUND */}
 
       <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="absolute -left-40 top-0 h-[430px] w-[430px] rounded-full bg-violet-600/10 blur-[130px]" />
+        <div className="absolute -left-40 -top-32 h-[460px] w-[460px] rounded-full bg-violet-600/[0.09] blur-[150px]" />
 
-        <div className="absolute right-[-100px] top-[25%] h-[380px] w-[380px] rounded-full bg-blue-500/5 blur-[130px]" />
+        <div className="absolute right-[-180px] top-[20%] h-[440px] w-[440px] rounded-full bg-blue-500/[0.045] blur-[150px]" />
 
-        <div className="absolute bottom-[-160px] left-[40%] h-[360px] w-[360px] rounded-full bg-emerald-500/5 blur-[130px]" />
+        <div className="absolute bottom-[-180px] left-[35%] h-[420px] w-[420px] rounded-full bg-emerald-500/[0.035] blur-[150px]" />
 
         <div
-          className="absolute inset-0 opacity-[0.028]"
+          className="absolute inset-0 opacity-[0.018]"
           style={{
             backgroundImage:
-              "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
-            backgroundSize:
-              "40px 40px",
+              "linear-gradient(rgba(255,255,255,0.9) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.9) 1px, transparent 1px)",
+            backgroundSize: "42px 42px",
           }}
         />
       </div>
 
-      <div className="relative mx-auto w-full max-w-[1400px] px-4 py-5 sm:px-6 sm:py-7 lg:px-8 lg:py-9">
-        {/* ====================================================
-            HEADER
-        ==================================================== */}
+      <div className="relative mx-auto w-full max-w-[1380px] px-4 py-5 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        {/* ======================================================
+            TOP HEADER
+        ====================================================== */}
 
         <header className="mb-7">
-          <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
-            <div>
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
               <div className="flex items-center gap-3">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 to-fuchsia-500 text-sm font-black shadow-lg shadow-violet-500/20">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] border border-violet-400/20 bg-violet-500/10 text-lg shadow-lg shadow-violet-500/10">
                   ⚙
                 </div>
 
                 <div>
-                  <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
-                    PayNova administration
+                  <p className="text-[9px] font-black uppercase tracking-[0.22em] text-violet-300">
+                    Administration
                   </p>
 
-                  <p className="text-[10px] font-bold text-white/25">
-                    Platform configuration
+                  <p className="mt-0.5 text-[10px] font-bold text-white/25">
+                    PayNova control center
                   </p>
                 </div>
               </div>
 
-              <div className="mt-6">
-                <div className="flex flex-wrap gap-2">
-                  <span className="rounded-full border border-violet-400/20 bg-violet-400/10 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.15em] text-violet-300">
-                    System settings
-                  </span>
+              <div className="mt-7">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusPill
+                    label="System settings"
+                    tone="violet"
+                  />
 
-                  <span
-                    className={[
-                      "rounded-full border px-2.5 py-1.5 text-[9px] font-black",
-                      maintenance
-                        ? "border-amber-400/20 bg-amber-400/10 text-amber-300"
-                        : "border-emerald-400/15 bg-emerald-400/5 text-emerald-300",
-                    ].join(" ")}
-                  >
-                    {systemStatus.label}
-                  </span>
+                  <StatusPill
+                    label={systemStatus.label}
+                    tone={maintenance ? "amber" : "green"}
+                  />
                 </div>
 
-                <h1 className="mt-3 text-3xl font-black tracking-[-0.05em] sm:text-4xl lg:text-5xl">
-                  System settings.
+                <h1 className="mt-4 text-[2.1rem] font-black tracking-[-0.055em] text-white sm:text-5xl">
+                  Settings
                 </h1>
 
                 <p className="mt-3 max-w-2xl text-sm font-medium leading-6 text-white/35">
-                  Control PayNova's platform behavior, user access,
-                  deposit account, wallet operations, and maintenance
-                  configuration from one secure workspace.
+                  Manage the core configuration of PayNova, including
+                  user access, wallet operations, deposits, withdrawals,
+                  support information, and maintenance controls.
                 </p>
               </div>
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="flex w-full gap-2 lg:w-auto">
               <Link
                 href="/admin"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/50 transition hover:border-white/20 hover:bg-white/[0.06] hover:text-white sm:flex-none"
               >
                 Dashboard
               </Link>
 
               <Link
                 href="/admin/support"
-                className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-xs font-black text-white/55 transition hover:border-violet-400/25 hover:bg-violet-400/10 hover:text-white"
+                className="inline-flex min-h-11 flex-1 items-center justify-center rounded-xl border border-violet-400/15 bg-violet-500/[0.07] px-4 text-xs font-black text-violet-200 transition hover:border-violet-400/30 hover:bg-violet-500/10 sm:flex-none"
               >
                 Support
               </Link>
@@ -463,85 +331,63 @@ export default function AdminSettingsPage() {
           </div>
         </header>
 
-        {/* ====================================================
-            STATUS SUMMARY
-        ==================================================== */}
+        {/* ======================================================
+            SYSTEM OVERVIEW
+        ====================================================== */}
 
-        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <StatusCard
-            label="System"
-            value={
-              maintenance
-                ? "Maintenance"
-                : "Operational"
-            }
-            description={
-              systemStatus.description
-            }
-            tone={
-              maintenance
-                ? "amber"
-                : "green"
-            }
-          />
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <div>
+              <p className="text-[9px] font-black uppercase tracking-[0.2em] text-white/20">
+                Live configuration
+              </p>
 
-          <StatusCard
-            label="Registrations"
-            value={
-              registrationEnabled
-                ? "Enabled"
-                : "Disabled"
-            }
-            description="New account creation"
-            tone={
-              registrationEnabled
-                ? "green"
-                : "neutral"
-            }
-          />
+              <p className="mt-1 text-xs font-bold text-white/40">
+                Current platform state
+              </p>
+            </div>
+          </div>
 
-          <StatusCard
-            label="Deposits"
-            value={
-              depositsEnabled
-                ? "Enabled"
-                : "Disabled"
-            }
-            description="Wallet funding requests"
-            tone={
-              depositsEnabled
-                ? "green"
-                : "neutral"
-            }
-          />
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <StatusCard
+              label="System"
+              value={maintenance ? "Maintenance" : "Operational"}
+              description={systemStatus.description}
+              tone={maintenance ? "amber" : "green"}
+            />
 
-          <StatusCard
-            label="Withdrawals"
-            value={
-              withdrawalsEnabled
-                ? "Enabled"
-                : "Disabled"
-            }
-            description="User payout requests"
-            tone={
-              withdrawalsEnabled
-                ? "green"
-                : "neutral"
-            }
-          />
+            <StatusCard
+              label="Registration"
+              value={registrationEnabled ? "Enabled" : "Disabled"}
+              description="New account creation"
+              tone={registrationEnabled ? "green" : "neutral"}
+            />
+
+            <StatusCard
+              label="Deposits"
+              value={depositsEnabled ? "Enabled" : "Disabled"}
+              description="Wallet funding requests"
+              tone={depositsEnabled ? "green" : "neutral"}
+            />
+
+            <StatusCard
+              label="Withdrawals"
+              value={withdrawalsEnabled ? "Enabled" : "Disabled"}
+              description="Payout requests"
+              tone={withdrawalsEnabled ? "green" : "neutral"}
+            />
+          </div>
         </section>
 
-        {/* ====================================================
+        {/* ======================================================
             FEEDBACK
-        ==================================================== */}
+        ====================================================== */}
 
         {error && (
           <Alert
             type="error"
             message={error}
-            onClose={() =>
-              setError("")
-            }
+            onClose={() => setError("")}
           />
         )}
 
@@ -549,28 +395,22 @@ export default function AdminSettingsPage() {
           <Alert
             type="success"
             message={success}
-            onClose={() =>
-              setSuccess("")
-            }
+            onClose={() => setSuccess("")}
           />
         )}
 
-        {/* ====================================================
-            FORM
-        ==================================================== */}
+        {/* ======================================================
+            SETTINGS
+        ====================================================== */}
 
-        <form
-          onSubmit={handleSubmit}
-          className="mt-6 space-y-5"
-        >
-          {/* ==================================================
-              GENERAL
-          ================================================== */}
+        <form onSubmit={handleSubmit} className="mt-7 space-y-5">
+          {/* GENERAL */}
 
           <SettingsSection
+            icon="◈"
             eyebrow="General"
-            title="Application information"
-            description="Basic identity and support details used across PayNova."
+            title="Application identity"
+            description="The basic information users associate with your PayNova platform."
           >
             <div className="grid gap-4 md:grid-cols-2">
               <InputField
@@ -586,7 +426,7 @@ export default function AdminSettingsPage() {
                 type="email"
                 value={supportEmail}
                 onChange={setSupportEmail}
-                placeholder="support@example.com"
+                placeholder="support@paynova.com"
                 disabled={saving}
               />
 
@@ -600,27 +440,26 @@ export default function AdminSettingsPage() {
             </div>
           </SettingsSection>
 
-          {/* ==================================================
-              SYSTEM
-          ================================================== */}
+          {/* MAINTENANCE */}
 
           <SettingsSection
+            icon="◉"
             eyebrow="System"
-            title="Maintenance mode"
-            description="Temporarily restrict normal user activity while important maintenance is being performed."
+            title="Platform availability"
+            description="Control whether PayNova is available for normal user activity."
           >
             <div className="space-y-5">
               <div
                 className={[
-                  "rounded-[22px] border p-4 sm:p-5",
+                  "rounded-[22px] border p-4 transition sm:p-5",
                   maintenance
-                    ? "border-amber-400/20 bg-amber-500/[0.07]"
-                    : "border-white/10 bg-black/[0.08]",
+                    ? "border-amber-400/20 bg-amber-500/[0.06]"
+                    : "border-white/10 bg-white/[0.015]",
                 ].join(" ")}
               >
                 <Toggle
-                  label="Enable maintenance mode"
-                  description="Users will be prevented from using the platform while maintenance mode is active."
+                  label="Maintenance mode"
+                  description="Temporarily restrict normal platform activity while maintenance is being performed."
                   checked={maintenance}
                   onChange={setMaintenance}
                   tone="amber"
@@ -628,15 +467,27 @@ export default function AdminSettingsPage() {
               </div>
 
               {maintenance && (
-                <div className="rounded-[22px] border border-amber-400/20 bg-amber-500/[0.05] p-4">
+                <div className="rounded-[22px] border border-amber-400/15 bg-amber-500/[0.035] p-4 sm:p-5">
+                  <div className="mb-4 flex items-center gap-3">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-400/10 text-sm font-black text-amber-300">
+                      !
+                    </div>
+
+                    <div>
+                      <p className="text-xs font-black text-amber-200/80">
+                        Maintenance notice
+                      </p>
+
+                      <p className="mt-0.5 text-[10px] text-amber-100/30">
+                        This message can be shown to affected users.
+                      </p>
+                    </div>
+                  </div>
+
                   <TextareaField
                     label="Maintenance message"
-                    value={
-                      maintenanceMessage
-                    }
-                    onChange={
-                      setMaintenanceMessage
-                    }
+                    value={maintenanceMessage}
+                    onChange={setMaintenanceMessage}
                     placeholder="PayNova is currently undergoing maintenance. Please check back shortly."
                     disabled={saving}
                   />
@@ -645,69 +496,55 @@ export default function AdminSettingsPage() {
             </div>
           </SettingsSection>
 
-          {/* ==================================================
-              USERS
-          ================================================== */}
+          {/* USERS */}
 
           <SettingsSection
+            icon="◎"
             eyebrow="Users"
-            title="User access"
-            description="Control registration and account verification behavior."
+            title="Access & verification"
+            description="Define how new users enter and activate the platform."
           >
             <div className="divide-y divide-white/[0.07]">
               <Toggle
                 label="Allow new registrations"
-                description="Allow new users to create PayNova accounts."
-                checked={
-                  registrationEnabled
-                }
-                onChange={
-                  setRegistrationEnabled
-                }
+                description="Allow visitors to create new PayNova accounts."
+                checked={registrationEnabled}
+                onChange={setRegistrationEnabled}
                 tone="green"
               />
 
               <Toggle
                 label="Require email verification"
-                description="Require users to verify their email address before their account can become fully active."
-                checked={
-                  emailVerificationRequired
-                }
-                onChange={
-                  setEmailVerificationRequired
-                }
+                description="Require users to verify their email before their account becomes fully active."
+                checked={emailVerificationRequired}
+                onChange={setEmailVerificationRequired}
                 tone="green"
               />
             </div>
           </SettingsSection>
 
-          {/* ==================================================
-              DEPOSIT ACCOUNT
-          ================================================== */}
+          {/* DEPOSIT ACCOUNT */}
 
           <SettingsSection
+            icon="₦"
             eyebrow="Wallet funding"
             title="Deposit account"
-            description="Configure the bank account users see when creating a wallet deposit."
+            description="Configure the bank account users receive when funding their PayNova wallets."
           >
             <div className="space-y-5">
               <div
                 className={[
-                  "rounded-[22px] border p-4 sm:p-5",
+                  "rounded-[22px] border p-4 transition sm:p-5",
                   depositAccountActive
-                    ? "border-emerald-400/20 bg-emerald-500/[0.06]"
-                    : "border-white/10 bg-black/[0.08]",
+                    ? "border-emerald-400/20 bg-emerald-500/[0.055]"
+                    : "border-white/10 bg-white/[0.015]",
                 ].join(" ")}
               >
                 <Toggle
-                  label="Make deposit account active"
-                  description="Users can see and use this account when funding their wallets."
-                  checked={
-                    depositAccountActive
-                  }
-                  onChange={
-                    setDepositAccountActive
-                  }
+                  label="Deposit account active"
+                  description="Allow users to view and use this account when making wallet deposits."
+                  checked={depositAccountActive}
+                  onChange={setDepositAccountActive}
                   tone="green"
                 />
               </div>
@@ -715,24 +552,16 @@ export default function AdminSettingsPage() {
               <div className="grid gap-4 md:grid-cols-2">
                 <InputField
                   label="Bank name"
-                  value={
-                    depositBankName
-                  }
-                  onChange={
-                    setDepositBankName
-                  }
+                  value={depositBankName}
+                  onChange={setDepositBankName}
                   placeholder="e.g. Opay"
                   disabled={saving}
                 />
 
                 <InputField
                   label="Account name"
-                  value={
-                    depositAccountName
-                  }
-                  onChange={
-                    setDepositAccountName
-                  }
+                  value={depositAccountName}
+                  onChange={setDepositAccountName}
                   placeholder="PayNova Technologies"
                   disabled={saving}
                 />
@@ -740,12 +569,8 @@ export default function AdminSettingsPage() {
                 <div className="md:col-span-2">
                   <InputField
                     label="Account number"
-                    value={
-                      depositAccountNumber
-                    }
-                    onChange={
-                      setDepositAccountNumber
-                    }
+                    value={depositAccountNumber}
+                    onChange={setDepositAccountNumber}
                     placeholder="0123456789"
                     inputMode="numeric"
                     disabled={saving}
@@ -753,55 +578,49 @@ export default function AdminSettingsPage() {
                 </div>
               </div>
 
-              <div className="rounded-[22px] border border-white/10 bg-black/[0.08] p-4">
-                <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+              <div className="overflow-hidden rounded-[22px] border border-white/10 bg-black/15">
+                <div className="flex flex-col gap-3 border-b border-white/[0.07] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
                   <div>
-                    <p className="text-[9px] font-black uppercase tracking-[0.15em] text-violet-300">
+                    <p className="text-[9px] font-black uppercase tracking-[0.18em] text-violet-300">
                       User-facing preview
                     </p>
 
-                    <p className="mt-1 text-[10px] text-white/20">
-                      This is the information users can reference when
-                      funding their wallets.
+                    <p className="mt-1 text-[10px] leading-5 text-white/20">
+                      Preview the account information users will see.
                     </p>
                   </div>
 
-                  <span
-                    className={[
-                      "w-fit rounded-full border px-2.5 py-1 text-[8px] font-black uppercase tracking-[0.1em]",
+                  <StatusPill
+                    label={
                       depositAccountActive
-                        ? "border-emerald-400/20 bg-emerald-400/10 text-emerald-300"
-                        : "border-white/10 bg-white/[0.04] text-white/25",
-                    ].join(" ")}
-                  >
-                    {depositAccountActive
-                      ? "Visible"
-                      : "Inactive"}
-                  </span>
+                        ? "Visible to users"
+                        : "Inactive"
+                    }
+                    tone={
+                      depositAccountActive
+                        ? "green"
+                        : "neutral"
+                    }
+                  />
                 </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="grid gap-px bg-white/[0.06] sm:grid-cols-3">
                   <PreviewValue
                     label="Bank"
-                    value={
-                      depositBankName ||
-                      "Not configured"
-                    }
+                    value={depositBankName || "Not configured"}
                   />
 
                   <PreviewValue
                     label="Account name"
                     value={
-                      depositAccountName ||
-                      "Not configured"
+                      depositAccountName || "Not configured"
                     }
                   />
 
                   <PreviewValue
                     label="Account number"
                     value={
-                      depositAccountNumber ||
-                      "Not configured"
+                      depositAccountNumber || "Not configured"
                     }
                   />
                 </div>
@@ -809,175 +628,153 @@ export default function AdminSettingsPage() {
             </div>
           </SettingsSection>
 
-          {/* ==================================================
-              WALLET CONTROLS
-          ================================================== */}
+          {/* WALLET */}
 
           <SettingsSection
+            icon="◇"
             eyebrow="Wallet"
-            title="Wallet controls"
-            description="Enable or disable financial operations across the platform."
+            title="Transaction controls"
+            description="Control whether users can fund and withdraw from their PayNova wallets."
           >
             <div className="divide-y divide-white/[0.07]">
               <Toggle
                 label="Enable deposits"
-                description="Allow users to submit new wallet deposit requests."
-                checked={
-                  depositsEnabled
-                }
-                onChange={
-                  setDepositsEnabled
-                }
+                description="Allow users to submit new wallet funding requests."
+                checked={depositsEnabled}
+                onChange={setDepositsEnabled}
                 tone="green"
               />
 
               <Toggle
                 label="Enable withdrawals"
                 description="Allow users to submit new withdrawal requests."
-                checked={
-                  withdrawalsEnabled
-                }
-                onChange={
-                  setWithdrawalsEnabled
-                }
+                checked={withdrawalsEnabled}
+                onChange={setWithdrawalsEnabled}
                 tone="green"
               />
             </div>
 
-            {depositsEnabled &&
-              !depositAccountActive && (
-                <div className="mt-5 rounded-[20px] border border-amber-400/20 bg-amber-500/[0.06] p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-sm font-black text-amber-300">
-                      !
-                    </div>
-
-                    <div>
-                      <p className="text-xs font-black text-amber-300">
-                        Deposit configuration warning
-                      </p>
-
-                      <p className="mt-1 text-[10px] leading-5 text-amber-200/45">
-                        Deposits are enabled but the deposit account is
-                        inactive. Activate a valid deposit account before
-                        accepting new funding requests.
-                      </p>
-                    </div>
-                  </div>
+            {depositsEnabled && !depositAccountActive && (
+              <div className="mt-5 flex items-start gap-3 rounded-[20px] border border-amber-400/20 bg-amber-500/[0.055] p-4">
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-sm font-black text-amber-300">
+                  !
                 </div>
-              )}
+
+                <div>
+                  <p className="text-xs font-black text-amber-300">
+                    Action required
+                  </p>
+
+                  <p className="mt-1 text-[10px] leading-5 text-amber-100/40">
+                    Deposits are enabled, but no active deposit
+                    account is configured. Activate a valid account
+                    before accepting deposits.
+                  </p>
+                </div>
+              </div>
+            )}
           </SettingsSection>
 
-          {/* ==================================================
-              WITHDRAWALS
-          ================================================== */}
+          {/* WITHDRAWAL */}
 
           <SettingsSection
+            icon="↗"
             eyebrow="Withdrawals"
             title="Withdrawal rules"
-            description="Configure the minimum amount that users can request."
+            description="Set the minimum amount users can request for a withdrawal."
           >
             <div className="max-w-md">
               <InputField
                 label="Minimum withdrawal"
-                value={
-                  minimumWithdrawal
-                }
-                onChange={
-                  setMinimumWithdrawal
-                }
+                value={minimumWithdrawal}
+                onChange={setMinimumWithdrawal}
                 inputMode="decimal"
                 prefix="₦"
                 disabled={saving}
               />
 
-              <div className="mt-3 rounded-xl border border-white/10 bg-black/[0.08] p-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="text-[9px] font-black uppercase tracking-[0.12em] text-white/20">
-                    Current minimum
-                  </span>
+              <div className="mt-3 flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/[0.02] px-4 py-3">
+                <span className="text-[9px] font-black uppercase tracking-[0.13em] text-white/20">
+                  Current minimum
+                </span>
 
-                  <span className="text-sm font-black text-violet-300">
-                    {formatNaira(
-                      Number(
-                        minimumWithdrawal,
-                      ) || 0,
-                    )}
-                  </span>
-                </div>
+                <span className="text-sm font-black text-violet-300">
+                  {formatNaira(
+                    Number(minimumWithdrawal) || 0,
+                  )}
+                </span>
               </div>
             </div>
           </SettingsSection>
 
-          {/* ==================================================
-              SAVE BAR
-          ================================================== */}
+          {/* SAVE */}
 
-          <div className="sticky bottom-3 z-20">
-            <div className="flex flex-col gap-4 rounded-[24px] border border-white/10 bg-[#111514]/95 p-4 shadow-2xl shadow-black/40 backdrop-blur-xl sm:flex-row sm:items-center sm:justify-between sm:p-5">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span
+          <div className="sticky bottom-3 z-30 pt-2">
+            <div className="overflow-hidden rounded-[24px] border border-white/10 bg-[#101311]/95 shadow-2xl shadow-black/50 backdrop-blur-2xl">
+              <div className="h-px bg-gradient-to-r from-transparent via-violet-400/30 to-transparent" />
+
+              <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <div
                     className={[
-                      "h-2 w-2 rounded-full",
+                      "mt-1 h-2.5 w-2.5 shrink-0 rounded-full",
                       maintenance
-                        ? "bg-amber-400"
-                        : "bg-emerald-400",
+                        ? "bg-amber-400 shadow-lg shadow-amber-400/40"
+                        : "bg-emerald-400 shadow-lg shadow-emerald-400/40",
                     ].join(" ")}
                   />
 
-                  <p className="text-xs font-black text-white/75">
-                    System configuration
-                  </p>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-white/75">
+                      Configuration ready
+                    </p>
+
+                    <p className="mt-1 text-[10px] leading-5 text-white/25">
+                      Save your changes to apply the updated
+                      configuration across PayNova.
+                    </p>
+                  </div>
                 </div>
 
-                <p className="mt-1 text-[10px] leading-5 text-white/25">
-                  Save your changes to apply this configuration across
-                  PayNova.
-                </p>
+                <button
+                  type="submit"
+                  disabled={saving}
+                  className="inline-flex min-h-12 w-full shrink-0 items-center justify-center rounded-xl bg-violet-500 px-6 text-xs font-black text-white shadow-lg shadow-violet-500/20 transition hover:-translate-y-0.5 hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                >
+                  {saving ? (
+                    <>
+                      <span className="mr-2 h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      Save changes
+                      <span className="ml-2 text-sm">→</span>
+                    </>
+                  )}
+                </button>
               </div>
-
-              <button
-                type="submit"
-                disabled={saving}
-                className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-xl bg-violet-500 px-6 text-xs font-black text-white shadow-lg shadow-violet-500/20 transition hover:-translate-y-0.5 hover:bg-violet-400 disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                {saving
-                  ? "Saving changes..."
-                  : "Save settings"}
-
-                {!saving && (
-                  <span
-                    className="ml-2 text-sm"
-                    aria-hidden="true"
-                  >
-                    →
-                  </span>
-                )}
-              </button>
             </div>
           </div>
         </form>
 
-        {/* ====================================================
-            FOOTER
-        ==================================================== */}
+        {/* FOOTER */}
 
-        <footer className="flex flex-col gap-3 py-8 sm:flex-row sm:items-center sm:justify-between">
+        <footer className="flex flex-col gap-4 py-10 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="text-[10px] font-black text-white/30">
-              PayNova Admin
+              PayNova Administration
             </p>
 
             <p className="mt-1 text-[9px] text-white/15">
-              Platform configuration center
+              Secure platform configuration
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2">
             <Link
               href="/admin/support"
-              className="rounded-xl border border-white/10 bg-white/[0.035] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
+              className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-2.5 text-[10px] font-black text-white/35 transition hover:bg-white/[0.06] hover:text-white"
             >
               Support
             </Link>
@@ -1000,35 +797,43 @@ export default function AdminSettingsPage() {
 ============================================================ */
 
 function SettingsSection({
+  icon,
   eyebrow,
   title,
   description,
   children,
 }: {
+  icon: string;
   eyebrow: string;
   title: string;
   description: string;
   children: React.ReactNode;
 }) {
   return (
-    <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.035] shadow-[0_18px_55px_rgba(0,0,0,0.05)]">
+    <section className="overflow-hidden rounded-[28px] border border-white/10 bg-white/[0.032] shadow-[0_20px_70px_rgba(0,0,0,0.12)]">
       <div className="border-b border-white/[0.07] px-5 py-5 sm:px-7 sm:py-6">
-        <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
-          {eyebrow}
-        </p>
+        <div className="flex items-start gap-4">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-violet-400/15 bg-violet-500/[0.07] text-sm font-black text-violet-300">
+            {icon}
+          </div>
 
-        <h2 className="mt-2 text-lg font-black tracking-tight text-white/85 sm:text-xl">
-          {title}
-        </h2>
+          <div className="min-w-0">
+            <p className="text-[9px] font-black uppercase tracking-[0.2em] text-violet-300">
+              {eyebrow}
+            </p>
 
-        <p className="mt-1 max-w-2xl text-[10px] leading-5 text-white/25">
-          {description}
-        </p>
+            <h2 className="mt-1.5 text-lg font-black tracking-tight text-white/90 sm:text-xl">
+              {title}
+            </h2>
+
+            <p className="mt-1 max-w-2xl text-[10px] leading-5 text-white/25">
+              {description}
+            </p>
+          </div>
+        </div>
       </div>
 
-      <div className="p-5 sm:p-7">
-        {children}
-      </div>
+      <div className="p-5 sm:p-7">{children}</div>
     </section>
   );
 }
@@ -1049,9 +854,7 @@ function InputField({
 }: {
   label: string;
   value: string;
-  onChange: (
-    value: string,
-  ) => void;
+  onChange: (value: string) => void;
   placeholder?: string;
   type?: string;
   inputMode?: React.HTMLAttributes<HTMLInputElement>["inputMode"];
@@ -1060,7 +863,7 @@ function InputField({
 }) {
   return (
     <label className="block">
-      <span className="text-[9px] font-black uppercase tracking-[0.12em] text-white/30">
+      <span className="text-[9px] font-black uppercase tracking-[0.13em] text-white/30">
         {label}
       </span>
 
@@ -1074,23 +877,17 @@ function InputField({
         <input
           type={type}
           value={value}
-          onChange={(event) =>
-            onChange(
-              event.target.value,
-            )
-          }
-          placeholder={
-            placeholder
-          }
-          inputMode={
-            inputMode
-          }
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          inputMode={inputMode}
           disabled={disabled}
           className={[
-            "min-h-12 w-full rounded-xl border border-white/10 bg-black/15 text-sm font-semibold text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:bg-black/20 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50",
-            prefix
-              ? "pl-9 pr-4"
-              : "px-4",
+            "min-h-12 w-full rounded-xl border border-white/10 bg-black/20 text-sm font-semibold text-white outline-none transition",
+            "placeholder:text-white/15",
+            "hover:border-white/15",
+            "focus:border-violet-400/40 focus:bg-black/30 focus:ring-4 focus:ring-violet-500/[0.08]",
+            "disabled:cursor-not-allowed disabled:opacity-50",
+            prefix ? "pl-9 pr-4" : "px-4",
           ].join(" ")}
         />
       </div>
@@ -1111,31 +908,23 @@ function TextareaField({
 }: {
   label: string;
   value: string;
-  onChange: (
-    value: string,
-  ) => void;
+  onChange: (value: string) => void;
   placeholder?: string;
   disabled?: boolean;
 }) {
   return (
     <label className="block">
-      <span className="text-[9px] font-black uppercase tracking-[0.12em] text-white/30">
+      <span className="text-[9px] font-black uppercase tracking-[0.13em] text-white/30">
         {label}
       </span>
 
       <textarea
         value={value}
-        onChange={(event) =>
-          onChange(
-            event.target.value,
-          )
-        }
-        placeholder={
-          placeholder
-        }
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
         rows={4}
         disabled={disabled}
-        className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/15 px-4 py-3 text-sm font-medium leading-6 text-white outline-none transition placeholder:text-white/20 focus:border-violet-400/40 focus:bg-black/20 focus:ring-4 focus:ring-violet-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-2 w-full resize-y rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm font-medium leading-6 text-white outline-none transition placeholder:text-white/15 focus:border-violet-400/40 focus:ring-4 focus:ring-violet-500/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
       />
     </label>
   );
@@ -1154,15 +943,15 @@ function Toggle({
 }: ToggleProps) {
   const activeClasses =
     tone === "amber"
-      ? "bg-amber-500"
+      ? "bg-amber-500 shadow-lg shadow-amber-500/20"
       : tone === "red"
-        ? "bg-red-500"
-        : "bg-emerald-500";
+        ? "bg-red-500 shadow-lg shadow-red-500/20"
+        : "bg-emerald-500 shadow-lg shadow-emerald-500/20";
 
   return (
     <div className="flex items-center justify-between gap-5 py-1">
       <div className="min-w-0">
-        <p className="text-sm font-black text-white/75">
+        <p className="text-sm font-black text-white/80">
           {label}
         </p>
 
@@ -1175,26 +964,58 @@ function Toggle({
         type="button"
         role="switch"
         aria-checked={checked}
-        onClick={() =>
-          onChange(!checked)
-        }
+        onClick={() => onChange(!checked)}
         className={[
-          "relative h-7 w-12 shrink-0 rounded-full p-1 transition",
-          checked
-            ? activeClasses
-            : "bg-white/10",
+          "relative h-7 w-12 shrink-0 rounded-full p-1 transition-all",
+          checked ? activeClasses : "bg-white/10",
         ].join(" ")}
       >
         <span
           className={[
-            "block h-5 w-5 rounded-full bg-white shadow-sm transition",
-            checked
-              ? "translate-x-5"
-              : "translate-x-0",
+            "block h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
+            checked ? "translate-x-5" : "translate-x-0",
           ].join(" ")}
         />
       </button>
     </div>
+  );
+}
+
+/* ============================================================
+   STATUS PILL
+============================================================ */
+
+function StatusPill({
+  label,
+  tone,
+}: {
+  label: string;
+  tone: "violet" | "green" | "amber" | "neutral";
+}) {
+  const classes = {
+    violet:
+      "border-violet-400/20 bg-violet-500/[0.08] text-violet-300",
+    green:
+      "border-emerald-400/20 bg-emerald-500/[0.07] text-emerald-300",
+    amber:
+      "border-amber-400/20 bg-amber-500/[0.07] text-amber-300",
+    neutral:
+      "border-white/10 bg-white/[0.035] text-white/30",
+  };
+
+  return (
+    <span
+      className={[
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[8px] font-black uppercase tracking-[0.13em]",
+        classes[tone],
+      ].join(" ")}
+    >
+      {tone !== "neutral" && (
+        <span className="h-1.5 w-1.5 rounded-full bg-current" />
+      )}
+
+      {label}
+    </span>
   );
 }
 
@@ -1210,8 +1031,8 @@ function PreviewValue({
   value: string;
 }) {
   return (
-    <div className="min-w-0 rounded-xl border border-white/10 bg-black/[0.08] p-3">
-      <p className="text-[8px] font-black uppercase tracking-[0.12em] text-white/20">
+    <div className="min-w-0 bg-[#0c100e] p-4 sm:p-5">
+      <p className="text-[8px] font-black uppercase tracking-[0.13em] text-white/20">
         {label}
       </p>
 
@@ -1238,22 +1059,21 @@ function StatusCard({
   tone: SettingTone;
 }) {
   const classes = {
-  default: "bg-gray-100 text-gray-500",
-  neutral: "bg-gray-100 text-gray-500",
-  green: "bg-emerald-400/10 text-emerald-300",
-  amber: "bg-amber-400/10 text-amber-300",
-  red: "bg-red-400/10 text-red-300",
-}[tone];
+    neutral: "bg-white/[0.04] text-white/30",
+    green: "bg-emerald-400/10 text-emerald-300",
+    amber: "bg-amber-400/10 text-amber-300",
+    red: "bg-red-400/10 text-red-300",
+  };
 
   return (
-    <div className="rounded-[24px] border border-white/10 bg-white/[0.035] p-5 transition hover:border-white/15 hover:bg-white/[0.05]">
+    <div className="group rounded-[24px] border border-white/10 bg-white/[0.032] p-5 transition hover:-translate-y-0.5 hover:border-white/15 hover:bg-white/[0.045]">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/30">
+          <p className="text-[9px] font-black uppercase tracking-[0.17em] text-white/25">
             {label}
           </p>
 
-          <p className="mt-3 truncate text-lg font-black tracking-tight text-white/80">
+          <p className="mt-3 truncate text-lg font-black tracking-tight text-white/85">
             {value}
           </p>
 
@@ -1263,7 +1083,10 @@ function StatusCard({
         </div>
 
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black ${classes}`}
+          className={[
+            "flex h-10 w-10 shrink-0 items-center justify-center rounded-xl",
+            classes[tone],
+          ].join(" ")}
         >
           <span className="h-2 w-2 rounded-full bg-current" />
         </div>
@@ -1285,53 +1108,50 @@ function Alert({
   message: string;
   onClose: () => void;
 }) {
-  const isSuccess =
-    type === "success";
+  const successType = type === "success";
 
   return (
     <div
       className={[
         "mt-5 flex items-start gap-3 rounded-[22px] border p-4",
-        isSuccess
-          ? "border-emerald-400/20 bg-emerald-500/[0.07]"
-          : "border-red-400/20 bg-red-500/[0.07]",
+        successType
+          ? "border-emerald-400/20 bg-emerald-500/[0.06]"
+          : "border-red-400/20 bg-red-500/[0.06]",
       ].join(" ")}
-      role={
-        isSuccess
-          ? "status"
-          : "alert"
-      }
+      role={successType ? "status" : "alert"}
     >
       <div
         className={[
           "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-sm font-black",
-          isSuccess
+          successType
             ? "bg-emerald-400/10 text-emerald-300"
             : "bg-red-400/10 text-red-300",
         ].join(" ")}
       >
-        {isSuccess ? "✓" : "!"}
+        {successType ? "✓" : "!"}
       </div>
 
       <div className="min-w-0 flex-1">
         <p
-          className={`text-xs font-black ${
-            isSuccess
+          className={[
+            "text-xs font-black",
+            successType
               ? "text-emerald-300"
-              : "text-red-300"
-          }`}
+              : "text-red-300",
+          ].join(" ")}
         >
-          {isSuccess
+          {successType
             ? "Settings saved"
-            : "Settings update failed"}
+            : "Unable to save settings"}
         </p>
 
         <p
-          className={`mt-1 break-words text-[11px] leading-5 ${
-            isSuccess
-              ? "text-emerald-200/55"
-              : "text-red-200/55"
-          }`}
+          className={[
+            "mt-1 break-words text-[11px] leading-5",
+            successType
+              ? "text-emerald-200/50"
+              : "text-red-200/50",
+          ].join(" ")}
         >
           {message}
         </p>
@@ -1340,8 +1160,8 @@ function Alert({
       <button
         type="button"
         onClick={onClose}
-        className="text-lg font-bold text-white/25 transition hover:text-white/70"
         aria-label="Dismiss notification"
+        className="text-lg font-bold text-white/20 transition hover:text-white/70"
       >
         ×
       </button>
@@ -1355,18 +1175,16 @@ function Alert({
 
 function SettingsSkeleton() {
   return (
-    <main className="min-h-screen overflow-hidden bg-[#080b0a] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="mx-auto max-w-[1400px] animate-pulse">
+    <main className="min-h-screen bg-[#070908] px-4 py-8 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1380px] animate-pulse">
         <div className="h-4 w-32 rounded bg-white/[0.06]" />
 
-        <div className="mt-8 h-10 w-64 rounded-xl bg-white/[0.06]" />
+        <div className="mt-8 h-12 w-60 rounded-xl bg-white/[0.06]" />
 
-        <div className="mt-3 h-4 w-full max-w-2xl rounded bg-white/[0.04]" />
+        <div className="mt-4 h-4 w-full max-w-2xl rounded bg-white/[0.04]" />
 
         <div className="mt-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({
-            length: 4,
-          }).map((_, index) => (
+          {Array.from({ length: 4 }).map((_, index) => (
             <div
               key={index}
               className="h-28 rounded-[24px] border border-white/10 bg-white/[0.035]"
@@ -1374,17 +1192,15 @@ function SettingsSkeleton() {
           ))}
         </div>
 
-        <div className="mt-6 space-y-5">
-          {Array.from({
-            length: 5,
-          }).map((_, index) => (
+        <div className="mt-7 space-y-5">
+          {Array.from({ length: 5 }).map((_, index) => (
             <div
               key={index}
               className="rounded-[28px] border border-white/10 bg-white/[0.035] p-6"
             >
-              <div className="h-3 w-24 rounded bg-white/[0.06]" />
+              <div className="h-10 w-10 rounded-xl bg-white/[0.06]" />
 
-              <div className="mt-3 h-6 w-48 rounded bg-white/[0.05]" />
+              <div className="mt-5 h-5 w-48 rounded bg-white/[0.05]" />
 
               <div className="mt-2 h-3 w-80 max-w-full rounded bg-white/[0.04]" />
 
@@ -1405,21 +1221,13 @@ function SettingsSkeleton() {
    CURRENCY
 ============================================================ */
 
-function formatNaira(
-  amount: number,
-) {
-  const value =
-    Number.isFinite(amount)
-      ? amount
-      : 0;
+function formatNaira(amount: number) {
+  const value = Number.isFinite(amount) ? amount : 0;
 
-  return new Intl.NumberFormat(
-    "en-NG",
-    {
-      style: "currency",
-      currency: "NGN",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    },
-  ).format(value);
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(value);
 }

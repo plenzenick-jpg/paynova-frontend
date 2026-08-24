@@ -63,37 +63,37 @@ const managementNavigation: NavigationItem[] = [
     label: "Wallets",
     href: "/admin/wallets",
     icon: "wallet",
-    description: "Manage user balances",
+    description: "Manage balances",
   },
   {
     label: "Deposits",
     href: "/admin/deposits",
     icon: "deposit",
-    description: "Review funding requests",
+    description: "Review funding",
   },
   {
     label: "Withdrawals",
     href: "/admin/withdrawals",
     icon: "withdrawal",
-    description: "Review payout requests",
+    description: "Review payouts",
   },
   {
     label: "Investments",
     href: "/admin/investments",
     icon: "investment",
-    description: "Manage investment plans",
+    description: "Manage investments",
   },
   {
     label: "Tasks",
     href: "/admin/tasks",
     icon: "tasks",
-    description: "Manage task marketplace",
+    description: "Task marketplace",
   },
   {
     label: "Support",
     href: "/admin/support",
     icon: "support",
-    description: "Manage support tickets",
+    description: "Support tickets",
   },
 ];
 
@@ -107,7 +107,7 @@ const systemNavigation: NavigationItem[] = [
 ];
 
 /* ============================================================
-   APP ICON
+   ICONS
 ============================================================ */
 
 function AppIcon({
@@ -135,34 +135,10 @@ function AppIcon({
     case "dashboard":
       return (
         <svg {...common}>
-          <rect
-            x="3"
-            y="3"
-            width="7"
-            height="7"
-            rx="1.5"
-          />
-          <rect
-            x="14"
-            y="3"
-            width="7"
-            height="7"
-            rx="1.5"
-          />
-          <rect
-            x="3"
-            y="14"
-            width="7"
-            height="7"
-            rx="1.5"
-          />
-          <rect
-            x="14"
-            y="14"
-            width="7"
-            height="7"
-            rx="1.5"
-          />
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
         </svg>
       );
 
@@ -223,13 +199,7 @@ function AppIcon({
     case "tasks":
       return (
         <svg {...common}>
-          <rect
-            x="5"
-            y="3"
-            width="14"
-            height="18"
-            rx="2"
-          />
+          <rect x="5" y="3" width="14" height="18" rx="2" />
           <path d="M9 8h6" />
           <path d="M9 12h6" />
           <path d="m9 16 1.5 1.5L14 14" />
@@ -249,11 +219,7 @@ function AppIcon({
     case "settings":
       return (
         <svg {...common}>
-          <circle
-            cx="12"
-            cy="12"
-            r="3"
-          />
+          <circle cx="12" cy="12" r="3" />
           <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-1.7 1.7-.06-.06A1.7 1.7 0 0 0 16.16 18a1.7 1.7 0 0 0-1.16 1.61V19.7h-2.4v-.09A1.7 1.7 0 0 0 11.44 18a1.7 1.7 0 0 0-1.88.34l-.06.06-1.7-1.7.06-.06A1.7 1.7 0 0 0 8.2 15a1.7 1.7 0 0 0-1.61-1.16H6.5v-2.4h.09A1.7 1.7 0 0 0 8.2 10a1.7 1.7 0 0 0-.34-1.88L7.8 8.06l1.7-1.7.06.06A1.7 1.7 0 0 0 10.56 6a1.7 1.7 0 0 0 1.16-1.61V4.3h2.4v.09A1.7 1.7 0 0 0 15.84 6a1.7 1.7 0 0 0 1.88-.34l.06-.06 1.7 1.7-.06.06A1.7 1.7 0 0 0 19.8 10a1.7 1.7 0 0 0 1.61 1.16h.09v2.4h-.09A1.7 1.7 0 0 0 19.4 15Z" />
         </svg>
       );
@@ -297,25 +263,29 @@ function AppIcon({
 }
 
 /* ============================================================
-   PAYNOVA MARK
+   PAYNOVA BRAND MARK
 ============================================================ */
 
-function PayNovaMark() {
+function PayNovaMark({
+  compact = false,
+}: {
+  compact?: boolean;
+}) {
   return (
-    <div className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-[13px] bg-gradient-to-br from-[#635BFF] via-[#5B54F5] to-[#4338CA] shadow-lg shadow-[#635BFF]/20">
-      <div
-        className="absolute -right-2 -top-2 h-7 w-7 rounded-full bg-white/15 blur-md"
-        aria-hidden="true"
-      />
-
-      <div
-        className="absolute -bottom-3 -left-3 h-8 w-8 rounded-full bg-blue-400/15 blur-md"
-        aria-hidden="true"
-      />
+    <div
+      className={[
+        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-[14px] bg-gradient-to-br from-[#766CFF] via-[#635BFF] to-[#4338CA] shadow-[0_10px_25px_rgba(99,91,255,0.22)]",
+        compact
+          ? "h-10 w-10"
+          : "h-11 w-11",
+      ].join(" ")}
+    >
+      <div className="absolute -right-3 -top-3 h-8 w-8 rounded-full bg-white/15 blur-md" />
+      <div className="absolute -bottom-4 -left-3 h-9 w-9 rounded-full bg-blue-400/20 blur-md" />
 
       <svg
-        width="21"
-        height="21"
+        width={compact ? 20 : 22}
+        height={compact ? 20 : 22}
         viewBox="0 0 24 24"
         fill="none"
         aria-hidden="true"
@@ -347,6 +317,26 @@ function PayNovaMark() {
 }
 
 /* ============================================================
+   SECTION LABEL
+============================================================ */
+
+function SectionLabel({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="mb-3 flex items-center gap-3 px-2">
+      <span className="text-[8px] font-black uppercase tracking-[0.2em] text-slate-400">
+        {children}
+      </span>
+
+      <span className="h-px flex-1 bg-slate-100" />
+    </div>
+  );
+}
+
+/* ============================================================
    NAVIGATION LINK
 ============================================================ */
 
@@ -363,39 +353,55 @@ function NavigationLink({
     <Link
       href={item.href}
       onClick={onClick}
-      aria-current={
-        active ? "page" : undefined
-      }
+      aria-current={active ? "page" : undefined}
       className={[
-        "group relative flex items-center gap-3 rounded-[15px] px-3 py-2.5 text-[12px] font-black transition-all duration-200",
+        "group relative flex min-h-[52px] items-center gap-3 rounded-[16px] px-3 transition-all duration-200",
         active
-          ? "bg-[#635BFF]/10 text-[#635BFF]"
+          ? "bg-[#635BFF]/[0.09] text-[#635BFF]"
           : "text-slate-500 hover:bg-slate-50 hover:text-slate-950",
       ].join(" ")}
     >
       {active && (
-        <span className="absolute left-0 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-[#635BFF]" />
+        <span className="absolute left-0 top-1/2 h-7 w-[3px] -translate-y-1/2 rounded-r-full bg-[#635BFF]" />
       )}
 
       <span
         className={[
           "flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] transition-all duration-200",
           active
-            ? "bg-[#635BFF] text-white shadow-md shadow-[#635BFF]/20"
-            : "bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700",
+            ? "bg-[#635BFF] text-white shadow-[0_7px_18px_rgba(99,91,255,0.24)]"
+            : "bg-slate-100 text-slate-500 group-hover:bg-white group-hover:text-slate-800 group-hover:shadow-sm",
         ].join(" ")}
       >
         <AppIcon
           name={item.icon}
           size={17}
-          strokeWidth={
-            active ? 2.2 : 2
-          }
+          strokeWidth={active ? 2.2 : 1.9}
         />
       </span>
 
-      <span className="min-w-0 flex-1 truncate">
-        {item.label}
+      <span className="min-w-0 flex-1">
+        <span
+          className={[
+            "block truncate text-[12px] font-black",
+            active
+              ? "text-[#4F46E5]"
+              : "text-slate-600 group-hover:text-slate-950",
+          ].join(" ")}
+        >
+          {item.label}
+        </span>
+
+        <span
+          className={[
+            "mt-0.5 block truncate text-[8px] font-medium",
+            active
+              ? "text-[#635BFF]/55"
+              : "text-slate-400",
+          ].join(" ")}
+        >
+          {item.description}
+        </span>
       </span>
 
       {active && (
@@ -418,14 +424,13 @@ function AdminIdentity({
   lastName: string;
   role: string;
 }) {
-  const initials =
-    `${firstName?.charAt(0) ?? ""}${lastName?.charAt(0) ?? ""}`
-      .toUpperCase()
-      .trim();
+  const initials = `${firstName?.charAt(0) ?? ""}${lastName?.charAt(0) ?? ""}`
+    .toUpperCase()
+    .trim();
 
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-950 text-xs font-black text-white">
+      <div className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-slate-900 to-slate-700 text-xs font-black text-white shadow-sm">
         {initials || "A"}
 
         <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500" />
@@ -433,8 +438,7 @@ function AdminIdentity({
 
       <div className="min-w-0">
         <p className="truncate text-xs font-black text-slate-900">
-          {firstName}{" "}
-          {lastName}
+          {firstName} {lastName}
         </p>
 
         <p className="mt-0.5 truncate text-[8px] font-black uppercase tracking-[0.13em] text-[#635BFF]">
@@ -446,18 +450,46 @@ function AdminIdentity({
 }
 
 /* ============================================================
-   SECTION LABEL
+   WORKSPACE CARD
 ============================================================ */
 
-function SectionLabel({
-  children,
+function WorkspaceCard({
+  activeSection,
 }: {
-  children: React.ReactNode;
+  activeSection: NavigationItem | null;
 }) {
   return (
-    <p className="mb-3 px-3 text-[8px] font-black uppercase tracking-[0.2em] text-slate-400">
-      {children}
-    </p>
+    <div className="relative mt-7 overflow-hidden rounded-[22px] bg-[#080B16] p-4 text-white shadow-[0_18px_45px_rgba(15,23,42,0.08)]">
+      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#635BFF]/30 blur-3xl" />
+
+      <div className="pointer-events-none absolute -bottom-12 left-8 h-24 w-24 rounded-full bg-blue-500/10 blur-3xl" />
+
+      <div className="relative">
+        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#635BFF]/15 text-[#A5A0FF]">
+          <span className="text-sm font-black">✦</span>
+        </div>
+
+        <p className="mt-4 text-sm font-black">
+          Admin workspace
+        </p>
+
+        <p className="mt-1 text-[9px] font-medium leading-5 text-white/40">
+          Manage PayNova users, wallets,
+          payments, investments, tasks and
+          support operations.
+        </p>
+
+        {activeSection && (
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.7)]" />
+
+            <span className="truncate text-[9px] font-black text-white/55">
+              {activeSection.label}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -466,81 +498,54 @@ function SectionLabel({
 ============================================================ */
 
 export default function AdminNavigation() {
-  const pathname =
-    usePathname();
+  const pathname = usePathname();
+  const router = useRouter();
 
-  const router =
-    useRouter();
+  const [mobileOpen, setMobileOpen] =
+    useState(false);
 
-  const [
-    mobileOpen,
-    setMobileOpen,
-  ] = useState(false);
+  const [profileOpen, setProfileOpen] =
+    useState(false);
 
-  const [
-    profileOpen,
-    setProfileOpen,
-  ] = useState(false);
-
-  const user =
-    getStoredUser();
+  const user = getStoredUser();
 
   const firstName =
-    user?.first_name ||
-    "Admin";
+    user?.first_name || "Admin";
 
   const lastName =
-    user?.last_name ||
-    "";
+    user?.last_name || "";
 
   const role =
-    user?.role ||
-    "ADMIN";
+    user?.role || "ADMIN";
 
-  const activeSection =
-    useMemo(() => {
-      const allItems = [
-        ...managementNavigation,
-        ...systemNavigation,
-      ];
+  const activeSection = useMemo(() => {
+    const allItems = [
+      ...managementNavigation,
+      ...systemNavigation,
+    ];
 
-      return (
-        allItems.find(
-          (item) => {
-            if (
-              item.href ===
-              "/admin"
-            ) {
-              return (
-                pathname ===
-                "/admin"
-              );
-            }
+    return (
+      allItems.find((item) => {
+        if (item.href === "/admin") {
+          return pathname === "/admin";
+        }
 
-            return (
-              pathname === item.href ||
-              pathname.startsWith(
-                `${item.href}/`,
-              )
-            );
-          },
-        ) ?? null
-      );
-    }, [pathname]);
+        return (
+          pathname === item.href ||
+          pathname.startsWith(`${item.href}/`)
+        );
+      }) ?? null
+    );
+  }, [pathname]);
 
-  function isActive(
-    href: string,
-  ) {
+  function isActive(href: string) {
     if (href === "/admin") {
-      return pathname ===
-        "/admin";
+      return pathname === "/admin";
     }
 
     return (
       pathname === href ||
-      pathname.startsWith(
-        `${href}/`,
-      )
+      pathname.startsWith(`${href}/`)
     );
   }
 
@@ -550,9 +555,7 @@ export default function AdminNavigation() {
     setMobileOpen(false);
     setProfileOpen(false);
 
-    router.replace(
-      "/login",
-    );
+    router.replace("/login");
   }
 
   useEffect(() => {
@@ -561,20 +564,14 @@ export default function AdminNavigation() {
   }, [pathname]);
 
   useEffect(() => {
-    if (
-      !mobileOpen &&
-      !profileOpen
-    ) {
+    if (!mobileOpen && !profileOpen) {
       return;
     }
 
     function handleKeyDown(
       event: KeyboardEvent,
     ) {
-      if (
-        event.key ===
-        "Escape"
-      ) {
+      if (event.key === "Escape") {
         setMobileOpen(false);
         setProfileOpen(false);
       }
@@ -591,31 +588,24 @@ export default function AdminNavigation() {
         handleKeyDown,
       );
     };
-  }, [
-    mobileOpen,
-    profileOpen,
-  ]);
+  }, [mobileOpen, profileOpen]);
 
   useEffect(() => {
     if (!mobileOpen) {
-      document.body.style.overflow =
-        "";
-
+      document.body.style.overflow = "";
       return;
     }
 
-    document.body.style.overflow =
-      "hidden";
+    document.body.style.overflow = "hidden";
 
     return () => {
-      document.body.style.overflow =
-        "";
+      document.body.style.overflow = "";
     };
   }, [mobileOpen]);
 
   return (
     <>
-      {/* =====================================================
+      {/* ======================================================
           DESKTOP SIDEBAR
       ====================================================== */}
 
@@ -626,12 +616,12 @@ export default function AdminNavigation() {
           <Link
             href="/admin"
             aria-label="PayNova admin dashboard"
-            className="flex items-center gap-3"
+            className="group flex items-center gap-3"
           >
             <PayNovaMark />
 
             <div className="min-w-0">
-              <p className="text-[19px] font-black tracking-[-0.045em] text-slate-950">
+              <p className="text-[19px] font-black tracking-[-0.045em] text-slate-950 transition group-hover:text-[#635BFF]">
                 PayNova
               </p>
 
@@ -656,13 +646,9 @@ export default function AdminNavigation() {
             {managementNavigation.map(
               (item) => (
                 <NavigationLink
-                  key={
-                    item.href
-                  }
+                  key={item.href}
                   item={item}
-                  active={isActive(
-                    item.href,
-                  )}
+                  active={isActive(item.href)}
                 />
               ),
             )}
@@ -678,58 +664,17 @@ export default function AdminNavigation() {
             {systemNavigation.map(
               (item) => (
                 <NavigationLink
-                  key={
-                    item.href
-                  }
+                  key={item.href}
                   item={item}
-                  active={isActive(
-                    item.href,
-                  )}
+                  active={isActive(item.href)}
                 />
               ),
             )}
           </div>
 
-          {/* WORKSPACE CARD */}
-
-          <div className="relative mt-7 overflow-hidden rounded-[22px] bg-[#080b16] p-4 text-white">
-            <div
-              className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[#635BFF]/30 blur-3xl"
-              aria-hidden="true"
-            />
-
-            <div
-              className="pointer-events-none absolute -bottom-12 left-8 h-24 w-24 rounded-full bg-blue-500/10 blur-3xl"
-              aria-hidden="true"
-            />
-
-            <div className="relative">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#635BFF]/15 text-[#A5A0FF]">
-                <span className="text-sm font-black">
-                  ✦
-                </span>
-              </div>
-
-              <p className="mt-4 text-sm font-black">
-                Admin workspace
-              </p>
-
-              <p className="mt-1 text-[9px] font-medium leading-5 text-white/40">
-                Manage PayNova's users, wallets, payments,
-                investments, tasks and support operations.
-              </p>
-
-              {activeSection && (
-                <div className="mt-4 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-
-                  <span className="truncate text-[9px] font-black text-white/50">
-                    {activeSection.label}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
+          <WorkspaceCard
+            activeSection={activeSection}
+          />
         </nav>
 
         {/* PROFILE */}
@@ -743,19 +688,13 @@ export default function AdminNavigation() {
                   (open) => !open,
                 )
               }
-              aria-expanded={
-                profileOpen
-              }
+              aria-expanded={profileOpen}
               aria-haspopup="menu"
               className="flex w-full items-center gap-3 rounded-[17px] border border-slate-100 bg-slate-50 p-3 text-left transition hover:border-slate-200 hover:bg-slate-100"
             >
               <AdminIdentity
-                firstName={
-                  firstName
-                }
-                lastName={
-                  lastName
-                }
+                firstName={firstName}
+                lastName={lastName}
                 role={role}
               />
 
@@ -782,9 +721,7 @@ export default function AdminNavigation() {
                 <Link
                   href="/admin/settings"
                   onClick={() =>
-                    setProfileOpen(
-                      false,
-                    )
+                    setProfileOpen(false)
                   }
                   className="flex items-center gap-3 rounded-xl px-3 py-3 text-xs font-bold text-slate-700 transition hover:bg-slate-50"
                 >
@@ -800,9 +737,7 @@ export default function AdminNavigation() {
 
                 <button
                   type="button"
-                  onClick={
-                    handleLogout
-                  }
+                  onClick={handleLogout}
                   className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-xs font-bold text-red-600 transition hover:bg-red-50"
                 >
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50">
@@ -820,18 +755,18 @@ export default function AdminNavigation() {
         </div>
       </aside>
 
-      {/* =====================================================
+      {/* ======================================================
           MOBILE HEADER
       ====================================================== */}
 
-      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl lg:hidden">
         <div className="flex h-[68px] items-center justify-between px-4 sm:px-6">
           <Link
             href="/admin"
             aria-label="PayNova admin dashboard"
             className="flex items-center gap-2.5"
           >
-            <PayNovaMark />
+            <PayNovaMark compact />
 
             <div className="min-w-0">
               <p className="text-[18px] font-black tracking-[-0.045em] text-slate-950">
@@ -855,16 +790,14 @@ export default function AdminNavigation() {
               "flex h-10 w-10 items-center justify-center rounded-xl transition-all",
               mobileOpen
                 ? "bg-slate-950 text-white"
-                : "bg-slate-100 text-slate-700",
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200",
             ].join(" ")}
             aria-label={
               mobileOpen
                 ? "Close navigation"
                 : "Open navigation"
             }
-            aria-expanded={
-              mobileOpen
-            }
+            aria-expanded={mobileOpen}
           >
             <AppIcon
               name={
@@ -878,7 +811,7 @@ export default function AdminNavigation() {
         </div>
       </header>
 
-      {/* =====================================================
+      {/* ======================================================
           MOBILE BACKDROP
       ====================================================== */}
 
@@ -887,25 +820,21 @@ export default function AdminNavigation() {
           type="button"
           aria-label="Close admin navigation"
           onClick={() =>
-            setMobileOpen(
-              false,
-            )
+            setMobileOpen(false)
           }
-          className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-sm lg:hidden"
+          className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-sm lg:hidden"
         />
       )}
 
-      {/* =====================================================
+      {/* ======================================================
           MOBILE DRAWER
       ====================================================== */}
 
       <aside
         aria-label="Mobile admin navigation"
-        aria-hidden={
-          !mobileOpen
-        }
+        aria-hidden={!mobileOpen}
         className={[
-          "fixed inset-y-0 right-0 z-[60] flex w-[min(90vw,380px)] flex-col border-l border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden",
+          "fixed inset-y-0 right-0 z-[60] flex w-[min(90vw,390px)] flex-col border-l border-slate-200 bg-white shadow-2xl transition-transform duration-300 ease-out lg:hidden",
           mobileOpen
             ? "translate-x-0"
             : "translate-x-full",
@@ -917,13 +846,11 @@ export default function AdminNavigation() {
           <Link
             href="/admin"
             onClick={() =>
-              setMobileOpen(
-                false,
-              )
+              setMobileOpen(false)
             }
             className="flex items-center gap-3"
           >
-            <PayNovaMark />
+            <PayNovaMark compact />
 
             <div>
               <p className="text-[17px] font-black tracking-[-0.04em] text-slate-950">
@@ -939,9 +866,7 @@ export default function AdminNavigation() {
           <button
             type="button"
             onClick={() =>
-              setMobileOpen(
-                false,
-              )
+              setMobileOpen(false)
             }
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
             aria-label="Close navigation"
@@ -958,18 +883,14 @@ export default function AdminNavigation() {
         <div className="border-b border-slate-100 p-5">
           <div className="rounded-[18px] border border-slate-100 bg-slate-50 p-3.5">
             <AdminIdentity
-              firstName={
-                firstName
-              }
-              lastName={
-                lastName
-              }
+              firstName={firstName}
+              lastName={lastName}
               role={role}
             />
           </div>
         </div>
 
-        {/* NAV */}
+        {/* NAVIGATION */}
 
         <nav
           aria-label="Mobile admin navigation"
@@ -983,17 +904,11 @@ export default function AdminNavigation() {
             {managementNavigation.map(
               (item) => (
                 <NavigationLink
-                  key={
-                    item.href
-                  }
+                  key={item.href}
                   item={item}
-                  active={isActive(
-                    item.href,
-                  )}
+                  active={isActive(item.href)}
                   onClick={() =>
-                    setMobileOpen(
-                      false,
-                    )
+                    setMobileOpen(false)
                   }
                 />
               ),
@@ -1010,17 +925,11 @@ export default function AdminNavigation() {
             {systemNavigation.map(
               (item) => (
                 <NavigationLink
-                  key={
-                    item.href
-                  }
+                  key={item.href}
                   item={item}
-                  active={isActive(
-                    item.href,
-                  )}
+                  active={isActive(item.href)}
                   onClick={() =>
-                    setMobileOpen(
-                      false,
-                    )
+                    setMobileOpen(false)
                   }
                 />
               ),
@@ -1029,10 +938,8 @@ export default function AdminNavigation() {
 
           <button
             type="button"
-            onClick={
-              handleLogout
-            }
-            className="mt-3 flex w-full items-center gap-3 rounded-[15px] border border-transparent px-3 py-2.5 text-left text-[12px] font-black text-red-600 transition hover:border-red-100 hover:bg-red-50"
+            onClick={handleLogout}
+            className="mt-4 flex w-full items-center gap-3 rounded-[15px] border border-transparent px-3 py-2.5 text-left text-[12px] font-black text-red-600 transition hover:border-red-100 hover:bg-red-50"
           >
             <span className="flex h-9 w-9 items-center justify-center rounded-[11px] bg-red-50">
               <AppIcon

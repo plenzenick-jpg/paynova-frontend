@@ -8,10 +8,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import {
-  useRouter,
-  useSearchParams,
-} from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import { register } from "@/lib/api";
 
@@ -33,35 +30,18 @@ export default function RegisterPage() {
 
 function RegisterContent() {
   const router = useRouter();
-  const searchParams =
-    useSearchParams();
+  const searchParams = useSearchParams();
 
-  const [firstName, setFirstName] =
-    useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [referralCode, setReferralCode] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
-  const [lastName, setLastName] =
-    useState("");
-
-  const [email, setEmail] =
-    useState("");
-
-  const [password, setPassword] =
-    useState("");
-
-  const [confirmPassword, setConfirmPassword] =
-    useState("");
-
-  const [referralCode, setReferralCode] =
-    useState("");
-
-  const [acceptedTerms, setAcceptedTerms] =
-    useState(false);
-
-  const [loading, setLoading] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
   const referralFromUrl = useMemo(() => {
     const value =
@@ -73,11 +53,13 @@ function RegisterContent() {
 
   useEffect(() => {
     if (referralFromUrl) {
-      setReferralCode(
-        referralFromUrl,
-      );
+      setReferralCode(referralFromUrl);
     }
   }, [referralFromUrl]);
+
+  /* ==========================================================
+     PASSWORD STRENGTH
+  ========================================================== */
 
   const passwordStrength = useMemo(() => {
     if (!password) {
@@ -89,25 +71,11 @@ function RegisterContent() {
 
     let score = 0;
 
-    if (password.length >= 8) {
-      score++;
-    }
-
-    if (/[A-Z]/.test(password)) {
-      score++;
-    }
-
-    if (/[a-z]/.test(password)) {
-      score++;
-    }
-
-    if (/[0-9]/.test(password)) {
-      score++;
-    }
-
-    if (/[^A-Za-z0-9]/.test(password)) {
-      score++;
-    }
+    if (password.length >= 8) score++;
+    if (/[A-Z]/.test(password)) score++;
+    if (/[a-z]/.test(password)) score++;
+    if (/[0-9]/.test(password)) score++;
+    if (/[^A-Za-z0-9]/.test(password)) score++;
 
     if (score <= 2) {
       return {
@@ -136,24 +104,22 @@ function RegisterContent() {
     };
   }, [password]);
 
+  /* ==========================================================
+     SUBMIT
+  ========================================================== */
+
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
-
     setError("");
 
-    const cleanFirstName =
-      firstName.trim();
-
-    const cleanLastName =
-      lastName.trim();
-
-    const cleanEmail =
-      email.trim().toLowerCase();
-
-    const cleanReferral =
-      referralCode.trim().toUpperCase();
+    const cleanFirstName = firstName.trim();
+    const cleanLastName = lastName.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanReferral = referralCode
+      .trim()
+      .toUpperCase();
 
     if (
       !cleanFirstName ||
@@ -162,38 +128,22 @@ function RegisterContent() {
       !password ||
       !confirmPassword
     ) {
-      setError(
-        "Please complete all required fields.",
-      );
+      setError("Please complete all required fields.");
       return;
     }
 
-    if (
-      cleanFirstName.length < 2
-    ) {
-      setError(
-        "Please enter a valid first name.",
-      );
+    if (cleanFirstName.length < 2) {
+      setError("Please enter a valid first name.");
       return;
     }
 
-    if (
-      cleanLastName.length < 2
-    ) {
-      setError(
-        "Please enter a valid last name.",
-      );
+    if (cleanLastName.length < 2) {
+      setError("Please enter a valid last name.");
       return;
     }
 
-    if (
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(
-        cleanEmail,
-      )
-    ) {
-      setError(
-        "Please enter a valid email address.",
-      );
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError("Please enter a valid email address.");
       return;
     }
 
@@ -204,22 +154,13 @@ function RegisterContent() {
       return;
     }
 
-    if (
-      passwordStrength.score < 3
-    ) {
-      setError(
-        "Please choose a stronger password.",
-      );
+    if (passwordStrength.score < 3) {
+      setError("Please choose a stronger password.");
       return;
     }
 
-    if (
-      password !==
-      confirmPassword
-    ) {
-      setError(
-        "Passwords do not match.",
-      );
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
       return;
     }
 
@@ -234,42 +175,29 @@ function RegisterContent() {
       setLoading(true);
 
       await register({
-        first_name:
-          cleanFirstName,
-
-        last_name:
-          cleanLastName,
-
-        email:
-          cleanEmail,
-
+        first_name: cleanFirstName,
+        last_name: cleanLastName,
+        email: cleanEmail,
         password,
-
-        referral_code:
-          cleanReferral || undefined,
+        referral_code: cleanReferral || undefined,
       });
 
       /*
-       * The backend registration request is the source of truth.
-       * The welcome-email endpoint is intentionally kept separate
-       * so a mail delivery issue cannot make account creation fail.
+       * Welcome email remains separate from registration.
+       * A mail failure should never invalidate account creation.
        */
+
       try {
-        await fetch(
-          "/api/email/welcome-test",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type":
-                "application/json",
-            },
-            body: JSON.stringify({
-              email: cleanEmail,
-              firstName:
-                cleanFirstName,
-            }),
+        await fetch("/api/email/welcome-test", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
           },
-        );
+          body: JSON.stringify({
+            email: cleanEmail,
+            firstName: cleanFirstName,
+          }),
+        });
       } catch (emailError) {
         console.error(
           "Welcome email could not be sent:",
@@ -277,34 +205,26 @@ function RegisterContent() {
         );
       }
 
-      const params =
-        new URLSearchParams();
+      const params = new URLSearchParams();
 
-      params.set(
-        "registered",
-        "true",
-      );
+      params.set("registered", "true");
+      params.set("email", cleanEmail);
 
-      params.set(
-        "email",
-        cleanEmail,
-      );
-
-      router.replace(
-        `/login?${params.toString()}`,
-      );
+      router.replace(`/login?${params.toString()}`);
     } catch (err) {
       setError(
         err instanceof Error
-          ? getFriendlyRegisterError(
-              err.message,
-            )
+          ? getFriendlyRegisterError(err.message)
           : "Unable to create your account. Please try again.",
       );
     } finally {
       setLoading(false);
     }
   }
+
+  /* ==========================================================
+     PAGE
+  ========================================================== */
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#07080d] text-white">
@@ -313,217 +233,221 @@ function RegisterContent() {
       ====================================================== */}
 
       <div
-        className="pointer-events-none absolute inset-0"
+        className="pointer-events-none fixed inset-0"
         aria-hidden="true"
       >
-        <div className="absolute -left-48 -top-40 h-[520px] w-[520px] rounded-full bg-[#635BFF]/20 blur-[140px]" />
+        <div className="absolute -left-32 -top-32 h-[420px] w-[420px] rounded-full bg-[#635BFF]/16 blur-[130px]" />
 
-        <div className="absolute right-[-180px] top-[25%] h-[500px] w-[500px] rounded-full bg-fuchsia-500/[0.08] blur-[150px]" />
+        <div className="absolute right-[-180px] top-[25%] h-[420px] w-[420px] rounded-full bg-blue-500/[0.06] blur-[140px]" />
 
-        <div className="absolute bottom-[-220px] left-[25%] h-[500px] w-[500px] rounded-full bg-blue-500/[0.07] blur-[150px]" />
+        <div className="absolute bottom-[-220px] left-[25%] h-[420px] w-[420px] rounded-full bg-fuchsia-500/[0.05] blur-[140px]" />
 
         <div
           className="absolute inset-0 opacity-[0.035]"
           style={{
             backgroundImage:
               "linear-gradient(rgba(255,255,255,0.8) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.8) 1px, transparent 1px)",
-            backgroundSize:
-              "42px 42px",
+            backgroundSize: "42px 42px",
           }}
         />
 
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(7,8,13,0.35)_50%,rgba(7,8,13,0.9)_100%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,transparent_0%,rgba(7,8,13,0.25)_55%,rgba(7,8,13,0.85)_100%)]" />
       </div>
 
       {/* ======================================================
-          CONTENT
+          APP SHELL
       ====================================================== */}
 
-      <div className="relative flex min-h-screen items-center justify-center px-4 py-6 sm:px-6 lg:px-8">
-        <div className="grid w-full max-w-[1240px] overflow-hidden rounded-[32px] border border-white/10 bg-white/[0.035] shadow-[0_40px_120px_rgba(0,0,0,0.45)] backdrop-blur-2xl lg:grid-cols-[0.88fr_1.12fr]">
-          {/* ==================================================
-              LEFT BRAND PANEL
-          ================================================== */}
+      <div className="relative mx-auto flex min-h-screen w-full max-w-[1180px] flex-col px-4 py-5 sm:px-6 lg:px-8">
+        {/* ==================================================
+            HEADER
+        ================================================== */}
 
-          <section className="relative hidden overflow-hidden border-r border-white/[0.07] bg-gradient-to-br from-[#10111a] via-[#0b0c13] to-[#08090e] p-10 lg:flex lg:min-h-[780px] lg:flex-col xl:p-12">
-            <div
-              className="pointer-events-none absolute -right-24 top-16 h-72 w-72 rounded-full bg-[#635BFF]/15 blur-[110px]"
-              aria-hidden="true"
-            />
-
-            <div
-              className="pointer-events-none absolute -bottom-20 -left-20 h-72 w-72 rounded-full bg-fuchsia-500/10 blur-[100px]"
-              aria-hidden="true"
-            />
-
-            {/* BRAND */}
-
-            <Link
-              href="/"
-              className="relative flex w-fit items-center gap-3"
-            >
-              <div className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-gradient-to-br from-[#635BFF] to-[#4F46E5] shadow-lg shadow-[#635BFF]/25">
-                <PayNovaLogo />
-              </div>
-
-              <div>
-                <p className="text-xl font-black tracking-[-0.045em]">
-                  PayNova
-                </p>
-
-                <p className="text-[8px] font-black uppercase tracking-[0.2em] text-[#9B96FF]">
-                  Digital finance
-                </p>
-              </div>
-            </Link>
-
-            {/* HERO */}
-
-            <div className="relative mt-auto">
-              <div className="mb-6 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#635BFF]/20 bg-[#635BFF]/10 text-[#A7A3FF]">
-                <SparkIcon />
-              </div>
-
-              <p className="text-[10px] font-black uppercase tracking-[0.2em] text-[#938EFF]">
-                Start your journey
-              </p>
-
-              <h1 className="mt-4 max-w-xl text-5xl font-black leading-[1.02] tracking-[-0.065em] xl:text-6xl">
-                One account.
-                <br />
-                More possibilities.
-              </h1>
-
-              <p className="mt-6 max-w-lg text-sm font-medium leading-7 text-white/40">
-                Create your PayNova account and bring
-                payments, wallet activity, investments,
-                tasks, and earnings together in one place.
-              </p>
-
-              <div className="mt-10 grid max-w-xl gap-3">
-                <BenefitRow
-                  icon={<WalletIcon />}
-                  title="Manage your money"
-                  description="Track balances, deposits and withdrawals."
-                />
-
-                <BenefitRow
-                  icon={<ChartIcon />}
-                  title="Grow with PayNova"
-                  description="Access investment opportunities and task earnings."
-                />
-
-                <BenefitRow
-                  icon={<ShieldIcon />}
-                  title="Stay protected"
-                  description="Secure account access and transaction controls."
-                />
-              </div>
+        <header className="flex items-center justify-between">
+          <Link
+            href="/"
+            className="group flex items-center gap-3"
+          >
+            <div className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#635BFF] to-[#4F46E5] shadow-lg shadow-[#635BFF]/20 transition group-hover:scale-[1.03]">
+              <PayNovaLogo size={19} />
             </div>
 
-            <p className="relative mt-10 text-[9px] font-medium tracking-wide text-white/20">
-              © {new Date().getFullYear()} PayNova.
-              Secure digital finance.
-            </p>
-          </section>
+            <div>
+              <p className="text-lg font-black tracking-[-0.05em]">
+                PayNova
+              </p>
 
-          {/* ==================================================
-              FORM PANEL
-          ================================================== */}
+              <p className="text-[7px] font-black uppercase tracking-[0.2em] text-[#9B96FF]">
+                Digital finance
+              </p>
+            </div>
+          </Link>
 
-          <section className="min-h-[780px] bg-[#0a0b11]/95 p-5 sm:p-8 md:p-10 xl:p-12">
-            {/* MOBILE BRAND */}
+          <Link
+            href="/login"
+            className="inline-flex min-h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 text-[10px] font-black text-white/55 transition hover:border-[#635BFF]/30 hover:bg-[#635BFF]/10 hover:text-white"
+          >
+            Sign in
+            <span className="ml-2 text-sm">→</span>
+          </Link>
+        </header>
 
-            <div className="mb-8 flex items-center justify-between lg:hidden">
-              <Link
-                href="/"
-                className="flex items-center gap-3"
-              >
-                <div className="flex h-10 w-10 items-center justify-center rounded-[13px] bg-gradient-to-br from-[#635BFF] to-[#4F46E5] shadow-lg shadow-[#635BFF]/20">
-                  <PayNovaLogo size={19} />
-                </div>
+        {/* ==================================================
+            MAIN
+        ================================================== */}
 
+        <div className="flex flex-1 items-center justify-center py-8 sm:py-12">
+          <div className="w-full max-w-[560px]">
+            {/* ==================================================
+                TOP MINI DASHBOARD CARD
+            ================================================== */}
+
+            <div className="mb-4 overflow-hidden rounded-[24px] border border-white/[0.07] bg-[#101118]/80 p-4 shadow-[0_20px_70px_rgba(0,0,0,0.25)] backdrop-blur-xl sm:p-5">
+              <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-lg font-black tracking-[-0.045em]">
-                    PayNova
+                  <p className="text-[8px] font-black uppercase tracking-[0.18em] text-white/25">
+                    Welcome to PayNova
                   </p>
 
-                  <p className="text-[7px] font-black uppercase tracking-[0.18em] text-[#9B96FF]">
-                    Digital finance
+                  <p className="mt-1 text-sm font-black tracking-[-0.025em] text-white/75">
+                    Set up your account
                   </p>
                 </div>
-              </Link>
 
-              <span className="rounded-full border border-[#635BFF]/15 bg-[#635BFF]/10 px-3 py-1.5 text-[8px] font-black uppercase tracking-[0.12em] text-[#A7A3FF]">
-                Create account
-              </span>
-            </div>
-
-            <div className="mx-auto flex w-full max-w-[570px] flex-col">
-              {/* HEADER */}
-
-              <div className="mb-7">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#635BFF]/15 bg-[#635BFF]/10 px-3 py-1.5">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#817AFF]" />
-
-                  <span className="text-[8px] font-black uppercase tracking-[0.16em] text-[#A7A3FF]">
-                    Account registration
-                  </span>
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#635BFF]/10 text-[#A7A3FF]">
+                  <UserPlusIcon />
                 </div>
-
-                <h2 className="text-3xl font-black tracking-[-0.055em] sm:text-4xl">
-                  Create your account.
-                </h2>
-
-                <p className="mt-3 max-w-xl text-sm font-medium leading-6 text-white/35">
-                  Join PayNova and bring your payments,
-                  earnings, and financial activity together.
-                </p>
               </div>
 
-              {/* ERROR */}
+              <div className="mt-4 grid grid-cols-3 gap-2">
+                <MiniStatus
+                  number="01"
+                  label="Account"
+                  active
+                />
 
-              {error && (
-                <div
-                  role="alert"
-                  className="mb-5 rounded-2xl border border-red-400/15 bg-red-500/[0.07] p-4"
-                >
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-400/10 text-xs font-black text-red-300">
-                      !
-                    </div>
+                <MiniStatus
+                  number="02"
+                  label="Wallet"
+                />
 
-                    <div className="min-w-0">
-                      <p className="text-xs font-black text-red-300">
-                        Registration failed
-                      </p>
+                <MiniStatus
+                  number="03"
+                  label="Dashboard"
+                />
+              </div>
+            </div>
 
-                      <p className="mt-1 text-xs leading-5 text-red-200/50">
-                        {error}
-                      </p>
-                    </div>
+            {/* ==================================================
+                REGISTER CARD
+            ================================================== */}
+
+            <section className="overflow-hidden rounded-[28px] border border-white/[0.08] bg-[#0d0e15]/95 shadow-[0_30px_100px_rgba(0,0,0,0.42)] backdrop-blur-2xl">
+              {/* CARD HEADER */}
+
+              <div className="border-b border-white/[0.06] px-5 py-6 sm:px-7 sm:py-7">
+                <div className="flex items-start gap-4">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#635BFF]/15 bg-[#635BFF]/10 text-[#A7A3FF]">
+                    <SparkIcon />
+                  </div>
+
+                  <div>
+                    <p className="text-[9px] font-black uppercase tracking-[0.17em] text-[#938EFF]">
+                      Create account
+                    </p>
+
+                    <h1 className="mt-2 text-2xl font-black tracking-[-0.055em] sm:text-3xl">
+                      Get started with PayNova.
+                    </h1>
+
+                    <p className="mt-2 max-w-md text-xs font-medium leading-5 text-white/30">
+                      Create your account to access your
+                      wallet, payments, investments, tasks,
+                      and earnings.
+                    </p>
                   </div>
                 </div>
-              )}
+              </div>
 
               {/* FORM */}
 
-              <form
-                onSubmit={handleSubmit}
-                className="space-y-4"
-                noValidate
-              >
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <DarkInput
-                    label="First name"
-                    name="first_name"
-                    placeholder="John"
-                    autoComplete="given-name"
-                    value={firstName}
+              <div className="px-5 py-6 sm:px-7 sm:py-7">
+                {error && (
+                  <div
+                    role="alert"
+                    className="mb-5 rounded-2xl border border-red-400/15 bg-red-500/[0.06] p-4"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-red-400/10 text-xs font-black text-red-300">
+                        !
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-black text-red-300">
+                          Registration failed
+                        </p>
+
+                        <p className="mt-1 text-[10px] leading-5 text-red-200/50">
+                          {error}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <form
+                  onSubmit={handleSubmit}
+                  className="space-y-4"
+                  noValidate
+                >
+                  {/* NAME */}
+
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <DashboardInput
+                      label="First name"
+                      name="first_name"
+                      placeholder="John"
+                      autoComplete="given-name"
+                      value={firstName}
+                      onChange={(event) => {
+                        setFirstName(event.target.value);
+
+                        if (error) {
+                          setError("");
+                        }
+                      }}
+                      disabled={loading}
+                    />
+
+                    <DashboardInput
+                      label="Last name"
+                      name="last_name"
+                      placeholder="Doe"
+                      autoComplete="family-name"
+                      value={lastName}
+                      onChange={(event) => {
+                        setLastName(event.target.value);
+
+                        if (error) {
+                          setError("");
+                        }
+                      }}
+                      disabled={loading}
+                    />
+                  </div>
+
+                  {/* EMAIL */}
+
+                  <DashboardInput
+                    label="Email address"
+                    name="email"
+                    type="email"
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    inputMode="email"
+                    value={email}
                     onChange={(event) => {
-                      setFirstName(
-                        event.target.value,
-                      );
+                      setEmail(event.target.value);
 
                       if (error) {
                         setError("");
@@ -532,70 +456,28 @@ function RegisterContent() {
                     disabled={loading}
                   />
 
-                  <DarkInput
-                    label="Last name"
-                    name="last_name"
-                    placeholder="Doe"
-                    autoComplete="family-name"
-                    value={lastName}
-                    onChange={(event) => {
-                      setLastName(
-                        event.target.value,
-                      );
+                  {/* PASSWORD */}
 
-                      if (error) {
-                        setError("");
-                      }
-                    }}
-                    disabled={loading}
-                  />
-                </div>
+                  <div>
+                    <DashboardPasswordInput
+                      label="Password"
+                      name="password"
+                      value={password}
+                      onChange={(event) => {
+                        setPassword(event.target.value);
 
-                <DarkInput
-                  label="Email address"
-                  name="email"
-                  type="email"
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  inputMode="email"
-                  value={email}
-                  onChange={(event) => {
-                    setEmail(
-                      event.target.value,
-                    );
+                        if (error) {
+                          setError("");
+                        }
+                      }}
+                      disabled={loading}
+                      autoComplete="new-password"
+                    />
 
-                    if (error) {
-                      setError("");
-                    }
-                  }}
-                  disabled={loading}
-                />
-
-                {/* PASSWORD */}
-
-                <div>
-                  <DarkPasswordInput
-                    label="Password"
-                    name="password"
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(
-                        event.target.value,
-                      );
-
-                      if (error) {
-                        setError("");
-                      }
-                    }}
-                    disabled={loading}
-                    autoComplete="new-password"
-                  />
-
-                  {password && (
-                    <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3">
-                      <div className="flex gap-1.5">
-                        {[1, 2, 3, 4, 5].map(
-                          (level) => (
+                    {password && (
+                      <div className="mt-3 rounded-2xl border border-white/[0.06] bg-white/[0.018] p-3">
+                        <div className="flex gap-1.5">
+                          {[1, 2, 3, 4, 5].map((level) => (
                             <div
                               key={level}
                               className={`h-1.5 flex-1 rounded-full transition ${
@@ -609,85 +491,74 @@ function RegisterContent() {
                                   : "bg-white/[0.07]"
                               }`}
                             />
-                          ),
-                        )}
-                      </div>
+                          ))}
+                        </div>
 
-                      <div className="mt-2 flex items-center justify-between gap-3">
-                        <p
-                          className={`text-[10px] font-black ${
-                            passwordStrength.score <=
-                            2
-                              ? "text-red-300"
-                              : passwordStrength.score ===
-                                  3
-                                ? "text-amber-300"
-                                : "text-emerald-300"
-                          }`}
-                        >
-                          {
-                            passwordStrength.label
-                          }
-                        </p>
+                        <div className="mt-2 flex items-center justify-between">
+                          <p
+                            className={`text-[9px] font-black ${
+                              passwordStrength.score <= 2
+                                ? "text-red-300"
+                                : passwordStrength.score === 3
+                                  ? "text-amber-300"
+                                  : "text-emerald-300"
+                            }`}
+                          >
+                            {passwordStrength.label}
+                          </p>
 
-                        <p className="text-[9px] font-semibold text-white/20">
-                          8+ characters recommended
-                        </p>
+                          <p className="text-[8px] font-semibold text-white/20">
+                            8+ characters
+                          </p>
+                        </div>
                       </div>
+                    )}
+                  </div>
+
+                  {/* CONFIRM PASSWORD */}
+
+                  <DashboardPasswordInput
+                    label="Confirm password"
+                    name="confirm_password"
+                    value={confirmPassword}
+                    onChange={(event) => {
+                      setConfirmPassword(
+                        event.target.value,
+                      );
+
+                      if (error) {
+                        setError("");
+                      }
+                    }}
+                    disabled={loading}
+                    autoComplete="new-password"
+                  />
+
+                  {confirmPassword && (
+                    <div
+                      className={`-mt-1 flex items-center gap-2 text-[9px] font-black ${
+                        password === confirmPassword
+                          ? "text-emerald-300"
+                          : "text-red-300"
+                      }`}
+                    >
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.04]">
+                        {password === confirmPassword
+                          ? "✓"
+                          : "!"}
+                      </span>
+
+                      <span>
+                        {password === confirmPassword
+                          ? "Passwords match"
+                          : "Passwords do not match"}
+                      </span>
                     </div>
                   )}
-                </div>
 
-                {/* CONFIRM PASSWORD */}
+                  {/* REFERRAL */}
 
-                <DarkPasswordInput
-                  label="Confirm password"
-                  name="confirm_password"
-                  value={
-                    confirmPassword
-                  }
-                  onChange={(event) => {
-                    setConfirmPassword(
-                      event.target.value,
-                    );
-
-                    if (error) {
-                      setError("");
-                    }
-                  }}
-                  disabled={loading}
-                  autoComplete="new-password"
-                />
-
-                {confirmPassword && (
-                  <div
-                    className={`-mt-1 flex items-center gap-2 text-[10px] font-black ${
-                      password ===
-                      confirmPassword
-                        ? "text-emerald-300"
-                        : "text-red-300"
-                    }`}
-                  >
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/[0.04]">
-                      {password ===
-                      confirmPassword
-                        ? "✓"
-                        : "!"}
-                    </span>
-
-                    <span>
-                      {password ===
-                      confirmPassword
-                        ? "Passwords match"
-                        : "Passwords do not match"}
-                    </span>
-                  </div>
-                )}
-
-                {/* REFERRAL */}
-
-                <div>
-                  <DarkInput
+                  <DashboardInput
                     label="Referral code"
                     name="referral_code"
                     placeholder="Optional"
@@ -707,147 +578,151 @@ function RegisterContent() {
                   />
 
                   {referralCode && (
-                    <div className="mt-2 flex items-start gap-2 text-[10px] font-medium leading-5 text-white/25">
+                    <div className="-mt-1 flex items-center gap-2 text-[9px] font-medium text-white/25">
                       <span className="text-emerald-300">
                         ✓
                       </span>
 
-                      <p>
-                        Referral code will be applied
-                        when your account is created.
-                      </p>
+                      Referral code will be applied to
+                      your account.
                     </div>
                   )}
-                </div>
 
-                {/* TERMS */}
+                  {/* TERMS */}
 
-                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4 transition hover:border-white/10 hover:bg-white/[0.04]">
-                  <input
-                    type="checkbox"
-                    checked={acceptedTerms}
+                  <label className="flex cursor-pointer items-start gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-4 transition hover:border-white/10 hover:bg-white/[0.035]">
+                    <input
+                      type="checkbox"
+                      checked={acceptedTerms}
+                      disabled={loading}
+                      onChange={(event) => {
+                        setAcceptedTerms(
+                          event.target.checked,
+                        );
+
+                        if (error) {
+                          setError("");
+                        }
+                      }}
+                      className="peer sr-only"
+                    />
+
+                    <span
+                      className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition ${
+                        acceptedTerms
+                          ? "border-[#635BFF] bg-[#635BFF]"
+                          : "border-white/15 bg-white/[0.04]"
+                      }`}
+                    >
+                      {acceptedTerms && (
+                        <span className="text-[9px] font-black text-white">
+                          ✓
+                        </span>
+                      )}
+                    </span>
+
+                    <span className="text-[9px] leading-5 text-white/30">
+                      I agree to{" "}
+                      <Link
+                        href="/terms"
+                        className="font-black text-[#9B96FF] hover:text-white"
+                      >
+                        Terms of Service
+                      </Link>{" "}
+                      and{" "}
+                      <Link
+                        href="/privacy"
+                        className="font-black text-[#9B96FF] hover:text-white"
+                      >
+                        Privacy Policy
+                      </Link>
+                      .
+                    </span>
+                  </label>
+
+                  {/* SUBMIT */}
+
+                  <button
+                    type="submit"
                     disabled={loading}
-                    onChange={(event) => {
-                      setAcceptedTerms(
-                        event.target.checked,
-                      );
-
-                      if (error) {
-                        setError("");
-                      }
-                    }}
-                    className="peer sr-only"
-                  />
-
-                  <span
-                    className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-md border transition ${
-                      acceptedTerms
-                        ? "border-[#635BFF] bg-[#635BFF]"
-                        : "border-white/15 bg-white/[0.04]"
-                    }`}
+                    className="group relative flex min-h-13 w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#635BFF] to-[#5148E8] px-5 text-sm font-black text-white shadow-[0_15px_40px_rgba(99,91,255,0.18)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_50px_rgba(99,91,255,0.28)] disabled:cursor-not-allowed disabled:opacity-50"
                   >
-                    {acceptedTerms && (
-                      <span className="text-[9px] font-black text-white">
-                        ✓
-                      </span>
+                    <span className="absolute inset-0 bg-white/0 transition group-hover:bg-white/[0.04]" />
+
+                    {loading ? (
+                      <>
+                        <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+
+                        <span>
+                          Creating account...
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span>
+                          Create PayNova account
+                        </span>
+
+                        <span className="text-lg transition-transform duration-200 group-hover:translate-x-1">
+                          →
+                        </span>
+                      </>
                     )}
-                  </span>
+                  </button>
+                </form>
 
-                  <span className="text-[10px] leading-5 text-white/35">
-                    I agree to{" "}
-                    <Link
-                      href="/terms"
-                      className="font-black text-[#9B96FF] transition hover:text-white"
-                    >
-                      Terms of Service
-                    </Link>{" "}
-                    and{" "}
-                    <Link
-                      href="/privacy"
-                      className="font-black text-[#9B96FF] transition hover:text-white"
-                    >
-                      Privacy Policy
-                    </Link>
-                    .
-                  </span>
-                </label>
+                {/* SECURITY */}
 
-                {/* SUBMIT */}
+                <div className="mt-5 flex items-start gap-3 rounded-2xl border border-white/[0.05] bg-white/[0.015] p-4">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-400/[0.06] text-emerald-300">
+                    <ShieldIcon size={15} />
+                  </div>
 
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="group relative mt-1 flex min-h-13 w-full items-center justify-center gap-3 overflow-hidden rounded-2xl bg-gradient-to-r from-[#635BFF] to-[#5148E8] px-5 text-sm font-black text-white shadow-[0_15px_40px_rgba(99,91,255,0.2)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_50px_rgba(99,91,255,0.28)] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  <span className="absolute inset-0 bg-white/0 transition group-hover:bg-white/[0.04]" />
+                  <div>
+                    <p className="text-[9px] font-black text-white/50">
+                      Secure account setup
+                    </p>
 
-                  {loading ? (
-                    <>
-                      <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                      <span>
-                        Creating account...
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      <span>
-                        Create PayNova account
-                      </span>
-
-                      <span className="text-lg transition-transform duration-200 group-hover:translate-x-1">
-                        →
-                      </span>
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {/* SECURITY */}
-
-              <div className="mt-6 flex items-start gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.018] p-4">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-400/[0.07] text-emerald-300">
-                  <ShieldIcon size={15} />
+                    <p className="mt-1 text-[8px] leading-5 text-white/20">
+                      Never share your password, OTP, PIN,
+                      or verification codes with anyone.
+                    </p>
+                  </div>
                 </div>
 
-                <div>
-                  <p className="text-[10px] font-black text-white/55">
-                    Your information is protected
-                  </p>
+                {/* LOGIN */}
 
-                  <p className="mt-1 text-[9px] leading-5 text-white/20">
-                    PayNova uses secure authentication to
-                    protect your account credentials.
-                    Never share your password, OTP, PIN,
-                    or verification codes.
-                  </p>
+                <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-5">
+                  <div>
+                    <p className="text-[10px] font-black text-white/55">
+                      Already have an account?
+                    </p>
+
+                    <p className="mt-1 text-[8px] text-white/20">
+                      Sign in to continue to PayNova.
+                    </p>
+                  </div>
+
+                  <Link
+                    href="/login"
+                    className="inline-flex min-h-10 items-center rounded-xl border border-white/[0.08] bg-white/[0.025] px-4 text-[9px] font-black text-white/55 transition hover:border-[#635BFF]/30 hover:bg-[#635BFF]/10 hover:text-white"
+                  >
+                    Sign in
+                    <span className="ml-2 text-sm">
+                      →
+                    </span>
+                  </Link>
                 </div>
               </div>
+            </section>
 
-              {/* LOGIN LINK */}
+            {/* FOOTER */}
 
-              <div className="mt-6 flex items-center justify-between gap-4 border-t border-white/[0.06] pt-5">
-                <div>
-                  <p className="text-xs font-black text-white/60">
-                    Already have an account?
-                  </p>
-
-                  <p className="mt-1 text-[9px] text-white/20">
-                    Sign in to access your dashboard.
-                  </p>
-                </div>
-
-                <Link
-                  href="/login"
-                  className="inline-flex min-h-10 items-center justify-center rounded-xl border border-white/10 bg-white/[0.035] px-4 text-[10px] font-black text-white/60 transition hover:border-[#635BFF]/30 hover:bg-[#635BFF]/10 hover:text-white"
-                >
-                  Sign in
-                  <span className="ml-2 text-sm">
-                    →
-                  </span>
-                </Link>
-              </div>
-            </div>
-          </section>
+            <p className="mt-5 text-center text-[8px] font-medium tracking-wide text-white/15">
+              © {new Date().getFullYear()} PayNova ·
+              Secure digital finance
+            </p>
+          </div>
         </div>
       </div>
     </main>
@@ -855,10 +730,10 @@ function RegisterContent() {
 }
 
 /* ============================================================
-   INPUT
+   DASHBOARD INPUT
 ============================================================ */
 
-function DarkInput({
+function DashboardInput({
   label,
   name,
   type = "text",
@@ -885,7 +760,7 @@ function DarkInput({
     <div>
       <label
         htmlFor={name}
-        className="text-[10px] font-black uppercase tracking-[0.14em] text-white/35"
+        className="text-[9px] font-black uppercase tracking-[0.14em] text-white/30"
       >
         {label}
       </label>
@@ -901,7 +776,7 @@ function DarkInput({
         onChange={onChange}
         disabled={disabled}
         required={required}
-        className="mt-2 min-h-12 w-full rounded-2xl border border-white/10 bg-white/[0.035] px-4 text-sm font-semibold text-white outline-none transition placeholder:text-white/15 hover:border-white/15 focus:border-[#635BFF]/50 focus:bg-white/[0.05] focus:ring-4 focus:ring-[#635BFF]/10 disabled:cursor-not-allowed disabled:opacity-50"
+        className="mt-2 min-h-12 w-full rounded-2xl border border-white/[0.08] bg-white/[0.025] px-4 text-sm font-semibold text-white outline-none transition placeholder:text-white/15 hover:border-white/[0.13] focus:border-[#635BFF]/45 focus:bg-white/[0.04] focus:ring-4 focus:ring-[#635BFF]/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
       />
     </div>
   );
@@ -911,7 +786,7 @@ function DarkInput({
    PASSWORD INPUT
 ============================================================ */
 
-function DarkPasswordInput({
+function DashboardPasswordInput({
   label,
   name,
   value,
@@ -926,14 +801,13 @@ function DarkPasswordInput({
   disabled?: boolean;
   autoComplete?: string;
 }) {
-  const [visible, setVisible] =
-    useState(false);
+  const [visible, setVisible] = useState(false);
 
   return (
     <div>
       <label
         htmlFor={name}
-        className="text-[10px] font-black uppercase tracking-[0.14em] text-white/35"
+        className="text-[9px] font-black uppercase tracking-[0.14em] text-white/30"
       >
         {label}
       </label>
@@ -946,28 +820,20 @@ function DarkPasswordInput({
         <input
           id={name}
           name={name}
-          type={
-            visible
-              ? "text"
-              : "password"
-          }
+          type={visible ? "text" : "password"}
           placeholder="••••••••"
           autoComplete={autoComplete}
           value={value}
           onChange={onChange}
           disabled={disabled}
-          className="min-h-12 w-full rounded-2xl border border-white/10 bg-white/[0.035] pl-11 pr-14 text-sm font-semibold text-white outline-none transition placeholder:text-white/15 hover:border-white/15 focus:border-[#635BFF]/50 focus:bg-white/[0.05] focus:ring-4 focus:ring-[#635BFF]/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-12 w-full rounded-2xl border border-white/[0.08] bg-white/[0.025] pl-11 pr-14 text-sm font-semibold text-white outline-none transition placeholder:text-white/15 hover:border-white/[0.13] focus:border-[#635BFF]/45 focus:bg-white/[0.04] focus:ring-4 focus:ring-[#635BFF]/[0.08] disabled:cursor-not-allowed disabled:opacity-50"
         />
 
         <button
           type="button"
           tabIndex={-1}
           disabled={disabled}
-          onClick={() =>
-            setVisible(
-              (current) => !current,
-            )
-          }
+          onClick={() => setVisible((current) => !current)}
           aria-label={
             visible
               ? `Hide ${label.toLowerCase()}`
@@ -975,11 +841,7 @@ function DarkPasswordInput({
           }
           className="absolute right-3 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-xl text-white/20 transition hover:bg-white/[0.05] hover:text-white/60 disabled:pointer-events-none"
         >
-          {visible ? (
-            <EyeOffIcon />
-          ) : (
-            <EyeIcon />
-          )}
+          {visible ? <EyeOffIcon /> : <EyeIcon />}
         </button>
       </div>
     </div>
@@ -987,33 +849,39 @@ function DarkPasswordInput({
 }
 
 /* ============================================================
-   BENEFIT
+   MINI STATUS
 ============================================================ */
 
-function BenefitRow({
-  icon,
-  title,
-  description,
+function MiniStatus({
+  number,
+  label,
+  active = false,
 }: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
+  number: string;
+  label: string;
+  active?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl border border-white/[0.07] bg-white/[0.025] p-4">
-      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/[0.05] text-[#A7A3FF]">
-        {icon}
-      </div>
+    <div
+      className={`rounded-xl border p-2.5 ${
+        active
+          ? "border-[#635BFF]/20 bg-[#635BFF]/[0.07]"
+          : "border-white/[0.05] bg-white/[0.018]"
+      }`}
+    >
+      <p
+        className={`text-[8px] font-black ${
+          active
+            ? "text-[#A7A3FF]"
+            : "text-white/20"
+        }`}
+      >
+        {number}
+      </p>
 
-      <div className="min-w-0">
-        <p className="text-xs font-black text-white/70">
-          {title}
-        </p>
-
-        <p className="mt-1 text-[9px] leading-4 text-white/20">
-          {description}
-        </p>
-      </div>
+      <p className="mt-1 text-[8px] font-semibold text-white/30">
+        {label}
+      </p>
     </div>
   );
 }
@@ -1081,7 +949,35 @@ function PayNovaLogo({
 }
 
 /* ============================================================
-   ICONS
+   USER PLUS ICON
+============================================================ */
+
+function UserPlusIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className="h-5 w-5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+    >
+      <circle cx="9" cy="8" r="3.5" />
+
+      <path
+        d="M3.5 20c.6-3.5 2.5-5.5 5.5-5.5s4.9 2 5.5 5.5"
+        strokeLinecap="round"
+      />
+
+      <path
+        d="M17 8v6M14 11h6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+/* ============================================================
+   LOCK ICON
 ============================================================ */
 
 function LockIcon() {
@@ -1109,6 +1005,10 @@ function LockIcon() {
   );
 }
 
+/* ============================================================
+   EYE
+============================================================ */
+
 function EyeIcon() {
   return (
     <svg
@@ -1123,14 +1023,14 @@ function EyeIcon() {
         strokeLinejoin="round"
       />
 
-      <circle
-        cx="12"
-        cy="12"
-        r="2.5"
-      />
+      <circle cx="12" cy="12" r="2.5" />
     </svg>
   );
 }
+
+/* ============================================================
+   EYE OFF
+============================================================ */
 
 function EyeOffIcon() {
   return (
@@ -1154,6 +1054,10 @@ function EyeOffIcon() {
     </svg>
   );
 }
+
+/* ============================================================
+   SHIELD
+============================================================ */
 
 function ShieldIcon({
   size = 17,
@@ -1183,80 +1087,15 @@ function ShieldIcon({
   );
 }
 
-function WalletIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <path
-        d="M5 7.5A2.5 2.5 0 0 1 7.5 5H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H7.5A2.5 2.5 0 0 1 5 16.5v-9Z"
-        strokeLinejoin="round"
-      />
-
-      <path
-        d="M5 9h14"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M16 14h5"
-        strokeLinecap="round"
-      />
-
-      <circle
-        cx="16"
-        cy="14"
-        r="0.8"
-        fill="currentColor"
-        stroke="none"
-      />
-    </svg>
-  );
-}
-
-function ChartIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className="h-5 w-5"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-    >
-      <path
-        d="M4 19V5"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="M4 19h16"
-        strokeLinecap="round"
-      />
-
-      <path
-        d="m7 15 4-4 3 2 5-6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-
-      <path
-        d="M15 7h4v4"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  );
-}
+/* ============================================================
+   SPARK
+============================================================ */
 
 function SparkIcon() {
   return (
     <svg
       viewBox="0 0 24 24"
-      className="h-6 w-6"
+      className="h-5 w-5"
       fill="none"
       stroke="currentColor"
       strokeWidth="1.8"
@@ -1281,52 +1120,31 @@ function SparkIcon() {
 function getFriendlyRegisterError(
   message: string,
 ): string {
-  const normalized =
-    message.toLowerCase();
+  const normalized = message.toLowerCase();
 
   if (
-    normalized.includes(
-      "already exists",
-    ) ||
-    normalized.includes(
-      "already registered",
-    ) ||
-    normalized.includes(
-      "email already",
-    )
+    normalized.includes("already exists") ||
+    normalized.includes("already registered") ||
+    normalized.includes("email already")
   ) {
     return "An account with this email already exists. Please sign in instead.";
   }
 
   if (
-    normalized.includes(
-      "referral",
-    ) &&
-    normalized.includes(
-      "invalid",
-    )
+    normalized.includes("referral") &&
+    normalized.includes("invalid")
   ) {
     return "The referral code you entered is invalid. Please check it and try again.";
   }
 
-  if (
-    normalized.includes(
-      "password",
-    )
-  ) {
+  if (normalized.includes("password")) {
     return message;
   }
 
   if (
-    normalized.includes(
-      "network",
-    ) ||
-    normalized.includes(
-      "failed to fetch",
-    ) ||
-    normalized.includes(
-      "unable to connect",
-    )
+    normalized.includes("network") ||
+    normalized.includes("failed to fetch") ||
+    normalized.includes("unable to connect")
   ) {
     return "Unable to connect to PayNova. Please check your internet connection and try again.";
   }
