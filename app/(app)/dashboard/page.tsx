@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
   useCallback,
   useEffect,
-  useMemo,
   useState,
 } from "react";
 import { useRouter } from "next/navigation";
@@ -404,11 +403,9 @@ export default function DashboardPage() {
     investmentBalance;
 
   const recentTransactions =
-    useMemo(
-      () =>
-        transactions.slice(0, 4),
-      [transactions],
-    );
+      transactions.slice(0, 4)
+
+
 
   /* ==========================================================
      DATE
